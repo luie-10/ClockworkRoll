@@ -89,6 +89,20 @@ public class BattleManager : MonoBehaviour
     [Tooltip("히트스톱 길이(초, 실제 시간)")]
     public float hitStopTime = 0.08f;
 
+    [Header("시각 고르기")]
+    [Tooltip("이 등급 이상의 태엽판만 시계판에서 시각을 고를 수 있다 (적의 시각이 보이고, 맞춰서 합을 이룬다).\n" +
+             "그보다 낮은 태엽판은 고른 뒤 적을 누르면 빈 시각 아무 데나 놓인다")]
+    public CardRarity timeChoiceRarity = CardRarity.Precision;
+
+    /// <summary>이 태엽판은 시계판에서 시각을 직접 고를 수 있는가 (높은 등급만)</summary>
+    public bool CanChooseTime(CardData card)
+    {
+        return card != null && card.rarity >= timeChoiceRarity;
+    }
+
+    /// <summary>지금 고른 태엽판이 시각을 고를 수 있는 것인가 (시계판이 적의 시각을 보여 줄지 정한다)</summary>
+    public bool PendingChoosesTime { get { return pendingCard != null && CanChooseTime(pendingCard.data); } }
+
     public BattlePhase Phase { get; private set; } = BattlePhase.Ready;
     public int CurrentKi { get; private set; }
 
@@ -215,6 +229,8 @@ public class BattleManager : MonoBehaviour
     {
         Unit enemy = enemies.Find(e => e != null && e.slotNumber == number);
         if (enemy == null || !enemy.IsAlive) return;
+
+        if (pendingCard != null) { OnUnitClicked(enemy); return; }   // 태엽판을 고른 채 번호 = 그 적에게 놓기
 
         int hovered = ClockDial.HoveredHour;
         TimedAction placed = hovered > 0 ? playerActions.Find(a => a.Covers(hovered)) : null;
@@ -381,7 +397,7 @@ public class BattleManager : MonoBehaviour
         RunItemHook(item => item.onRoundStart != null, item => item.onRoundStart(this));
         TimelineChanged();
         UpdateHUD();
-        Log("―― 계획: 태엽판 → 시계판의 시각 클릭 = 배치 (같은 시각의 적 칸과 합) ――");
+        Log("―― 계획: 태엽판 → 적 클릭 = 배치 (정밀 이상은 시계판에서 시각을 골라 적의 칸과 합) ――");
     }
 
     /// <summary>
@@ -604,6 +620,7 @@ public class BattleManager : MonoBehaviour
                 if (clashFx && opponent != null && CardSignatures.Has(a.card.data))
                     yield return StartCoroutine(CardSignatures.OnStart(this, a.owner, opponent, a.card.data));
                 if (opponent != null) TriggerCardUse(a.owner, opponent, a.card.data);
+                if (!a.owner.isPlayer) AddTension(1);   // 장력: 적이 태엽판(스킬)을 쓸 때마다 한 눈금
                 if (clashFx && showDiceDisplay) displays[a] = ClashDiceDisplay.Show(a.owner, a.card.data);
             }
 
@@ -638,12 +655,15 @@ public class BattleManager : MonoBehaviour
         TimedAction mine = playerUnit.IsAlive ? playerActions.Find(a => a.Covers(h)) : null;
         List<TimedAction> foes = enemyActions.FindAll(a => a.Covers(h) && a.owner.IsAlive);
 
+        // 낮은 등급(시각을 고르지 않는) 태엽판의 합: 같은 시각 + 내 공격이 그 적을 향할 때만. 이때는 적이 먼저 친다.
+        // 높은 등급은 전처럼: 노리는 적의 칸이 없으면 그 칸의 아무 적과 합, 먼저 시작한 쪽이 공격자.
+        bool ordered = mine != null && !CanChooseTime(mine.card.data);
         TimedAction partner = null;
         if (mine != null && foes.Count > 0)
         {
             Unit aim = AliveTargetFor(mine);
             partner = foes.Find(f => f.owner == aim);
-            if (partner == null) partner = foes[0];
+            if (partner == null && !ordered) partner = foes[0];
         }
 
         foreach (TimedAction foe in foes)
@@ -653,8 +673,8 @@ public class BattleManager : MonoBehaviour
             if (foe == partner)
             {
                 Log($"<color={UITheme.HexBrass}>{h}시, 합!</color> {foe.owner.unitName} ↔ {playerUnit.unitName}");
-                // 먼저 시작한 행동이 공격자 (같은 시각에 시작했으면 적)
-                if (foe.hour <= mine.hour) yield return StartCoroutine(ExchangeRoutine(foe, mine, h, null));
+                // 먼저 시작한 행동이 공격자 (같은 시각에 시작했으면 적). 낮은 등급 태엽판과의 합은 언제나 적이 먼저
+                if (ordered || foe.hour <= mine.hour) yield return StartCoroutine(ExchangeRoutine(foe, mine, h, null));
                 else yield return StartCoroutine(ExchangeRoutine(mine, foe, h, null));
             }
             else if (foe.DieAt(h) != null && foe.DieAt(h).diceType == DiceType.Attack)
@@ -726,9 +746,6 @@ public class BattleManager : MonoBehaviour
         int atkBonus = 0, defBonus = 0;
         int atkRoll = atkDie != null ? ComputeRoll(attacker, defender, atkDie, defDie, hour, out atkBonus) : -1;
         int defRoll = defDie != null ? ComputeRoll(defender, attacker, defDie, atkDie, hour, out defBonus) : -1;
-
-        // 장력: 서로의 칸이 실제로 맞부딪혔다
-        if (atkDie != null && defDie != null) AddTension(1);
 
         string atkLabel = atkDie != null ? $"{DiceInfo.Name(atkDie.diceDetail)} {atkRoll}" : "-";
         string defLabel = defDie != null ? $"{DiceInfo.Name(defDie.diceDetail)} {defRoll}" : "-";
@@ -971,9 +988,20 @@ public class BattleManager : MonoBehaviour
         CancelPendingCard();
         pendingCard = card;
         view.SetSelected(true);
-        ClockDial.Open();   // 고른 태엽판을 놓을 시계판을 화면 가운데로
+
+        if (!CanChooseTime(card.data))
+        {
+            // 낮은 등급: 시각은 고르지 않는다 — 적을 누르면 빈 시각 아무 데나 (적이 하나뿐이면 바로)
+            List<Unit> alive = enemies.FindAll(e => e != null && e.IsAlive);
+            if (alive.Count == 1) { OnUnitClicked(alive[0]); return; }
+            TimelineChanged();
+            Log($"[{card.data.cardName}] 노릴 적을 클릭하세요 (숫자 키도 된다). (다시 클릭하면 취소)");
+            return;
+        }
+
+        ClockDial.Open();   // 높은 등급: 적의 시각이 보이는 시계판을 화면 가운데로
         TimelineChanged();
-        Log($"[{card.data.cardName}] ({TimedAction.LengthOf(card.data)}칸) 시계판의 시각을 클릭하세요. (다시 클릭하면 취소)");
+        Log($"[{card.data.cardName}] ({TimedAction.LengthOf(card.data)}칸) 시계판의 시각을 클릭하세요. 적을 클릭하면 그 적의 칸에 맞춘다. (다시 클릭하면 취소)");
     }
 
     /// <summary>
@@ -995,7 +1023,7 @@ public class BattleManager : MonoBehaviour
         }
 
         int length = TimedAction.LengthOf(pendingCard.data);
-        int hour = FindHourAgainst(unit, length);
+        int hour = CanChooseTime(pendingCard.data) ? FindHourAgainst(unit, length) : NextFreeHour(length);
         if (hour < 0) { Log("시계판에 놓을 자리가 없다!"); return; }
         PlaceCard(pendingCard, hour, unit);
     }
@@ -1007,6 +1035,11 @@ public class BattleManager : MonoBehaviour
 
         if (pendingCard != null)
         {
+            if (!CanChooseTime(pendingCard.data))
+            {
+                Log($"[{pendingCard.data.cardName}]은(는) 시각을 고를 수 없다 ({DiceInfo.RarityName(timeChoiceRarity)} 이상만). 적을 클릭하세요.");
+                return;
+            }
             int length = TimedAction.LengthOf(pendingCard.data);
             if (!CanPlace(hour, length))
             {
@@ -1029,6 +1062,16 @@ public class BattleManager : MonoBehaviour
         if (hour < 1 || hour + length - 1 > ClockHours) return false;
         TimedAction probe = new TimedAction { hour = hour, length = length };
         return !playerActions.Exists(a => a.Overlaps(probe));
+    }
+
+    /// <summary>
+    /// 시각을 고르지 않는 태엽판의 자리: 놓는 순서대로 1시부터 이어 붙는다 — 들어갈 수 있는 가장 이른 빈 시각 (없으면 -1).
+    /// 그래서 먼저 놓은 태엽판이 먼저 움직인다.
+    /// </summary>
+    private int NextFreeHour(int length)
+    {
+        for (int h = 1; h + length - 1 <= ClockHours; h++) if (CanPlace(h, length)) return h;
+        return -1;
     }
 
     /// <summary>
@@ -1082,9 +1125,12 @@ public class BattleManager : MonoBehaviour
         {
             if (enemyActions.Exists(e => e.Covers(t) && e.owner.IsAlive)) clashes++;
         }
-        Log(clashes > 0
-            ? $"[{card.data.cardName}] → {action.HourLabel()} 배치. {action.length}칸 중 {clashes}칸에서 적 칸과 합!"
-            : $"[{card.data.cardName}] → {action.HourLabel()} 배치. 겹치는 적 칸이 없어 일방 공격.");
+        if (!CanChooseTime(card.data))
+            Log($"[{card.data.cardName}] → {(action.target != null ? action.target.unitName : "적")}에게. 놓은 순서대로 {action.HourLabel()}.");
+        else
+            Log(clashes > 0
+                ? $"[{card.data.cardName}] → {action.HourLabel()} 배치. {action.length}칸 중 {clashes}칸에서 적 칸과 합!"
+                : $"[{card.data.cardName}] → {action.HourLabel()} 배치. 겹치는 적 칸이 없어 일방 공격.");
 
         TimelineChanged();
         UpdateHUD();
@@ -1219,6 +1265,15 @@ public class BattleManager : MonoBehaviour
         {
             if (card.data.cost > CurrentKi || !HasTensionFor(card.data)) continue;
             int length = TimedAction.LengthOf(card.data);
+            if (!CanChooseTime(card.data))
+            {
+                // 낮은 등급: 지정한 적에게, 시각은 아무 데나
+                int free = NextFreeHour(length);
+                if (free < 0) continue;
+                PlaceCard(card, free, FocusTarget != null && FocusTarget.IsAlive ? FocusTarget : FirstAliveEnemy());
+                placed++;
+                continue;
+            }
             int bestHour = -1, bestScore = int.MinValue;
             Unit bestTarget = null;
             for (int h = 1; h + length - 1 <= ClockHours; h++)
@@ -2250,6 +2305,18 @@ public class BattleManager : MonoBehaviour
         NextExtraTraits = 0;
         NextExtraTraitAmount = 1;
         if (extra > 0) GiveRandomTraits(extra, extraN);
+        List<EnemyTraitEntry> forced = NextForcedTraits;
+        NextForcedTraits = null;
+        if (forced != null && forced.Count > 0)
+        {
+            foreach (Unit e in enemies)
+            {
+                if (e == null) continue;
+                foreach (EnemyTraitEntry t in forced) e.extraTraits.Add(new EnemyTraitEntry { trait = t.trait, amount = t.amount });
+            }
+            List<string> names = forced.ConvertAll(t => $"{EnemyTypeInfo.Name(t.trait)} {t.amount}");
+            Log($"<color={UITheme.HexEnemy}>제약: 모든 적에게 [{string.Join("] [", names)}]</color>");
+        }
         if (hpScale == 1f && power == 0 && !hide) return;
 
         foreach (Unit e in enemies)
@@ -2263,13 +2330,19 @@ public class BattleManager : MonoBehaviour
     }
 
     /// <summary>무한 모드에서 적마다 아직 없는 특성을 count개 무작위로 덧붙인다</summary>
+    /// <summary>다음 전투의 모든 적에게 덧붙일 특성 (무한 모드 제약 — 한 번 쓰고 비운다)</summary>
+    public static List<EnemyTraitEntry> NextForcedTraits;
+
+    /// <summary>무한 모드 제약으로 고를 수 있는 적 특성들 (EndlessConstraints가 하나씩 제약으로 만든다)</summary>
+    public static readonly EnemyTrait[] EndlessTraitPool =
+    {
+        EnemyTrait.Shell, EnemyTrait.Regen, EnemyTrait.RustAura, EnemyTrait.Punctual, EnemyTrait.Counter, EnemyTrait.Leech,
+        EnemyTrait.Thorns, EnemyTrait.Enrage, EnemyTrait.Guardian, EnemyTrait.Nocturnal, EnemyTrait.Martyr, EnemyTrait.Ambush, EnemyTrait.Hex,
+    };
+
     private void GiveRandomTraits(int count, int amount)
     {
-        EnemyTrait[] pool =
-        {
-            EnemyTrait.Shell, EnemyTrait.Regen, EnemyTrait.RustAura, EnemyTrait.Punctual, EnemyTrait.Counter, EnemyTrait.Leech,
-            EnemyTrait.Thorns, EnemyTrait.Enrage, EnemyTrait.Guardian, EnemyTrait.Nocturnal, EnemyTrait.Martyr, EnemyTrait.Ambush, EnemyTrait.Hex,
-        };
+        EnemyTrait[] pool = EndlessTraitPool;
         foreach (Unit e in enemies)
         {
             if (e == null) continue;

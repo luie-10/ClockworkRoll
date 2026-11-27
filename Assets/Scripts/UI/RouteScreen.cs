@@ -51,7 +51,7 @@ public class RouteScreen : MonoBehaviour
     }
 
     private const int MinDeckSize = 5;          // 이보다 적게는 버릴 수 없다
-    private const float RestHealRatio = 0.45f;   // 휴식: 최대 체력의 이만큼 회복
+    public const float RestHealRatio = 0.45f;    // 휴식: 최대 체력의 이만큼 회복
     private const int Columns = 5;
     private const int Walks = 6;                // 아래에서 위로 그어 보는 길 수 (겹친 곳이 갈림길이 된다)
     private const float NodeSize = 64f;
@@ -114,6 +114,68 @@ public class RouteScreen : MonoBehaviour
     /// <summary>자동 진행이 지도에서 전투 칸을 먼저 고르게 한다 (홍보영상 촬영)</summary>
     public static bool PreferFight;
 
+    // ─────────────────────────── 시연 (디버그 창) ───────────────────────────
+
+    private BattleStageData debugStage;      // 지도에서 고른 칸 대신 바로 싸울 무대
+    private BackdropType? debugBackdrop;
+    private bool debugBoss;                  // 지도 꼭대기로 바로
+    private bool waitingPick;                // 지도에서 다음 칸을 기다리는 중
+
+    /// <summary>지도에서 칸을 고르는 중이면 true (디버그 창의 바로 가기 버튼이 쓴다)</summary>
+    public static bool CanDebugJump { get { return instance != null && IsOpen && instance.waitingPick; } }
+
+    /// <summary>시연: 지금 칸을 그대로 두고 이 무대와 바로 싸운다 (backdrop = null이면 무대 기본 배경). 이기면 지도로 돌아온다</summary>
+    public static bool DebugFight(BattleStageData stage, BackdropType? backdrop)
+    {
+        if (!CanDebugJump || stage == null) return false;
+        instance.debugStage = stage;
+        instance.debugBackdrop = backdrop;
+        return true;
+    }
+
+    /// <summary>시연: 남은 칸을 건너뛰고 꼭대기(보스 / 챕터 전투)로</summary>
+    public static bool DebugGoBoss()
+    {
+        if (!CanDebugJump) return false;
+        instance.debugBoss = true;
+        return true;
+    }
+
+    // ─────────────────────────── 무한 모드 제약 고르기 ───────────────────────────
+
+    /// <summary>회차 보스를 넘긴 뒤: 제약 중 1개를 고른다 (건너뛸 수 없다). 고르면 onPicked</summary>
+    public static void ChooseConstraint(int loop, List<EndlessConstraint> offer, Action<EndlessConstraint> onPicked)
+    {
+        if (instance == null) instance = Create();
+        instance.StartCoroutine(instance.ConstraintRoutine(loop, offer, onPicked));
+    }
+
+    private IEnumerator ConstraintRoutine(int loop, List<EndlessConstraint> offer, Action<EndlessConstraint> onPicked)
+    {
+        IsOpen = true;
+        root.gameObject.SetActive(true);
+        SetMapMode(false);
+
+        EndlessConstraint picked = null;
+        titleText.text = $"{loop}회차 돌파 · 제약을 하나 고른다";
+        bodyText.text = $"태엽이 더 단단히 감긴다. 고른 제약은 이번 판이 끝날 때까지 쌓인다.\n<color={UITheme.HexMuted}>지금까지: {GameManager.Instance.ConstraintSummary()}</color>";
+        foreach (EndlessConstraint c in offer)
+        {
+            EndlessConstraint item = c;
+            int next = GameManager.Instance.ConstraintStacks(c) + 1;
+            string name = item.maxStacks > 1 ? $"{item.name}  <size=20>{next}/{item.maxStacks}</size>" : item.name;
+            Tile(name, item.Describe(next), item.icon, item.color, () => picked = item);
+        }
+        autoAction = () => picked = offer[0];
+        while (picked == null) yield return null;
+
+        Sfx.Play(SfxId.Click);
+        Clear();
+        root.gameObject.SetActive(false);
+        IsOpen = false;
+        if (onPicked != null) onPicked(picked);
+    }
+
     public static void AutoPick()
     {
         if (instance == null || !IsOpen || instance.autoAction == null) return;
@@ -173,8 +235,22 @@ public class RouteScreen : MonoBehaviour
             autoAction = () => chosen = PreferFight
                 ? (reachable.Find(r => r.type == NodeType.Fight || r.type == NodeType.Elite) ?? reachable[0])
                 : reachable[0];
-            while (chosen == null) yield return null;
+            debugStage = null; debugBoss = false;
+            waitingPick = true;
+            while (chosen == null && debugStage == null && !debugBoss) yield return null;
+            waitingPick = false;
             foreach (MapNode n in reachable) n.view.GetComponent<Button>().onClick.RemoveAllListeners();
+
+            if (debugBoss) { debugBoss = false; chosen = boss; }
+            if (chosen == null && debugStage != null)
+            {
+                // 시연: 칸을 밟지 않고 고른 무대와 싸운 뒤 같은 자리로 돌아온다
+                BattleStageData s = debugStage;
+                debugStage = null;
+                SetMapMode(false);
+                yield return RunFight(s, false, false, debugBackdrop);
+                continue;
+            }
 
             if (chosen == boss) break;
 
@@ -394,7 +470,7 @@ public class RouteScreen : MonoBehaviour
         HoverColors(b);
         bool endless = GameManager.Instance != null && GameManager.Instance.IsEndless;
         bg.gameObject.AddComponent<RouteNodeHover>().Setup(this, bossName, endless
-            ? "정체를 알 수 없는 보스. 쓰러뜨리면 다음 회차로 넘어가고, 적이 더 강해진다."
+            ? "정체를 알 수 없는 보스. 쓰러뜨리면 제약을 하나 고르고 다음 회차로 넘어간다. 적이 더 강해진다."
             : "다음 챕터 전투. 여기에 들어서면 지도를 떠난다.");
         return bg;
     }
@@ -600,8 +676,14 @@ public class RouteScreen : MonoBehaviour
             else stage.enemies.Add(fightStage.enemies[UnityEngine.Random.Range(0, fightStage.enemies.Count)]);
         }
 
+        yield return RunFight(stage, temporary, elite, PickBackdrop());   // 챕터마다 다른 배경 (방금 본 배경은 피한다)
+    }
+
+    /// <summary>지도 위 전투 하나: 지도를 내리고 싸운 뒤, 이기면 지도를 다시 띄운다</summary>
+    private IEnumerator RunFight(BattleStageData stage, bool temporary, bool elite, BackdropType? backdrop)
+    {
         bool won = false;
-        BattleManager.NextBackdrop = PickBackdrop();   // 챕터마다 다른 배경 (방금 본 배경은 피한다)
+        BattleManager.NextBackdrop = backdrop;
         GameManager.Instance.StartRouteBattle(stage, () => won = true);
         while (LoadingScreen.IsOpen && !LoadingScreen.Covered) yield return null;   // 로딩 화면이 다 덮은 뒤에 지도를 내린다 (그 사이 지난 전투 무대가 비치지 않게)
         root.gameObject.SetActive(false);
@@ -1245,21 +1327,24 @@ public class RouteScreen : MonoBehaviour
         }
     }
 
-    private void ItemTile(RunItem item, Action onClick)
+    private void ItemTile(RunItem item, Action onClick) { Tile(item.name, item.description, item.icon, UITheme.Brass, onClick, UITheme.Ki); }
+
+    /// <summary>그림 + 이름 + 설명 타일 (부품 · 무한 모드 제약)</summary>
+    private void Tile(string title, string desc, string icon, Color tint, Action onClick, Color? border = null)
     {
-        Image frame = UIBuilder.Panel("Item " + item.name, choiceRow, UITheme.InkSolid, false);
+        Image frame = UIBuilder.Panel("Tile " + title, choiceRow, UITheme.InkSolid, false);
         frame.rectTransform.sizeDelta = new Vector2(300f, 340f);
         frame.raycastTarget = true;
-        UITheme.Border(frame, UITheme.Alpha(UITheme.Ki, 0.75f));
+        UITheme.Border(frame, UITheme.Alpha(border ?? tint, 0.75f));
 
-        // 부품 그림 (IconPainter가 코드로 그린 문양에 황동색을 입힌다)
-        if (!string.IsNullOrEmpty(item.icon))
+        // 그림 (IconPainter가 코드로 그린 문양에 색을 입힌다)
+        if (!string.IsNullOrEmpty(icon))
         {
             RectTransform art = UIBuilder.Rect("Art", frame.transform);
             UIBuilder.Place(art, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(124f, 124f));
             Image artImg = art.gameObject.AddComponent<Image>();
-            artImg.sprite = RouteIcons.Get(item.icon, 256);
-            artImg.color = UITheme.Brass;
+            artImg.sprite = RouteIcons.Get(icon, 256);
+            artImg.color = tint;
             artImg.preserveAspect = true;
             artImg.raycastTarget = false;
         }
@@ -1268,10 +1353,12 @@ public class RouteScreen : MonoBehaviour
         HoverColors(b);
         b.onClick.AddListener(() => onClick());
 
-        Text n = UIBuilder.Label("Name", frame.transform, item.name, 28, UITheme.Brass, TextAnchor.MiddleCenter);
+        Text n = UIBuilder.Label("Name", frame.transform, title, 28, UITheme.Brass, TextAnchor.MiddleCenter);
         n.fontStyle = FontStyle.Bold;
+        n.supportRichText = true;
         UIBuilder.Place(n.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -158f), new Vector2(-24f, 44f));
-        Text d = UIBuilder.Label("Desc", frame.transform, item.description, 23, UITheme.TextMain, TextAnchor.UpperCenter);
+        Text d = UIBuilder.Label("Desc", frame.transform, desc, 23, UITheme.TextMain, TextAnchor.UpperCenter);
+        d.supportRichText = true;
         d.lineSpacing = 1.25f;
         UIBuilder.Place(d.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -212f), new Vector2(-30f, 120f));
     }

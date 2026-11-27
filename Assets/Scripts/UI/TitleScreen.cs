@@ -213,8 +213,6 @@ public class TitleScreen : MonoBehaviour
             UIBuilder.Place((RectTransform)resume.transform, center, center, center, new Vector2(0f, y), new Vector2(360f, 76f));
             resume.onClick.AddListener(Continue);
 
-            Text info = UIBuilder.Label("ContinueInfo", bg.transform, continueInfo, 19, UITheme.TextMuted, TextAnchor.MiddleCenter);
-            UIBuilder.Place(info.rectTransform, center, center, center, new Vector2(0f, y - 54f), new Vector2(900f, 28f));
             y -= 140f;
         }
 
@@ -224,11 +222,9 @@ public class TitleScreen : MonoBehaviour
         UITheme.StyleButton(screen.startButton, !hasSave, 28);
         UIBuilder.Place((RectTransform)screen.startButton.transform, center, center, center, new Vector2(storyX, y), new Vector2(380f, 76f));
         screen.startButton.onClick.AddListener(Begin);
-        Text storyInfo = UIBuilder.Label("StoryInfo", bg.transform, hasSave ? "저장해 둔 판은 지워진다" : "물에 잠긴 시계 마을의 이야기를 따라간다", 18, UITheme.TextMuted, TextAnchor.MiddleCenter);
-        UIBuilder.Place(storyInfo.rectTransform, center, center, center, new Vector2(storyX, y - 54f), new Vector2(420f, 26f));
 
         // 사전: 모든 태엽판과 적 (스토리 모드 밑 — 무한 모드 밑의 [랭킹 보기]와 나란히)
-        Button dex = UIBuilder.Button("CompendiumButton", bg.transform, "태엽판 · 적 사전", UITheme.InkSolid, 20);
+        Button dex = UIBuilder.Button("CompendiumButton", bg.transform, "사전 (전부 보기)", UITheme.InkSolid, 20);
         UITheme.StyleButton(dex, false, 20);
         UIBuilder.Place((RectTransform)dex.transform, center, center, center, new Vector2(storyX, y - 104f), new Vector2(240f, 46f));
         dex.onClick.AddListener(() => CompendiumPanel.Open(bg.transform));
@@ -240,8 +236,6 @@ public class TitleScreen : MonoBehaviour
             UITheme.StyleButton(endless, !hasSave, 28);
             UIBuilder.Place((RectTransform)endless.transform, center, center, center, new Vector2(colX, y), new Vector2(380f, 76f));
             endless.onClick.AddListener(Endless);
-            Text info = UIBuilder.Label("EndlessInfo", bg.transform, endlessInfo, 18, UITheme.TextMuted, TextAnchor.MiddleCenter);
-            UIBuilder.Place(info.rectTransform, center, center, center, new Vector2(colX, y - 54f), new Vector2(420f, 26f));
 
             Button rank = UIBuilder.Button("RankingButton", bg.transform, "랭킹 보기", UITheme.InkSolid, 20);
             UITheme.StyleButton(rank, false, 20);
@@ -255,8 +249,6 @@ public class TitleScreen : MonoBehaviour
         UIBuilder.Place((RectTransform)quit.transform, center, center, center, new Vector2(0f, y), new Vector2(240f, 54f));
         quit.onClick.AddListener(Quit);
 
-        screen.hintText = UIBuilder.Label("Hint", bg.transform, hasSave ? "Enter · Space 로 이어하기" : "Enter · Space 로 스토리 모드 시작", 20, UITheme.TextMuted, TextAnchor.MiddleCenter);
-        UIBuilder.Place(screen.hintText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 56f), new Vector2(800f, 30f));
 
         Text version = UIBuilder.Label("Version", bg.transform, "v" + Application.version, 18, UITheme.TextDim, TextAnchor.LowerRight);
         UIBuilder.Place(version.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-28f, 20f), new Vector2(300f, 26f));

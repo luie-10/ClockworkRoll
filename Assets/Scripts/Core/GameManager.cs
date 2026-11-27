@@ -233,7 +233,7 @@ public class GameManager : MonoBehaviour
             SetState(GameState.Battle);
             battleManager.StartBattle(stage, playerUnit);
         };
-        string title = IsEndless && endlessBossBattle ? BattleManager.HiddenName : stage.stageName;   // 무한 모드 보스는 정체를 숨긴다
+        string title = IsEndless && endlessBossBattle && !DemoReveal ? BattleManager.HiddenName : stage.stageName;   // 무한 모드 보스는 정체를 숨긴다
         if (showLoadingScreen) LoadingScreen.Play(title, caption, null, begin, 0.9f);
         else begin();
     }
@@ -688,11 +688,67 @@ public class GameManager : MonoBehaviour
 
     private bool endlessBossBattle;          // 지금 들어가는 전투가 회차의 보스인가
     private BattleStageData lastEndlessBoss;
+    private BattleStageData pendingEndlessBoss;   // 이번 회차 꼭대기의 보스 (회차를 열 때 미리 정한다)
+
+    /// <summary>시연 모드 (디버그 창): 무한 모드 보스의 정체를 감추지 않는다</summary>
+    public static bool DemoReveal;
+
+    // ── 제약: 회차 보스를 넘길 때마다 3개 중 1개를 고른다 (EndlessConstraints) ──
+
+    private readonly Dictionary<EndlessConstraint, int> constraintStacks = new Dictionary<EndlessConstraint, int>();
+    private readonly List<EndlessConstraint> constraintOrder = new List<EndlessConstraint>();   // 고른 순서
+
+    /// <summary>이번 판에 고른 제약과 단계 (고른 순서)</summary>
+    public IEnumerable<KeyValuePair<EndlessConstraint, int>> Constraints
+    {
+        get { foreach (EndlessConstraint c in constraintOrder) yield return new KeyValuePair<EndlessConstraint, int>(c, constraintStacks[c]); }
+    }
+
+    public int ConstraintStacks(EndlessConstraint c) { return c != null && constraintStacks.TryGetValue(c, out int n) ? n : 0; }
+
+    /// <summary>제약 하나를 한 단계 쌓는다 (고르는 순간의 효과도 여기서)</summary>
+    public void AddConstraint(EndlessConstraint c)
+    {
+        if (c == null) return;
+        int n = ConstraintStacks(c);
+        if (n >= c.maxStacks) return;
+        if (n == 0) constraintOrder.Add(c);
+        constraintStacks[c] = n + 1;
+        if (c.onPick != null) c.onPick(this);
+        Debug.Log($"무한 모드 제약: {c.name} {n + 1}단계 — {c.Describe(n + 1).Replace("\n", " ")}");
+    }
+
+    /// <summary>지금 고를 수 있는 제약 중 무작위 count개</summary>
+    private List<EndlessConstraint> OfferConstraints(int count)
+    {
+        List<EndlessConstraint> pool = EndlessConstraints.All.FindAll(c => ConstraintStacks(c) < c.maxStacks);
+        List<EndlessConstraint> offer = new List<EndlessConstraint>();
+        while (offer.Count < count && pool.Count > 0)
+        {
+            int i = UnityEngine.Random.Range(0, pool.Count);
+            offer.Add(pool[i]);
+            pool.RemoveAt(i);
+        }
+        return offer;
+    }
+
+    /// <summary>고른 제약 한 줄 요약 (멈춤 메뉴 · 디버그 창)</summary>
+    public string ConstraintSummary()
+    {
+        List<string> parts = new List<string>();
+        foreach (KeyValuePair<EndlessConstraint, int> kv in Constraints) parts.Add(kv.Value > 1 ? $"{kv.Key.name} {kv.Value}" : kv.Key.name);
+        return parts.Count > 0 ? string.Join(" · ", parts) : "없음";
+    }
+
+    /// <summary>이번 회차 보스 무대 (디버그 창이 보여 준다)</summary>
+    public BattleStageData PendingEndlessBoss { get { return pendingEndlessBoss; } }
 
     private void StartEndless()
     {
         EndlessLoop = 0;
         lastEndlessBoss = null;
+        constraintStacks.Clear();
+        constraintOrder.Clear();
         if (!string.IsNullOrEmpty(rankingServerUrl)) Ranking.BeginRun();   // 서버에 판을 연다 (기록은 이 판의 회차 통과로만 오른다)
         ChapterIndex = Mathf.Max(0, chapters.FindIndex(c => c != null && c.battle != null));
         NextEndlessLoop();
@@ -713,8 +769,10 @@ public class GameManager : MonoBehaviour
         List<BackdropType> backdrops = new List<BackdropType>((BackdropType[])Enum.GetValues(typeof(BackdropType)));
 
         BattleStageData fallback = PickEndlessBoss(false);   // 적 무리 목록이 비었을 때 지도 전투가 데려올 적
+        pendingEndlessBoss = PickEndlessBoss(true);
+        string bossLabel = DemoReveal && pendingEndlessBoss != null ? pendingEndlessBoss.stageName : BattleManager.HiddenName;
         SetState(GameState.Route);
-        RouteScreen.Play(routeRows, fallback, fights, elites, $"{EndlessLoop}회차 · {BattleManager.HiddenName}", EndlessBoss, backdrops: backdrops);
+        RouteScreen.Play(routeRows, fallback, fights, elites, $"{EndlessLoop}회차 · {bossLabel}", EndlessBoss, backdrops: backdrops);
     }
 
     /// <summary>챕터 보스 무대 중 하나 (방금 나온 보스는 되도록 피한다)</summary>
@@ -732,11 +790,12 @@ public class GameManager : MonoBehaviour
     /// <summary>지도 꼭대기: 정체를 숨긴 보스와 싸운다 (배경도 무작위)</summary>
     private void EndlessBoss()
     {
-        BattleStageData boss = PickEndlessBoss(true);
+        BattleStageData boss = pendingEndlessBoss != null ? pendingEndlessBoss : PickEndlessBoss(true);
+        pendingEndlessBoss = null;
         if (boss == null) { NextEndlessLoop(); return; }
         endlessBossBattle = true;
         BattleManager.NextBackdrop = (BackdropType)UnityEngine.Random.Range(0, Enum.GetValues(typeof(BackdropType)).Length);
-        EnterBattle(boss, $"{EndlessLoop}회차 보스: 정체 불명");
+        EnterBattle(boss, DemoReveal ? $"{EndlessLoop}회차 보스: {boss.stageName}" : $"{EndlessLoop}회차 보스: 정체 불명");
     }
 
     /// <summary>쓰러졌을 때: 서버의 판을 닫고 순위를 패배 화면에 덧붙인다</summary>
@@ -758,12 +817,22 @@ public class GameManager : MonoBehaviour
     private void ApplyEndlessBoost(bool boss)
     {
         int tier = Mathf.Max(0, EndlessLoop - 1);
-        BattleManager.NextEnemyHpScale = 1f + endlessHpPerLoop * tier + (boss ? endlessBossHpBonus : 0f);
-        BattleManager.NextEnemyPower = tier / Mathf.Max(1, endlessPowerEvery) + (boss && tier > 0 ? 1 : 0);
-        BattleManager.NextHideIdentity = boss;
-        // 3회차부터 적마다 무작위 특성이 붙는다 (2회차마다 하나씩, 최대 3개 · 수치는 4회차마다 +1)
-        BattleManager.NextExtraTraits = Mathf.Min(3, tier / 2 + (boss && tier >= 2 ? 1 : 0));
-        BattleManager.NextExtraTraitAmount = 1 + tier / 4;
+        float hp = 1f + endlessHpPerLoop * tier + (boss ? endlessBossHpBonus : 0f);
+        int power = tier / Mathf.Max(1, endlessPowerEvery) + (boss && tier > 0 ? 1 : 0);
+
+        // 고른 제약: 체력 · 위력 · 모든 적에게 거는 특성
+        List<EnemyTraitEntry> traits = new List<EnemyTraitEntry>();
+        foreach (KeyValuePair<EndlessConstraint, int> kv in Constraints)
+        {
+            hp += kv.Key.hpPerStack * kv.Value;
+            power += kv.Key.powerPerStack * kv.Value;
+            if (kv.Key.trait != EnemyTrait.None) traits.Add(new EnemyTraitEntry { trait = kv.Key.trait, amount = kv.Value });
+        }
+        BattleManager.NextEnemyHpScale = hp;
+        BattleManager.NextEnemyPower = power;
+        BattleManager.NextForcedTraits = traits;
+        BattleManager.NextHideIdentity = boss && !DemoReveal;
+        BattleManager.NextExtraTraits = 0;   // 무작위 특성은 제약(직접 고르는 특성)으로 바뀌었다
     }
 
     /// <summary>무한 모드에서 이겼을 때: 지도 전투면 지도로, 보스면 기록 · 회복하고 다음 회차</summary>
@@ -786,8 +855,15 @@ public class GameManager : MonoBehaviour
         if (lastEndlessBoss != null) Debug.Log($"{EndlessLoop}회차 보스의 정체: {lastEndlessBoss.stageName}");
         if (EndlessLoop > EndlessBest) { try { PlayerPrefs.SetInt(EndlessBestKey, EndlessLoop); PlayerPrefs.Save(); } catch { } }
         if (!string.IsNullOrEmpty(rankingServerUrl)) Ranking.Checkpoint(EndlessLoop);   // 보스를 넘길 때마다 서명해서 올린다 (도중에 꺼도 기록이 남게)
-        if (playerUnit != null && endlessLoopHealRatio > 0f) playerUnit.Heal(Mathf.CeilToInt(playerUnit.MaxHp * endlessLoopHealRatio));
-        NextEndlessLoop();
+        float healRatio = endlessLoopHealRatio;
+        foreach (KeyValuePair<EndlessConstraint, int> kv in Constraints) healRatio *= Mathf.Max(0f, 1f - kv.Key.healCutPerStack * kv.Value);
+        if (playerUnit != null && healRatio > 0f) playerUnit.Heal(Mathf.CeilToInt(playerUnit.MaxHp * healRatio));
+
+        // 제약 3개 중 1개를 고른 뒤 다음 회차 (고를 것이 없으면 바로)
+        List<EndlessConstraint> offer = OfferConstraints(3);
+        if (offer.Count == 0) { NextEndlessLoop(); return; }
+        SetState(GameState.Route);
+        RouteScreen.ChooseConstraint(EndlessLoop, offer, c => { AddConstraint(c); NextEndlessLoop(); });
     }
 
     // ─────────────────────────── 기타 ───────────────────────────

@@ -210,7 +210,7 @@ public static class DiceInfo
         HashSet<DiceEffectType> seen = new HashSet<DiceEffectType>();
         StringBuilder sb = new StringBuilder();
         if (card.requireTension > 0)
-            sb.Append("<color=#ff9a4d>장력</color>: 서로의 칸이 맞부딪힐 때마다 차오르는 게이지(0~3단계). 이 단계 이상이어야 낼 수 있다");
+            sb.Append("<color=#ff9a4d>장력</color>: 적이 스킬을 쓸 때마다 차오르는 게이지(0~3단계). 이 단계 이상이어야 낼 수 있다");
         if (card.instant)
         {
             if (sb.Length > 0) sb.Append('\n');

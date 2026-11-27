@@ -431,7 +431,9 @@ public class ClockDial : MonoBehaviour
         CardData pending = bm.PendingCard;
 
         // 아침(1~6시) · 밤(7~12시)은 [아침] · [밤] 칸이 있는 태엽판을 고른 동안에만 보여 준다 (평소엔 시계판을 깔끔하게)
-        bool showTime = UsesTime(pending);
+        bool showTime = UsesTime(pending) && bm.PendingChoosesTime;
+        // 적의 시각은 시각을 고를 수 있는 (정밀 이상) 태엽판을 골랐을 때와 시계가 도는 동안에만 보인다
+        bool showEnemy = bm.Phase == BattleManager.BattlePhase.EnemyTurn || bm.PendingChoosesTime;
         foreach (Text label in timeLabels) if (label != null) label.gameObject.SetActive(showTime);
         int previewLength = pending != null ? TimedAction.LengthOf(pending) : 0;
         bool previewOk = pending != null && hoveredHour > 0 && bm.CanPlace(hoveredHour, previewLength);
@@ -439,7 +441,7 @@ public class ClockDial : MonoBehaviour
         for (int h = 1; h <= Hours; h++)
         {
             Cell c = cells[h];
-            TimedAction enemy = FindCovering(bm.EnemyActions, h);
+            TimedAction enemy = showEnemy ? FindCovering(bm.EnemyActions, h) : null;
             TimedAction mine = FindCovering(bm.PlayerActions, h);
             bool past = bm.CurrentHour > 0 && h < bm.CurrentHour;   // 이미 지나간 칸
 
@@ -485,8 +487,10 @@ public class ClockDial : MonoBehaviour
             ? $"<b>{bm.CurrentHour}시</b>"
             : pending != null ? $"<color={UITheme.HexKi}>{pending.cardName}</color>\n{previewLength}칸" : "계획";
 
-        infoText.text = hoveredHour > 0 ? DescribeHour(bm, hoveredHour, showTime)
-                      : $"<color={UITheme.HexMuted}>칸에 마우스 = 그 칸의 내용 · 내 칸 위에서 숫자 키 = 그 행동의 대상 변경\n바깥을 누르면 카드 뒤로 돌아간다</color>";
+        infoText.text = hoveredHour > 0 ? DescribeHour(bm, hoveredHour, showTime, showEnemy)
+                      : showEnemy
+                        ? $"<color={UITheme.HexMuted}>적의 칸과 같은 시각에 놓으면 합 · 칸에 마우스 = 그 칸의 내용\n바깥을 누르면 카드 뒤로 돌아간다</color>"
+                        : $"<color={UITheme.HexMuted}>적의 시각은 정밀 이상의 태엽판을 고를 때만 보인다 · 내 칸 위에서 숫자 키 = 대상 변경\n바깥을 누르면 카드 뒤로 돌아간다</color>";
     }
 
     /// <summary>
@@ -553,13 +557,13 @@ public class ClockDial : MonoBehaviour
         return $"<color={hex}>{a.owner.unitName} [{a.card.data.cardName} {hour - a.hour + 1}/{a.length}]</color> {dieText}{aim}";
     }
 
-    private static string DescribeHour(BattleManager bm, int hour, bool showTime)
+    private static string DescribeHour(BattleManager bm, int hour, bool showTime, bool showEnemy)
     {
         string s = !showTime ? $"<b>{hour}시</b>  " : BattleManager.IsNightHour(hour) ? $"<b>{hour}시</b> <color=#8fa8ff>밤</color>  " : $"<b>{hour}시</b> <color=#ffd98a>아침</color>  ";
         System.Collections.Generic.List<string> foes = new System.Collections.Generic.List<string>();
         foreach (TimedAction a in bm.EnemyActions)
         {
-            if (a.Covers(hour) && a.owner.IsAlive) foes.Add(DescribeDie(a, hour, "#ff6b54"));
+            if (showEnemy && a.Covers(hour) && a.owner.IsAlive) foes.Add(DescribeDie(a, hour, "#ff6b54"));
         }
         TimedAction mine = FindCovering(bm.PlayerActions, hour);
 

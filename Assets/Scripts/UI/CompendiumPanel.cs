@@ -5,9 +5,11 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 사전 — 시작 화면의 [태엽판 · 적 사전]으로 연다. 게임에 들어 있는 모든 태엽판과 적을 본다.
+/// 사전 — 시작 화면의 [태엽판 · 적 사전]으로 연다. 게임에 들어 있는 모든 태엽판 · 적 · 부품 · 기믹을 본다.
 ///   [태엽판] 탭: 전체 / 내 태엽판(시작 덱 · 보상 · 챕터 보상) / 적의 태엽판 — 등급 · 기력 순
 ///   [적] 탭:     스토리 챕터 순서대로, 강적 · 보스 표시
+///   [부품] 탭:   RunItems.All 전부 (궤짝 · 이벤트에서 얻는 유물)
+///   [기믹] 탭:   무한 모드 규칙(회차별 강화 표) · 보스를 넘길 때 고르는 제약 전부 · 지도 칸 종류 · 적 특성 전부
 /// 왼쪽 목록에서 하나를 누르면 오른쪽에 그림과 자세한 설명 (주사위 · 효과 용어 · 얻는 곳 / 체력 · 특성 · 내성 · 덱 · 나오는 곳).
 /// 목록은 GameManager의 스토리 에셋에서 따라가며 모은다 (빌드에서도 그대로 동작).
 /// </summary>
@@ -16,7 +18,8 @@ public class CompendiumPanel : MonoBehaviour
     private static CompendiumPanel instance;
     public static bool IsOpen { get { return instance != null && instance.gameObject.activeSelf; } }
 
-    private enum Tab { Cards, Enemies }
+    private enum Tab { Cards, Enemies, Items, Gimmicks }
+    private const int TabCount = 4;
     private enum CardFilter { All, Player, Enemy }
 
     // ─────────────────────────── 모은 자료 ───────────────────────────
@@ -37,13 +40,26 @@ public class CompendiumPanel : MonoBehaviour
         public readonly List<string> places = new List<string>();
     }
 
+    /// <summary>부품 · 기믹 한 줄 (목록 머리 · 아랫줄 · 오른쪽 설명 · 그림)</summary>
+    private class EntryInfo
+    {
+        public string head, sub, title, body;
+        public Color color;
+        public string icon;   // IconPainter 문양 이름 (없으면 색 상자)
+    }
+
     private readonly List<CardInfo> cards = new List<CardInfo>();
     private readonly List<EnemyInfo> enemies = new List<EnemyInfo>();
+    private readonly List<EntryInfo> items = new List<EntryInfo>();
+    private readonly List<EntryInfo> gimmicks = new List<EntryInfo>();
 
     private void Collect()
     {
         cards.Clear();
         enemies.Clear();
+        items.Clear();
+        gimmicks.Clear();
+        CollectItems();
         StoryData story = GameManager.Instance != null ? GameManager.Instance.story : null;
         if (story == null) return;
 
@@ -118,6 +134,126 @@ public class CompendiumPanel : MonoBehaviour
             r = rank(a).CompareTo(rank(b));
             return r != 0 ? r : string.CompareOrdinal(a.enemy.enemyName, b.enemy.enemyName);
         });
+        CollectGimmicks();
+    }
+
+    // ─────────────────────────── 부품 · 기믹 ───────────────────────────
+
+    private void CollectItems()
+    {
+        foreach (RunItem it in RunItems.All)
+        {
+            if (it == null) continue;
+            string oneLine = (it.description ?? "").Replace("\n", " · ");
+            items.Add(new EntryInfo
+            {
+                head = $"<b>{it.name}</b>",
+                sub = oneLine,
+                title = it.name,
+                body = $"{it.description}"
+                     + $"\n\n<color={UITheme.HexBrass}>― 얻는 곳 ―</color>\n  지도의 궤짝 (3개 중 1개)\n  일부 이벤트"
+                     + $"\n\n<color={UITheme.HexDim}>한 판에 같은 부품은 한 번만 나온다 · 스토리 / 무한 모드 공통</color>",
+                color = UITheme.Brass,
+                icon = it.icon,
+            });
+        }
+    }
+
+    private void CollectGimmicks()
+    {
+        GameManager gm = GameManager.Instance;
+        string endlessTag = $"<color={UITheme.HexAbsorb}>무한 모드</color>";
+
+        // ── 무한 모드 규칙 (GameManager의 수치를 그대로 읽는다) ──
+        float hpPer = gm != null ? gm.endlessHpPerLoop : 0.25f;
+        int powerEvery = gm != null ? Mathf.Max(1, gm.endlessPowerEvery) : 2;
+        float bossHp = gm != null ? gm.endlessBossHpBonus : 0.2f;
+        float heal = gm != null ? gm.endlessLoopHealRatio : 0.3f;
+        int rows = gm != null ? gm.routeRows : 6;
+
+        AddGimmick(endlessTag, "회차", IconPainter.Start, UITheme.Absorb,
+            $"지도 {rows}층 → 꼭대기 보스 → 다음 회차",
+            $"스토리 대사 없이 지도와 보스를 끝없이 되풀이한다.\n\n  · 지도에는 <color={UITheme.HexGold}>모든 챕터의 적 무리와 모든 배경</color>이 섞여 나온다\n  · 꼭대기의 보스를 쓰러뜨리면 <color={UITheme.HexGold}>제약 3개 중 1개</color>를 고르고 다음 회차로 넘어간다\n  · 쓰러지면 그 판은 끝 (무한 모드는 저장되지 않는다)");
+
+        // 회차별 표 — GameManager.ApplyEndlessBoost와 같은 식
+        StringBuilder table = new StringBuilder();
+        table.Append($"<color={UITheme.HexBrass}>― 회차별 기본 강화 (잡몹 / 보스 · 제약 제외) ―</color>");
+        for (int loop = 1; loop <= 12; loop++)
+        {
+            int tier = loop - 1;
+            float hpN = 1f + hpPer * tier, hpB = hpN + bossHp;
+            int pwN = tier / powerEvery, pwB = pwN + (tier > 0 ? 1 : 0);
+            table.Append($"\n  <color={UITheme.HexGold}>{loop}회차</color>  체력 x{hpN:0.##} / x{hpB:0.##}  ·  위력 +{pwN} / +{pwB}");
+        }
+        AddGimmick(endlessTag, "회차마다 강해지는 적", IconPainter.Elite, UITheme.Enemy,
+            $"체력 +{hpPer:0.##}배씩 · {powerEvery}회차마다 위력 +1 · 여기에 고른 제약이 더해진다",
+            $"회차가 오를수록 모든 적이 강해진다.\n\n  · 체력 배율: 회차마다 +{hpPer:0.##}  (보스는 +{bossHp:0.##} 더)\n  · 모든 칸 위력: {powerEvery}회차마다 +1  (2회차부터 보스는 +1 더)\n  · 그 위에 지금까지 고른 <color={UITheme.HexGold}>제약</color>이 모두 더해진다\n\n{table}");
+
+        StringBuilder pool = new StringBuilder();
+        foreach (EndlessConstraint c in EndlessConstraints.All)
+            pool.Append($"\n  <color={UITheme.HexGold}>{c.name}</color>  <color={UITheme.HexDim}>최대 {c.maxStacks}단계</color>  <color={UITheme.HexMuted}>{c.Describe(1).Replace("\n", " · ")}</color>");
+        AddGimmick(endlessTag, "제약 고르기", IconPainter.Gear, UITheme.Gold,
+            $"보스를 넘길 때마다 {EndlessConstraints.All.Count}가지 중 3개가 나오고, 1개를 고른다",
+            $"회차 보스를 쓰러뜨리면 제약 3개 중 <color={UITheme.HexGold}>하나를 반드시 고른다</color> (건너뛸 수 없다).\n\n  · 고른 제약은 이번 판이 끝날 때까지 남고, 다음 전투부터 모든 적에게 걸린다\n  · 같은 제약을 다시 고르면 단계가 오른다 (제약마다 최대 단계가 있다)\n  · 최대 단계에 이른 제약은 더 나오지 않는다\n  · 지금 걸린 제약은 멈춤 메뉴에서 볼 수 있다\n\n<color={UITheme.HexBrass}>― 제약 목록 (1단계 기준) ―</color>{pool}");
+
+        AddGimmick(endlessTag, "정체 불명의 보스 ???", IconPainter.Boss, UITheme.Brass,
+            "챕터 보스 중 하나 · 이름을 감춘다",
+            $"지도 꼭대기의 보스는 스토리 챕터 보스 중 하나가 무작위로 나온다 (방금 나온 보스는 되도록 피한다).\n\n  · 이름이 <color={UITheme.HexGold}>???</color>로 감춰져, 싸워 보기 전에는 누군지 모른다\n  · 배경도 무작위\n  · 같은 회차의 잡몹보다 체력 · 위력이 높다");
+
+        AddGimmick(endlessTag, "회복 · 기록 · 랭킹", IconPainter.Rest, UITheme.Good,
+            $"보스를 넘기면 최대 체력의 {Mathf.RoundToInt(heal * 100)}% 회복",
+            $"  · 보스를 쓰러뜨릴 때마다 최대 체력의 {Mathf.RoundToInt(heal * 100)}%를 회복한다\n  · 보스를 넘긴 회차가 최고 기록으로 남는다 (시작 화면의 무한 모드 버튼 아래)\n  · 온라인 랭킹: 보스를 넘길 때마다 기록이 올라간다 (시작 화면 [랭킹 보기])");
+
+        // ── 제약 하나하나 ──
+        string pactTag = $"<color={UITheme.HexGold}>제약</color>";
+        foreach (EndlessConstraint c in EndlessConstraints.All)
+        {
+            StringBuilder b = new StringBuilder();
+            b.Append($"무한 모드에서 보스를 넘길 때 고를 수 있는 제약. 최대 {c.maxStacks}단계.\n\n<color={UITheme.HexBrass}>― 단계별 ―</color>");
+            for (int n = 1; n <= c.maxStacks; n++) b.Append($"\n  <color={UITheme.HexGold}>{n}단계</color>  {c.Describe(n).Replace("\n", "\n         ")}");
+            if (c.trait != EnemyTrait.None) b.Append($"\n\n<color={UITheme.HexDim}>원래 이 특성을 가진 적에게는 수치가 더해진다</color>");
+            AddGimmick(pactTag, c.name, c.icon, c.color, c.Describe(1).Replace("\n", " · ") + $"  <color={UITheme.HexDim}>(최대 {c.maxStacks})</color>", b.ToString());
+        }
+
+        // ── 지도 칸 ──
+        string mapTag = $"<color={UITheme.HexBrass}>지도 칸</color>";
+        int rest = Mathf.RoundToInt(RouteScreen.RestHealRatio * 100);
+        AddGimmick(mapTag, "전투", IconPainter.Fight, UITheme.Enemy, "갈래길 적 무리 하나와 싸운다", "갈래길 적 무리 하나와 싸운다.\n이기면 쓰러뜨린 적의 태엽판을 흡수할 수 있다.");
+        AddGimmick(mapTag, "강적", IconPainter.Elite, new Color(1f, 0.32f, 0.6f), "더 센 적 · 이기면 태엽판 3장 중 1장", "더 센 강적 무리와 싸운다.\n이기면 흡수에 더해, 태엽판 3장 중 1장을 덱에 넣는다.");
+        AddGimmick(mapTag, "휴식", IconPainter.Rest, UITheme.Good, $"최대 체력 {rest}% 회복 / 태엽판 버리기", $"둘 중 하나를 고른다.\n  · 최대 체력의 {rest}% 회복\n  · 덱에서 태엽판 1장 버리기\n\n꼭대기 바로 아래층은 언제나 휴식이다.");
+        AddGimmick(mapTag, "이벤트", IconPainter.Event, UITheme.Absorb, "무작위 사건 · 선택지마다 결과가 다르다", "무작위 사건이 일어난다. 선택지마다 결과가 다르다 (체력 · 태엽판 · 부품 · 전투 …).\n같은 지도에서는 본 사건이 되도록 다시 나오지 않는다.");
+        AddGimmick(mapTag, "고철 수거상", IconPainter.Remove, UITheme.Ki, "덱에서 태엽판 1장을 버린다", "덱에서 쓸모없는 태엽판 1장을 버린다 (덱이 너무 작으면 버릴 수 없다).");
+        AddGimmick(mapTag, "궤짝", IconPainter.Treasure, UITheme.Brass, "부품 3개 중 1개", "부품 3개 중 1개를 고른다. 부품 목록은 [부품] 탭.");
+
+        // ── 적 특성 (전부) ──
+        Dictionary<EnemyTrait, List<string>> owners = new Dictionary<EnemyTrait, List<string>>();
+        foreach (EnemyInfo info in enemies)
+            foreach (EnemyTraitEntry t in Traits(info.enemy))
+            {
+                if (!owners.TryGetValue(t.trait, out List<string> list)) owners[t.trait] = list = new List<string>();
+                if (!list.Contains(info.enemy.enemyName)) list.Add(info.enemy.enemyName);
+            }
+        HashSet<EnemyTrait> endlessPool = new HashSet<EnemyTrait>(BattleManager.EndlessTraitPool);
+        string traitTag = $"<color={UITheme.HexGold}>적 특성</color>";
+        foreach (EnemyTrait t in (EnemyTrait[])System.Enum.GetValues(typeof(EnemyTrait)))
+        {
+            if (t == EnemyTrait.None) continue;
+            bool random = endlessPool.Contains(t);
+            owners.TryGetValue(t, out List<string> who);
+            StringBuilder b = new StringBuilder();
+            b.Append($"{EnemyTypeInfo.Describe(t, 1)}  <color={UITheme.HexDim}>(수치 1일 때)</color>");
+            b.Append($"\n  <color={UITheme.HexMuted}>수치 2: {EnemyTypeInfo.Describe(t, 2)}</color>");
+            b.Append($"\n\n<color={UITheme.HexBrass}>― 가진 적 ―</color>\n  ");
+            b.Append(who != null && who.Count > 0 ? $"<color={UITheme.HexEnemy}>{string.Join(", ", who)}</color>" : $"<color={UITheme.HexDim}>처음부터 가진 적은 없다</color>");
+            if (random) b.Append($"\n\n{endlessTag}에서 제약 [특성: {EnemyTypeInfo.Name(t)}]을(를) 고르면 모든 적이 이 특성을 가진다.");
+            AddGimmick(traitTag, EnemyTypeInfo.Name(t), IconPainter.Gear, UITheme.Gold,
+                EnemyTypeInfo.Describe(t, 1) + (random ? $"  <color={UITheme.HexAbsorb}>제약으로 나옴</color>" : ""), b.ToString());
+        }
+    }
+
+    private void AddGimmick(string tag, string name, string icon, Color color, string sub, string body)
+    {
+        gimmicks.Add(new EntryInfo { head = $"{tag}  <b>{name}</b>", sub = sub, title = name, body = body, color = color, icon = icon });
     }
 
     // ─────────────────────────── 열기 ───────────────────────────
@@ -151,7 +287,7 @@ public class CompendiumPanel : MonoBehaviour
     void Update()
     {
         if (Input.GetKeyDown(KeyCode.Escape)) Close();
-        else if (Input.GetKeyDown(KeyCode.Tab)) ShowTab(tab == Tab.Cards ? Tab.Enemies : Tab.Cards);
+        else if (Input.GetKeyDown(KeyCode.Tab)) ShowTab((Tab)(((int)tab + 1) % TabCount));
     }
 
     // ─────────────────────────── 목록 ───────────────────────────
@@ -162,7 +298,7 @@ public class CompendiumPanel : MonoBehaviour
     private ScrollRect listScroll;
     private Text countText, detailTitle, detailBody;
     private Image detailArt, detailFrame;
-    private Button tabCards, tabEnemies;
+    private Button tabCards, tabEnemies, tabItems, tabGimmicks;
     private readonly List<Button> filterButtons = new List<Button>();
     private GameObject filterRow;
     private Image selectedRow;
@@ -173,6 +309,8 @@ public class CompendiumPanel : MonoBehaviour
         tab = t;
         StyleToggle(tabCards, t == Tab.Cards);
         StyleToggle(tabEnemies, t == Tab.Enemies);
+        StyleToggle(tabItems, t == Tab.Items);
+        StyleToggle(tabGimmicks, t == Tab.Gimmicks);
         filterRow.SetActive(t == Tab.Cards);
         for (int i = 0; i < filterButtons.Count; i++) StyleToggle(filterButtons[i], (int)filter == i);
         Rebuild();
@@ -193,7 +331,7 @@ public class CompendiumPanel : MonoBehaviour
         for (int i = listContent.childCount - 1; i >= 0; i--) Destroy(listContent.GetChild(i).gameObject);
         selectedRow = null;
 
-        List<(Image icon, System.Func<Sprite> art)> pending = new List<(Image, System.Func<Sprite>)>();
+        List<(Image icon, System.Func<Sprite> art, Color tint)> pending = new List<(Image, System.Func<Sprite>, Color)>();
         int shown = 0;
         bool first = true;
         if (tab == Tab.Cards)
@@ -209,14 +347,14 @@ public class CompendiumPanel : MonoBehaviour
                 string sub = $"<color={UITheme.HexKi}>기력 {c.cost}</color>  {DiceInfo.Summary(c)}";
                 CardInfo captured = info;
                 Image icon = Row(head, sub, DiceInfo.RarityColor(c.rarity), row => SelectCard(captured, row), first);
-                pending.Add((icon, () => c.cardArt != null ? c.cardArt : Illustrator.CardArt(c)));
+                pending.Add((icon, () => c.cardArt != null ? c.cardArt : Illustrator.CardArt(c), Color.white));
                 if (first) SelectCard(info, null);
                 first = false;
                 shown++;
             }
             countText.text = $"태엽판 {shown}장";
         }
-        else
+        else if (tab == Tab.Enemies)
         {
             foreach (EnemyInfo info in enemies)
             {
@@ -228,12 +366,26 @@ public class CompendiumPanel : MonoBehaviour
                 string sub = $"<color={UITheme.HexGood}>HP {e.maxHp}</color>{(e.actionsPerRound > 1 ? $"  행동 {e.actionsPerRound}" : "")}{traits}";
                 EnemyInfo captured = info;
                 Image icon = Row(head, sub, e.tintColor, row => SelectEnemy(captured, row), first);
-                pending.Add((icon, () => e.sprite != null ? e.sprite : Illustrator.Character(e.enemyName, e.tintColor).idle));
+                pending.Add((icon, () => e.sprite != null ? e.sprite : Illustrator.Character(e.enemyName, e.tintColor).idle, Color.white));
                 if (first) SelectEnemy(info, null);
                 first = false;
                 shown++;
             }
             countText.text = $"적 {shown}종";
+        }
+        else
+        {
+            List<EntryInfo> list = tab == Tab.Items ? items : gimmicks;
+            foreach (EntryInfo info in list)
+            {
+                EntryInfo captured = info;
+                Image icon = Row(info.head, info.sub, info.color, row => SelectEntry(captured, row), first);
+                if (!string.IsNullOrEmpty(info.icon)) pending.Add((icon, () => RouteIcons.Get(captured.icon), captured.color));
+                if (first) SelectEntry(info, null);
+                first = false;
+                shown++;
+            }
+            countText.text = tab == Tab.Items ? $"부품 {shown}개" : $"기믹 {shown}가지";
         }
         if (shown == 0) { detailTitle.text = ""; detailBody.text = "스토리 에셋을 찾지 못했다."; detailArt.enabled = false; }
         listScroll.verticalNormalizedPosition = 1f;
@@ -241,7 +393,7 @@ public class CompendiumPanel : MonoBehaviour
     }
 
     /// <summary>그림은 몇 개씩 나눠서 그린다 (한 번에 다 그리면 창이 늦게 뜬다)</summary>
-    private IEnumerator PaintIcons(List<(Image icon, System.Func<Sprite> art)> pending)
+    private IEnumerator PaintIcons(List<(Image icon, System.Func<Sprite> art, Color tint)> pending)
     {
         int n = 0;
         foreach (var p in pending)
@@ -252,7 +404,7 @@ public class CompendiumPanel : MonoBehaviour
             if (s != null)
             {
                 p.icon.sprite = s;
-                p.icon.color = Color.white;
+                p.icon.color = p.tint;
                 p.icon.rectTransform.sizeDelta = Fit(s, IconMaxW, IconH);   // 그림 비율 그대로
             }
             if (++n % 6 == 0) yield return null;
@@ -387,6 +539,14 @@ public class CompendiumPanel : MonoBehaviour
         SetBody(sb.ToString());
     }
 
+    private void SelectEntry(EntryInfo info, Image row)
+    {
+        if (row != null) Highlight(row);
+        SetArt(!string.IsNullOrEmpty(info.icon) ? RouteIcons.Get(info.icon, 256) : null, info.color, info.color);
+        detailTitle.text = $"<color=#{ColorUtility.ToHtmlStringRGB(info.color)}>{info.title}</color>";
+        SetBody(info.body);
+    }
+
     private static IEnumerable<EnemyTraitEntry> Traits(EnemyData e)
     {
         if (e.trait != EnemyTrait.None && e.traitAmount > 0) yield return new EnemyTraitEntry { trait = e.trait, amount = e.traitAmount };
@@ -408,10 +568,13 @@ public class CompendiumPanel : MonoBehaviour
 
     private const float ArtH = 220f, ArtMaxW = 300f, ArtPad = 10f;
 
-    private void SetArt(Sprite s, Color frame)
+    private void SetArt(Sprite s, Color frame) { SetArt(s, frame, Color.white); }
+
+    private void SetArt(Sprite s, Color frame, Color tint)
     {
         detailArt.enabled = s != null;
         detailArt.sprite = s;
+        detailArt.color = tint;
         detailFrame.color = UITheme.Alpha(frame, 0.18f);
         Vector2 art = Fit(s, ArtMaxW - ArtPad * 2f, ArtH - ArtPad * 2f);
         Vector2 box = art + Vector2.one * ArtPad * 2f;
@@ -446,21 +609,26 @@ public class CompendiumPanel : MonoBehaviour
         UITheme.Elevate(window, 0.7f);
         UIPop.Ensure(window.gameObject, 0.95f, 0.16f);
 
-        Text title = UIBuilder.Label("Title", window.transform, "태엽판 · 적 사전", 38, UITheme.Brass, TextAnchor.MiddleLeft);
+        Text title = UIBuilder.Label("Title", window.transform, "사전", 38, UITheme.Brass, TextAnchor.MiddleLeft);
         title.fontStyle = FontStyle.Bold;
         UIBuilder.Place(title.rectTransform, topLeft, topLeft, topLeft, new Vector2(36f, -22f), new Vector2(600f, 54f));
 
         // 탭
-        panel.tabCards = UIBuilder.Button("TabCards", window.transform, "태엽판", UITheme.InkSolid, 22);
-        UIBuilder.Place((RectTransform)panel.tabCards.transform, topLeft, topLeft, topLeft, new Vector2(36f, -90f), new Vector2(170f, 48f));
-        panel.tabCards.onClick.AddListener(() => panel.ShowTab(Tab.Cards));
-        panel.tabEnemies = UIBuilder.Button("TabEnemies", window.transform, "적", UITheme.InkSolid, 22);
-        UIBuilder.Place((RectTransform)panel.tabEnemies.transform, topLeft, topLeft, topLeft, new Vector2(216f, -90f), new Vector2(170f, 48f));
-        panel.tabEnemies.onClick.AddListener(() => panel.ShowTab(Tab.Enemies));
+        Button TabButton(string name, string label, int index, Tab t)
+        {
+            Button b = UIBuilder.Button(name, window.transform, label, UITheme.InkSolid, 22);
+            UIBuilder.Place((RectTransform)b.transform, topLeft, topLeft, topLeft, new Vector2(36f + index * 197f, -90f), new Vector2(187f, 48f));
+            b.onClick.AddListener(() => panel.ShowTab(t));
+            return b;
+        }
+        panel.tabCards = TabButton("TabCards", "태엽판", 0, Tab.Cards);
+        panel.tabEnemies = TabButton("TabEnemies", "적", 1, Tab.Enemies);
+        panel.tabItems = TabButton("TabItems", "부품", 2, Tab.Items);
+        panel.tabGimmicks = TabButton("TabGimmicks", "기믹", 3, Tab.Gimmicks);
 
         // 태엽판 거르기
         RectTransform filters = UIBuilder.Rect("Filters", window.transform);
-        UIBuilder.Place(filters, topLeft, topLeft, topLeft, new Vector2(420f, -96f), new Vector2(420f, 40f));
+        UIBuilder.Place(filters, topLeft, topLeft, topLeft, new Vector2(36f, -150f), new Vector2(420f, 40f));
         panel.filterRow = filters.gameObject;
         string[] names = { "전체", "내 태엽판", "적의 태엽판" };
         for (int i = 0; i < names.Length; i++)
@@ -477,7 +645,7 @@ public class CompendiumPanel : MonoBehaviour
 
         // 왼쪽 목록
         Image listFrame = UIBuilder.Panel("List", window.transform, UITheme.Alpha(Color.black, 0.25f));
-        UIBuilder.Place(listFrame.rectTransform, topLeft, topLeft, topLeft, new Vector2(36f, -150f), new Vector2(790f, 700f));
+        UIBuilder.Place(listFrame.rectTransform, topLeft, topLeft, topLeft, new Vector2(36f, -198f), new Vector2(790f, 652f));
         listFrame.raycastTarget = true;
         RectTransform viewport = UIBuilder.Rect("Viewport", listFrame.transform);
         UIBuilder.Stretch(viewport, 8f);
@@ -506,7 +674,7 @@ public class CompendiumPanel : MonoBehaviour
 
         // 오른쪽 자세히: 그림 + 이름 + 설명(스크롤)
         Image detail = UIBuilder.Panel("Detail", window.transform, UITheme.Alpha(Color.black, 0.25f));
-        UIBuilder.Place(detail.rectTransform, topLeft, topLeft, topLeft, new Vector2(846f, -96f), new Vector2(758f, 754f));
+        UIBuilder.Place(detail.rectTransform, topLeft, topLeft, topLeft, new Vector2(846f, -150f), new Vector2(758f, 700f));
 
         panel.detailFrame = UIBuilder.Panel("ArtFrame", detail.transform, UITheme.Alpha(Color.white, 0.1f));
         UIBuilder.Place(panel.detailFrame.rectTransform, topLeft, topLeft, topLeft, new Vector2(20f, -20f), new Vector2(220f, 220f));
@@ -556,7 +724,7 @@ public class CompendiumPanel : MonoBehaviour
 
         // 아래: 안내 + 닫기
         Vector2 bottom = new Vector2(0.5f, 0f);
-        Text hint = UIBuilder.Label("Hint", window.transform, "Tab: 태엽판 ↔ 적   ·   목록에서 하나를 누르면 오른쪽에 자세히", 17, UITheme.TextDim, TextAnchor.MiddleLeft);
+        Text hint = UIBuilder.Label("Hint", window.transform, "Tab: 태엽판 → 적 → 부품 → 기믹   ·   목록에서 하나를 누르면 오른쪽에 자세히", 17, UITheme.TextDim, TextAnchor.MiddleLeft);
         UIBuilder.Place(hint.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(40f, 28f), new Vector2(800f, 30f));
         Button close = UIBuilder.Button("Close", window.transform, "닫기 (Esc)", UITheme.BrassFill, 20);
         UITheme.StyleButton(close, true, 20);

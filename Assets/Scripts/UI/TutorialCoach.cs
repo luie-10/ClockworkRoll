@@ -64,17 +64,18 @@ public class TutorialCoach : MonoBehaviour
         new Step
         {
             id = "dial", title = "시계판과 태엽판",
-            body = "아래 손패의 <b>태엽판</b>(카드)을 골라 가운데 <b>시계판</b>의 시각에 놓는다.\n" +
-                   "적이 이번 라운드에 놓은 칸도 시계판에 보인다. 적에게 마우스를 올리면 정보가 나온다.",
+            body = "아래 손패의 <b>태엽판</b>(카드)을 고르고 <b>노릴 적</b>을 누른다. <b>놓은 순서대로</b> 1시부터 이어 붙는다.\n" +
+                   "같은 시각에 <b>노린 그 적</b>이 움직이면 <b>합</b>이 된다 (이때는 적이 먼저 친다).\n" +
+                   "<b>정밀 이상</b>의 태엽판만 <b>시계판</b>을 열어 적이 움직이는 시각을 보고 직접 놓을 수 있다.",
             when = () => PlayerTurn,
         },
         new Step
         {
-            id = "clash", title = "시각 고르기 · 합",
-            body = "태엽판을 골랐다면 시계판의 시각을 눌러 놓는다.\n" +
+            id = "clash", title = "시각 고르기 · 합", ordered = false,
+            body = "정밀 이상의 태엽판을 골랐다. 시계판에 <b>적이 움직이는 시각</b>이 보인다.\n" +
                    "적의 칸과 <b>같은 시각</b>에 겹치면 <b>합</b>이 된다. 서로 주사위를 굴려 위력이 높은 쪽만 효과를 낸다.\n" +
                    "빈 시각에 놓으면 막히지 않고 <b>일방 공격</b>. 다시 누르면 선택 취소.",
-            when = () => PlayerTurn && Bm.PendingCard != null,
+            when = () => PlayerTurn && Bm.PendingChoosesTime,
         },
         new Step
         {
@@ -93,7 +94,7 @@ public class TutorialCoach : MonoBehaviour
         new Step
         {
             id = "tension", title = "장력",
-            body = "서로의 칸이 맞부딪힐 때마다 기력 위의 <b>장력 게이지</b>가 차오른다.\n" +
+            body = "적이 태엽판(스킬)을 쓸 때마다 기력 위의 <b>장력 게이지</b>가 차오른다.\n" +
                    "한 칸을 채울 때마다 단계가 오르고, 이기면 삼킬 수 있는 기억이 늘고 장력이 필요한 태엽판을 낼 수 있다.",
             when = () => InBattle && Bm.TensionPoints > 0,
         },

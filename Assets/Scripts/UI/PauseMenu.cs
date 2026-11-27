@@ -263,7 +263,7 @@ public class PauseMenu : MonoBehaviour
 
         if (open && refreshOnOpen != null) refreshOnOpen();
         if (open && GameManager.Instance != null && GameManager.Instance.IsEndless)
-            noteText.text = $"무한 모드 {GameManager.Instance.EndlessLoop}회차. 무한 모드는 저장되지 않는다.\n나가면 이번 도전은 끝난다.";
+            noteText.text = $"무한 모드 {GameManager.Instance.EndlessLoop}회차 · 제약: {GameManager.Instance.ConstraintSummary()}\n무한 모드는 저장되지 않는다. 나가면 이번 도전은 끝난다.";
         else if (open && GameManager.Instance != null)
         {
             noteText.text = GameManager.Instance.State == GameManager.GameState.Battle

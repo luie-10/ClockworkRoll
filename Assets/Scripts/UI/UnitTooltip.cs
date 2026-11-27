@@ -132,12 +132,15 @@ public class UnitTooltip : MonoBehaviour
         List<TimedAction> actions = BattleManager.Instance != null ? BattleManager.Instance.GetActionsOf(u) : new List<TimedAction>();
         if (actions.Count > 0)
         {
-            s += $"\n<color={UITheme.HexBrass}>― 시계판 위의 행동 ―</color>";
+            s += $"\n<color={UITheme.HexBrass}>― 이번 라운드 행동 ―</color>";
+            BattleManager bm = BattleManager.Instance;
+            // 적의 시각은 정밀 이상 태엽판을 골랐을 때 · 시계가 도는 동안에만 (평소엔 무엇을 쓸지만)
+            bool showHour = u.isPlayer || bm == null || bm.PendingChoosesTime || bm.Phase == BattleManager.BattlePhase.EnemyTurn;
             HashSet<CardData> shown = new HashSet<CardData>();
             foreach (TimedAction a in actions)
             {
                 string done = a.resolved ? $"  <color={UITheme.HexDim}>(끝남)</color>" : "";
-                s += $"\n<color={UITheme.HexGold}>{a.HourLabel()}</color>  {a.card.data.cardName}  <color={UITheme.HexKi}>(기력 {a.card.data.cost})</color>{done}";
+                s += $"\n<color={UITheme.HexGold}>{(showHour ? a.HourLabel() : "▶")}</color>  {a.card.data.cardName}  <color={UITheme.HexKi}>(기력 {a.card.data.cost})</color>{done}";
                 if (a.resolved || !shown.Add(a.card.data)) continue;
                 string detail = DiceInfo.Detail(a.card.data);
                 if (detail.Length > 0) s += "\n" + detail;

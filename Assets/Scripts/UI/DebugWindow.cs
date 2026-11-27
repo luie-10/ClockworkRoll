@@ -1,4 +1,5 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+using System;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
@@ -7,6 +8,7 @@ using UnityEngine;
 /// 왼쪽 위 디버그 창 (에디터 / 개발 빌드 전용, F1로 열고 닫기).
 ///   - 유닛: 체력 확인 + 즉사 버튼 (플레이어 사망 → 패배, 적 전부 처치 → 승리 테스트)
 ///   - 카드: 보유 덱 / 손패 / 뽑을 더미 / 버린 더미를 전부 나열
+///   - 시연: 무한 모드 보스 정체 보기 · 모든 챕터의 전투를 지도에서 바로 불러오기 · 배경 고르기 · 보스로 건너뛰기 · 체력 채우기
 /// 직접 붙일 필요 없음 — 게임 시작 시 알아서 생긴다.
 /// </summary>
 public class DebugWindow : MonoBehaviour
@@ -17,7 +19,9 @@ public class DebugWindow : MonoBehaviour
 
     private bool visible = true;
     private bool showDetail;   // 카드마다 주사위 요약까지 보기
-    private Rect windowRect = new Rect(10f, 10f, 380f, 520f);
+    private Rect windowRect = new Rect(10f, 10f, 400f, 640f);
+    private bool demoFold = true;
+    private int backdropPick = -1;   // -1 = 무대 기본 배경
     private Vector2 scroll;
     private readonly bool[] foldout = { true, true, false, false };   // 보유 덱 / 손패 / 뽑을 더미 / 버린 더미
 
@@ -54,12 +58,76 @@ public class DebugWindow : MonoBehaviour
     {
         scroll = GUILayout.BeginScrollView(scroll);
 
+        DrawDemo();
+        GUILayout.Space(8f);
         DrawUnits();
         GUILayout.Space(8f);
         DrawCards();
 
         GUILayout.EndScrollView();
         GUI.DragWindow(new Rect(0f, 0f, 10000f, 20f));   // 제목줄을 잡고 옮기기
+    }
+
+    // ─────────────────────────── 시연 ───────────────────────────
+
+    private void DrawDemo()
+    {
+        demoFold = GUILayout.Toggle(demoFold, $"{(demoFold ? "▼" : "▶")} <b>시연</b>", headerStyle);
+        if (!demoFold) return;
+
+        GameManager gm = GameManager.Instance;
+        if (gm == null) { GUILayout.Label("게임 매니저 없음", labelStyle); return; }
+
+        GameManager.DemoReveal = GUILayout.Toggle(GameManager.DemoReveal, " 무한 모드 보스 정체 보기 (다음 회차 지도부터 이름 표시)");
+        if (gm.IsEndless)
+        {
+            BattleStageData boss = gm.PendingEndlessBoss;
+            GUILayout.Label($"   {gm.EndlessLoop}회차 보스: <color=#ffd27a>{(boss != null ? boss.stageName : "-")}</color>", labelStyle);
+            GUILayout.Label($"   제약: <color=#ff9e73>{gm.ConstraintSummary()}</color>", labelStyle);
+        }
+
+        Unit player = gm.playerUnit;
+        if (player != null && player.IsAlive && GUILayout.Button($"플레이어 체력 가득 ({player.Hp}/{player.MaxHp})"))
+            player.Heal(player.MaxHp);
+
+        bool canJump = RouteScreen.CanDebugJump;
+        if (!canJump)
+        {
+            GUILayout.Label("<color=#aaaaaa>전투 바로 가기는 지도에서 칸을 고를 때 쓸 수 있다 (무한 모드는 시작하자마자)</color>", labelStyle);
+            return;
+        }
+
+        if (GUILayout.Button(gm.IsEndless ? "회차 보스로 바로 가기" : "챕터 전투로 바로 가기")) RouteScreen.DebugGoBoss();
+
+        // 배경 고르기 (◀ ▶)
+        Array kinds = Enum.GetValues(typeof(BackdropType));
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button("◀", GUILayout.Width(30f))) backdropPick = backdropPick <= -1 ? kinds.Length - 1 : backdropPick - 1;
+        GUILayout.Label($"배경: {(backdropPick < 0 ? "무대 기본" : kinds.GetValue(backdropPick).ToString())}", labelStyle);
+        if (GUILayout.Button("▶", GUILayout.Width(30f))) backdropPick = backdropPick >= kinds.Length - 1 ? -1 : backdropPick + 1;
+        GUILayout.EndHorizontal();
+        BackdropType? backdrop = backdropPick < 0 ? (BackdropType?)null : (BackdropType)kinds.GetValue(backdropPick);
+
+        // 모든 챕터의 무대 (보스 · 강적 · 잡몹) — 누르면 지금 자리에서 바로 싸우고 지도로 돌아온다
+        HashSet<BattleStageData> listed = new HashSet<BattleStageData>();
+        for (int i = 0; i < gm.chapters.Count; i++)
+        {
+            ChapterData ch = gm.chapters[i];
+            if (ch == null) continue;
+            List<KeyValuePair<string, BattleStageData>> rows = new List<KeyValuePair<string, BattleStageData>>();
+            if (ch.battle != null) rows.Add(new KeyValuePair<string, BattleStageData>("<color=#ffd27a>보스</color>", ch.battle));
+            if (ch.routeElites != null) foreach (BattleStageData st in ch.routeElites) rows.Add(new KeyValuePair<string, BattleStageData>("<color=#ff7ab0>강적</color>", st));
+            if (ch.routeFights != null) foreach (BattleStageData st in ch.routeFights) rows.Add(new KeyValuePair<string, BattleStageData>("전투", st));
+            rows.RemoveAll(r => r.Value == null || r.Value.enemies == null || r.Value.enemies.Count == 0 || !listed.Add(r.Value));
+            if (rows.Count == 0) continue;
+
+            GUILayout.Label($"<b>{i + 1}. {ch.chapterTitle}</b>", labelStyle);
+            foreach (KeyValuePair<string, BattleStageData> r in rows)
+            {
+                if (GUILayout.Button($"{r.Key}  {r.Value.stageName}  ({r.Value.enemies.Count}명)"))
+                    RouteScreen.DebugFight(r.Value, backdrop);
+            }
+        }
     }
 
     // ─────────────────────────── 유닛 ───────────────────────────
