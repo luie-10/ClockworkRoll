@@ -24,8 +24,8 @@ MonoBehaviour:
   - diceName: 
     diceType: 0
     diceDetail: 2
-    minRoll: 3
-    maxRoll: 6
+    minRoll: 2
+    maxRoll: 5
     diceEffectDescription: 
     effects:
     - trigger: 3
@@ -34,5 +34,5 @@ MonoBehaviour:
       nextTurn: 0
     - trigger: 0
       effect: 15
-      amount: 3
+      amount: 2
       nextTurn: 0

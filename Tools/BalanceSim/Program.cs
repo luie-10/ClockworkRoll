@@ -17,7 +17,7 @@ using System.Text.RegularExpressions;
 
 class Fx { public int trigger, effect, amount; public bool next; }
 class Die { public int type, detail, min, max; public List<Fx> fx = new(); }
-class Card { public string name = "", guid = ""; public int rarity, cost, reqTension; public bool exhaust, innate; public List<Die> dice = new(); public int Len => Math.Max(1, dice.Count); }
+class Card { public string name = "", guid = ""; public int rarity, cost, reqTension; public bool exhaust, innate, instant; public List<Die> dice = new(); public List<Fx> ifx = new(); public int Len => Math.Max(1, dice.Count); }
 class Enemy { public string name = ""; public int maxHp, actions = 1; public int[] res = new int[3]; public List<Card> deck = new(); }
 class Stage { public string name = ""; public List<Enemy> enemies = new(); public List<Card> deckOverride = new(); }
 class Chapter { public string title = ""; public Stage? battle; public List<Card> rewards = new(); public List<Stage> fights = new(), elites = new(); }
@@ -28,7 +28,8 @@ static class E
 {
     public const int Rust = 0, RecoverKi = 1, DrawCard = 2, Heal = 3, Strength = 4, Endurance = 5, Feeble = 6, Fragile = 7, Paralysis = 8,
         PowerNextDie = 9, DestroyNextDie = 10, Overwind = 11, Resonance = 12, Corrode = 13, Plating = 14, OnTheHour = 15, MaxKi = 16,
-        Lifesteal = 17, Tension = 18, Execute = 19, LastStand = 20, Combo = 21, Unopposed = 22, Burn = 23;
+        Lifesteal = 17, Tension = 18, Execute = 19, LastStand = 20, Combo = 21, Unopposed = 22, Burn = 23,
+        Dawn = 24, Dusk = 25, Gamble = 26, Jackpot = 27, DoubleOrNothing = 28, CoinFlip = 29, Roulette = 30, AllIn = 31, Damage = 32, DamageAll = 33;
 }
 static class S { public const int Strength = 0, Endurance = 1, Feeble = 2, Fragile = 3, Paralysis = 4, Plating = 5; }
 
@@ -76,6 +77,7 @@ static class Loader
                     if (p[0] == "die") { c.dice[int.Parse(p[2])].min = int.Parse(p[3]); c.dice[int.Parse(p[2])].max = int.Parse(p[4]); hits++; }
                     if (p[0] == "cost") { c.cost = int.Parse(p[2]); hits++; }
                     if (p[0] == "fx") { c.dice[int.Parse(p[2])].fx[int.Parse(p[3])].amount = int.Parse(p[4]); hits++; }
+                    if (p[0] == "ifx") { c.ifx[int.Parse(p[2])].amount = int.Parse(p[3]); hits++; }
                 }
                 if (o is Stage s && s.name == p[1])
                 {
@@ -134,15 +136,26 @@ static class Loader
         if (cache.TryGetValue(guid, out object? o)) return (Card)o;
         Card c = new() { guid = guid };
         cache[guid] = c;
-        Die? die = null; Fx? fx = null;
+        Die? die = null; Fx? fx = null; bool inInstant = false;
         foreach (string l in Lines(guid))
         {
             string t = l.Trim();
+            if (l.StartsWith("  instantEffects:")) { inInstant = true; continue; }
+            if (l.StartsWith("  ") && !l.StartsWith("   ") && !l.StartsWith("  -")) inInstant = false;
+            if (inInstant)
+            {
+                if (t.StartsWith("- trigger:")) { fx = new Fx { trigger = int.Parse(Val(l)), amount = 1 }; c.ifx.Add(fx); }
+                else if (fx != null && t.StartsWith("effect:")) fx.effect = int.Parse(Val(l));
+                else if (fx != null && t.StartsWith("amount:")) fx.amount = int.Parse(Val(l));
+                else if (fx != null && t.StartsWith("nextTurn:")) fx.next = Val(l) == "1";
+                continue;
+            }
             if (l.StartsWith("  cardName:")) c.name = Unq(Val(l));
             else if (l.StartsWith("  rarity:")) c.rarity = int.Parse(Val(l));
             else if (l.StartsWith("  cost:")) c.cost = int.Parse(Val(l));
             else if (l.StartsWith("  exhaust:")) c.exhaust = Val(l).Trim() == "1";
             else if (l.StartsWith("  innate:")) c.innate = Val(l).Trim() == "1";
+            else if (l.StartsWith("  instant:")) c.instant = Val(l).Trim() == "1";
             else if (l.StartsWith("  requireEmotionLevel:") || l.StartsWith("  requireTension:")) c.reqTension = int.Parse(Val(l));
             else if (l.StartsWith("  - diceName:")) { die = new Die(); c.dice.Add(die); fx = null; }
             else if (die != null)
@@ -425,12 +438,18 @@ class Run
         if (cardPower.TryGetValue((self, mine), out int w) && w > 0) bonus += w;
         if (h % 3 == 0) foreach (Fx f in mine.fx) if (f.effect == E.OnTheHour) bonus += f.amount;
         rolled.TryGetValue(self, out int before);
+        bool zero = false;
         foreach (Fx f in mine.fx)
         {
             if (f.effect == E.Execute && foe != null && foe.Alive && foe.hp * 2 <= foe.maxHp) bonus += f.amount;
             else if (f.effect == E.LastStand && self.hp * 2 <= self.maxHp) bonus += f.amount;
             else if (f.effect == E.Combo) bonus += Math.Min(f.amount, before);
             else if (f.effect == E.Unopposed && theirs == null) bonus += f.amount;
+            else if (f.effect == E.Dawn && h < 7) bonus += f.amount;
+            else if (f.effect == E.Dusk && h >= 7) bonus += f.amount;
+            else if (f.effect == E.Jackpot && roll >= mine.max) bonus += f.amount;
+            else if (f.effect == E.Gamble) bonus += rng.Next(2) == 0 ? f.amount : -f.amount;
+            else if (f.effect == E.DoubleOrNothing) { if (rng.Next(2) == 0) bonus += roll; else zero = true; }
         }
         rolled[self] = before + 1;
         if (theirs != null)
@@ -438,6 +457,7 @@ class Run
             if (mine.type == 0 && theirs.type == 0 && beats.TryGetValue(mine.detail, out int b) && theirs.detail == b) bonus += TypeBonus;
             if (mine.detail == 4 && theirs.type == 0) bonus += TypeBonus;
         }
+        if (zero) return 0;
         return Math.Max(roll + bonus, 0);
     }
 
@@ -472,6 +492,12 @@ class Run
                     int lost = Math.Min(f.amount, self.hp - 1);
                     if (lost > 0) Hurt(null, self, lost);
                     foreach (Die x in card.dice) { cardPower.TryGetValue((self, x), out int now); cardPower[(self, x)] = now + f.amount; }
+                }
+            foreach (Fx f in d.fx)
+                if (f.effect == E.AllIn && self.isPlayer && ki > 0 && f.amount > 0)
+                {
+                    int gain = ki * f.amount; ki = 0;
+                    foreach (Die x in card.dice) { cardPower.TryGetValue((self, x), out int now); cardPower[(self, x)] = now + gain; }
                 }
             Trigger(self, opp, d, T.OnUse);
         }
@@ -515,6 +541,72 @@ class Run
             case E.Lifesteal: self.Heal(Math.Min(f.amount, lastDmg)); break;
             case E.Tension: if (self.isPlayer) tensionPts = Math.Min(TensionPerStage * 3, tensionPts + f.amount); break;
             case E.Burn: if (opp.Alive) opp.burn += f.amount; break;
+            case E.CoinFlip:
+                if (rng.Next(2) == 0) Extra(opp, f.amount);
+                else { int hit = Math.Min(Math.Max(1, f.amount / 2), self.hp - 1); if (hit > 0) Hurt(null, self, hit); }
+                break;
+            case E.Roulette:
+            {
+                int n = Math.Max(1, f.amount);
+                switch (rng.Next(6))
+                {
+                    case 0: if (self.isPlayer) pendingKi += 1; else self.AddStatus(S.Strength, n, false); break;
+                    case 1: if (self.isPlayer) { int k = 0; while (k < n && hand.Count < HandLimit && DrawOne()) k++; } else self.AddStatus(S.Endurance, n, false); break;
+                    case 2: self.AddStatus(S.Strength, n, false); break;
+                    case 3: self.Heal(n * 2); break;
+                    case 4: self.AddRust(n, false); break;
+                    default: self.AddStatus(S.Paralysis, 1, false); break;
+                }
+                break;
+            }
+            case E.Damage: Extra(opp, f.amount); break;
+            case E.DamageAll:
+                foreach (U e in (self.isPlayer ? enemies.ToList() : new List<U> { player })) if (e.Alive) Extra(e, f.amount);
+                break;
+        }
+    }
+
+    /// <summary>즉발: 손패에서 바로 쓴다 — 기력 회복은 지금 바로 찬다</summary>
+    void UseInstant(Entry en, U? target)
+    {
+        hand.Remove(en); ki -= en.card.cost;
+        if (!en.card.exhaust) discard.Add(en);
+        U opp = target ?? enemies.FirstOrDefault(e => e.Alive) ?? player;
+        foreach (Fx f in en.card.ifx)
+        {
+            if (f.effect == E.RecoverKi) { ki += f.amount; continue; }
+            Effect(player, opp, f);
+        }
+    }
+
+    double InstantValue(Card c, U target, double wD)
+    {
+        double v = 0;
+        foreach (Fx f in c.ifx) v += f.effect == E.RecoverKi ? 2.5 * f.amount : FxValue(f, target, wD);
+        return v;
+    }
+
+    /// <summary>계획 전에 쓸 만한 즉발을 먼저 쓴다 (뽑기 · 기력 → 손패가 바뀐다)</summary>
+    void PlayInstants(bool casual)
+    {
+        double wD = 1.0 + (player.hp < player.maxHp * 0.4 ? 0.5 : 0);
+        for (int guard = 0; guard < 10; guard++)
+        {
+            Entry? pick = null; U? pickT = null; double best = casual ? 0.01 : 1.2;
+            foreach (Entry en in hand)
+            {
+                Card c = en.card;
+                if (!c.instant || c.cost > ki || c.reqTension > TensionStage) continue;
+                foreach (U t in enemies)
+                {
+                    if (!t.Alive) continue;
+                    double sc = InstantValue(c, t, wD) / (c.cost + 0.6);
+                    if (sc > best) { best = sc; pick = en; pickT = t; }
+                }
+            }
+            if (pick == null) return;
+            UseInstant(pick, pickT);
+            if (enemies.All(e => !e.Alive)) return;
         }
     }
 
@@ -539,6 +631,8 @@ class Run
             if (f.effect == E.LastStand && self.hp * 2 <= self.maxHp) b += f.amount;
             else if (f.effect == E.Unopposed && theirs == null) b += f.amount;
             else if (f.effect == E.Combo) b += Math.Min(f.amount, 1);   // 계획할 때는 앞에 한 칸쯤 굴렸다고 어림한다
+            else if (f.effect == E.Dawn && h < 7) b += f.amount;
+            else if (f.effect == E.Dusk && h >= 7) b += f.amount;
         }
         if (theirs != null)
         {
@@ -573,6 +667,10 @@ class Run
             case E.Tension: return 0.8 * f.amount;
             case E.Burn: return 1.6 * f.amount;   // n + n/2 + n/4 … ≈ 2n 이지만 늦게 들어온다
             case E.Execute: return target.hp * 2 <= target.maxHp ? 0.9 * f.amount : 0;
+            case E.CoinFlip: return 0.5 * f.amount - 0.5 * Math.Max(1, f.amount / 2) * wD;
+            case E.Roulette: return 0.9 * f.amount;
+            case E.Damage: return Math.Min(f.amount + target.status[S.Fragile] - target.status[S.Plating], target.hp);
+            case E.DamageAll: return enemies.Where(e => e.Alive).Sum(e => (double)Math.Min(f.amount, e.hp));
             default: return 0;
         }
     }
@@ -666,7 +764,7 @@ class Run
         foreach (Entry en in hand.OrderByDescending(e => Rating(e.card) + rng.NextDouble()).ToList())
         {
             Card c = en.card;
-            if (c.cost > ki || c.reqTension > TensionStage) continue;
+            if (c.instant || c.cost > ki || c.reqTension > TensionStage) continue;
             U? t = Skill >= 0.4
                 ? enemies.Where(e => e.Alive).OrderByDescending(e => Uncovered(e)).ThenBy(e => e.hp).FirstOrDefault()
                 : enemies.Where(e => e.Alive).OrderBy(e => e.hp).FirstOrDefault();
@@ -688,7 +786,10 @@ class Run
 
     void Plan()
     {
-        if (Skill <= 0.4 || (Skill < 1 && rng.NextDouble() > Skill)) { PlanCasual(); return; }
+        bool casual = Skill <= 0.4 || (Skill < 1 && rng.NextDouble() > Skill);
+        PlayInstants(casual);
+        if (enemies.All(e => !e.Alive)) return;
+        if (casual) { PlanCasual(); return; }
         planned.Clear();
         double wD = 1.0 + (player.hp < player.maxHp * 0.4 ? 0.5 : 0);
         while (true)
@@ -697,7 +798,7 @@ class Run
             foreach (Entry en in hand)
             {
                 Card c = en.card;
-                if (c.cost > ki || c.reqTension > TensionStage) continue;
+                if (c.instant || c.cost > ki || c.reqTension > TensionStage) continue;
                 for (int s = 1; s + c.Len - 1 <= 12; s++)
                 {
                     Act probe = new() { hour = s, length = c.Len };
@@ -724,6 +825,16 @@ class Run
     public static double Rating(Card c)
     {
         double v = 0;
+        foreach (Fx f in c.ifx)
+        {
+            double a = f.amount;
+            v += f.effect switch
+            {
+                E.Rust => 1.1 * a, E.RecoverKi => 2.5 * a, E.DrawCard => 1.2 * a, E.Heal => 0.9 * a, E.Strength => 1.6 * a, E.Endurance => 0.8 * a,
+                E.Feeble => 1.3 * a, E.Fragile => 1.3 * a, E.Paralysis => 1.8 * a, E.Plating => 1.5 * a, E.Tension => 0.8 * a, E.Burn => 1.6 * a,
+                E.Damage => a, E.DamageAll => 1.6 * a, _ => 0
+            };
+        }
         foreach (Die d in c.dice)
         {
             double mean = (d.min + d.max) / 2.0;
@@ -738,7 +849,9 @@ class Run
                     E.Feeble => 1.3 * a, E.Fragile => 1.3 * a, E.Paralysis => 1.8 * a, E.PowerNextDie => 0.8 * a, E.DestroyNextDie => 3,
                     E.Overwind => 0.3 * a * c.dice.Count, E.Resonance => 1.2 * a, E.Corrode => 1.5 * a, E.Plating => 1.5 * a, E.OnTheHour => 0.5 * a / 0.55, E.MaxKi => 5 * a,
                     E.Lifesteal => 0.7 * a, E.Tension => 0.8 * a, E.Burn => 1.6 * a, E.Execute => 0.4 * a / 0.55, E.LastStand => 0.4 * a / 0.55,
-                    E.Combo => 0.6 * a / 0.55, E.Unopposed => 0.5 * a / 0.55, _ => 0
+                    E.Combo => 0.6 * a / 0.55, E.Unopposed => 0.5 * a / 0.55,
+                    E.Dawn => 0.45 * a / 0.55, E.Dusk => 0.45 * a / 0.55, E.Jackpot => a / (double)(d.max - d.min + 1) / 0.55,
+                    E.CoinFlip => 0.25 * a, E.Roulette => 0.9 * a, E.AllIn => 1.5 * a * c.dice.Count, E.Damage => a, E.DamageAll => 1.6 * a, _ => 0
                 });
             }
         }
@@ -1103,6 +1216,26 @@ static class Program
             return;
         }
 
+        if (mode == "probe")
+        {
+            // 태엽판 하나를 시작 덱에 넣고 (같은 시드로) 숙련 플레이를 돌려 기준과 비교한다
+            Run.Skill = 1.0;
+            Stats b = Simulate(story, n, 1000);
+            double Prog(Stats s) => s.checkpoint.Values.Sum(v => v[0]) / s.runs;
+            Console.WriteLine($"기준\t클리어 {100.0 * b.clears / b.runs:0.0}%\t진행 {Prog(b):0.000}");
+            Run probe = new(story, 0);
+            HashSet<string>? only = args.Length > 4 ? File.ReadAllLines(args[4], Encoding.UTF8).Select(x => x.Trim()).Where(x => x != "").ToHashSet() : null;
+            foreach (Card c in probe.CardPool())
+            {
+                if (only != null && !only.Contains(c.name)) continue;
+                story.startingDeck.Add(c);
+                Stats s = Simulate(story, n, 1000);
+                story.startingDeck.RemoveAt(story.startingDeck.Count - 1);
+                Console.WriteLine($"{c.name}\t{c.rarity}\t{c.cost}\t{Run.Rating(c):0.00}\t{100.0 * (s.clears - b.clears) / b.runs:+0.0;-0.0}\t{Prog(s) - Prog(b):+0.000;-0.000}");
+            }
+            return;
+        }
+
         Verbose = mode == "v";
         Run.Skill = 1.0; Report(Simulate(story, n, 1000), "숙련 (칸마다 계산해서 두는 플레이)");
         Verbose = false;
@@ -1112,6 +1245,6 @@ static class Program
 
     static readonly string[] det = { "참", "관", "타", "방", "회" };
     static readonly string[] trig = { "적중", "승리", "패배", "사용" };
-    static readonly string[] eff = { "녹", "기력회복", "뽑기", "회복", "힘", "인내", "허약", "취약", "마비", "다음칸+", "칸파괴", "과감기", "울림", "부식x", "철갑", "정각+", "최대기력+", "흡혈", "장력+", "마무리+", "배수진+", "연쇄+", "빈틈+", "과열" };
-    static string Describe(Card c) => string.Join(" | ", c.dice.Select(d => $"{det[d.detail]}{d.min}-{d.max}" + string.Concat(d.fx.Select(f => $" [{trig[f.trigger]}:{eff[f.effect]}{f.amount}{(f.next ? "(다음)" : "")}]"))));
+    static readonly string[] eff = { "녹", "기력회복", "뽑기", "회복", "힘", "인내", "허약", "취약", "마비", "다음칸+", "칸파괴", "과감기", "울림", "부식x", "철갑", "정각+", "최대기력+", "흡혈", "장력+", "마무리+", "배수진+", "연쇄+", "빈틈+", "과열", "아침+", "밤+", "도박±", "대박+", "모아니면도", "동전", "룰렛", "올인", "피해", "광역피해" };
+    static string Describe(Card c) => (c.instant ? "[즉발] " + string.Concat(c.ifx.Select(f => $"[{eff[f.effect]}{f.amount}]")) + " " : "") + string.Join(" | ", c.dice.Select(d => $"{det[d.detail]}{d.min}-{d.max}" + string.Concat(d.fx.Select(f => $" [{trig[f.trigger]}:{eff[f.effect]}{f.amount}{(f.next ? "(다음)" : "")}]"))));
 }

@@ -18,7 +18,7 @@ MonoBehaviour:
   - "\uBB34\uD45C\uC815\uD55C \uB51C\uB7EC"
   - "\uAE08\uD14C \uC548\uACBD"
   - "\uB9C8\uB2F4 \uC154\uD50C"
-  maxHp: 62
+  maxHp: 50
   resistance:
     slash: 0
     thrust: 0

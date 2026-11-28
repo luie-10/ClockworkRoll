@@ -24,7 +24,7 @@ MonoBehaviour:
   - diceName: 
     diceType: 0
     diceDetail: 2
-    minRoll: 7
-    maxRoll: 12
+    minRoll: 6
+    maxRoll: 11
     diceEffectDescription: 
     effects: []

@@ -31,7 +31,7 @@ MonoBehaviour:
     effects:
     - trigger: 3
       effect: 31
-      amount: 4
+      amount: 2
       nextTurn: 0
   - diceName: 
     diceType: 0

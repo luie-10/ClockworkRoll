@@ -23,7 +23,7 @@ MonoBehaviour:
   instantEffects:
   - trigger: 3
     effect: 4
-    amount: 2
+    amount: 1
     nextTurn: 0
   - trigger: 3
     effect: 5

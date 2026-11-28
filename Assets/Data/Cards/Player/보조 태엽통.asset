@@ -24,8 +24,8 @@ MonoBehaviour:
   - diceName: 
     diceType: 1
     diceDetail: 3
-    minRoll: 3
-    maxRoll: 6
+    minRoll: 4
+    maxRoll: 8
     diceEffectDescription: 
     effects:
     - trigger: 3

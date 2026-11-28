@@ -18,7 +18,7 @@ MonoBehaviour:
   - "\uCFF5\uCFF5\uC774"
   - "\uB179\uC0B0"
   - "\uD070 \uBC14\uD034"
-  maxHp: 84
+  maxHp: 72
   resistance:
     slash: 0
     thrust: 1

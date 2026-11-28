@@ -15,7 +15,7 @@ MonoBehaviour:
   cardName: "\uC99D\uAE30 \uD3ED\uBC1C"
   cardArt: {fileID: 21300000, guid: 5f9af20369af01b43889ef0cb952975d, type: 3}
   rarity: 1
-  cost: 2
+  cost: 1
   requireTension: 0
   exhaust: 0
   innate: 0

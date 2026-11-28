@@ -25,26 +25,26 @@ MonoBehaviour:
   - diceName: 
     diceType: 0
     diceDetail: 0
-    minRoll: 6
-    maxRoll: 10
+    minRoll: 5
+    maxRoll: 9
     diceEffectDescription: 
     effects:
     - trigger: 0
       effect: 20
-      amount: 5
+      amount: 4
       nextTurn: 0
   - diceName: 
     diceType: 0
     diceDetail: 0
-    minRoll: 6
-    maxRoll: 10
+    minRoll: 5
+    maxRoll: 9
     diceEffectDescription: 
     effects:
     - trigger: 0
       effect: 20
-      amount: 5
+      amount: 4
       nextTurn: 0
     - trigger: 0
       effect: 17
-      amount: 8
+      amount: 3
       nextTurn: 0

@@ -42,5 +42,5 @@ MonoBehaviour:
     effects:
     - trigger: 1
       effect: 3
-      amount: 3
+      amount: 2
       nextTurn: 0
