@@ -96,19 +96,27 @@ public class StagePostFX : MonoBehaviour
         }
         Apply();
 
-        GetComponent<Camera>().allowHDR = true;   // 1보다 밝은 빛(발광체)이 있어야 블룸이 그 부분만 번진다
-
         if (behaviour == null)
         {
             behaviour = gameObject.AddComponent<PostProcessingBehaviour>();
             behaviour.hideFlags = HideFlags.DontSave;
         }
         behaviour.profile = profile;
-        behaviour.enabled = true;
+        GraphicsOptions.Changed += FollowOptions;
+        FollowOptions();
+    }
+
+    /// <summary>설정의 '화면 효과'를 따른다 — 끄면 HDR 버퍼와 효과 패스를 통째로 건너뛴다</summary>
+    private void FollowOptions()
+    {
+        if (behaviour == null) return;
+        behaviour.enabled = GraphicsOptions.PostFX;
+        GetComponent<Camera>().allowHDR = GraphicsOptions.PostFX;   // 1보다 밝은 빛(발광체)이 있어야 블룸이 그 부분만 번진다
     }
 
     void OnDisable()
     {
+        GraphicsOptions.Changed -= FollowOptions;
         if (instance == this) instance = null;
         if (behaviour != null) behaviour.enabled = false;
     }
@@ -127,7 +135,7 @@ public class StagePostFX : MonoBehaviour
     void Update()
     {
         if (toggleKey != KeyCode.None && Input.GetKeyDown(toggleKey) && behaviour != null)
-            behaviour.enabled = !behaviour.enabled;
+            GraphicsOptions.SetPostFX(!behaviour.enabled);   // 단축키로 바꿔도 설정 창과 같은 값
 
         // 타격 펄스: 히트스톱(시간 정지) 중에도 가라앉도록 unscaled
         if (punch > 0f) punch = Mathf.Max(0f, punch - Time.unscaledDeltaTime / Mathf.Max(0.05f, punchTime));

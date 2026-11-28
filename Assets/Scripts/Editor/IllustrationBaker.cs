@@ -29,6 +29,40 @@ public static class IllustrationBaker
     [MenuItem("ClockworkRoll/일러스트 다시 굽기 (자동 그림을 새로 그리기)")]
     public static void Rebake() { BakeAll(true); }
 
+    /// <summary>
+    /// 프로젝트 창에서 고른 적(EnemyData)만 지금 그리는 방식으로 다시 그린다.
+    /// EnemyPainter에서 한 적의 생김새를 고친 뒤, 태엽판 그림은 그대로 두고 그 적만 새로 굽고 싶을 때.
+    /// </summary>
+    [MenuItem("ClockworkRoll/선택한 적 그림 다시 굽기")]
+    public static void RebakeSelectedEnemies()
+    {
+        int n = 0;
+        foreach (Object o in Selection.objects)
+        {
+            if (!(o is EnemyData enemy)) continue;
+            RebakeEnemy(enemy);
+            n++;
+        }
+        AssetDatabase.SaveAssets();
+        EditorUtility.DisplayDialog("적 그림 다시 굽기", n > 0 ? $"적 {n}종을 새로 그렸습니다.\n저장 위치: {Root}/Characters" : "프로젝트 창에서 적(EnemyData) 에셋을 먼저 고르세요.", "확인");
+    }
+
+    [MenuItem("ClockworkRoll/선택한 적 그림 다시 굽기", true)]
+    private static bool RebakeSelectedEnemiesValid()
+    {
+        foreach (Object o in Selection.objects) if (o is EnemyData) return true;
+        return false;
+    }
+
+    /// <summary>적 하나를 새로 그려 PNG를 덮어쓰고 연결한다 (직접 그려 넣은 포즈는 건드리지 않는다)</summary>
+    public static void RebakeEnemy(EnemyData enemy)
+    {
+        BakeCharacter(string.IsNullOrEmpty(enemy.enemyName) ? enemy.name : enemy.enemyName, enemy.tintColor, out Sprite idle, out PoseSprites poses);
+        if (enemy.sprite == null || IsGenerated(enemy.sprite)) enemy.sprite = idle;
+        if (enemy.poses == null || enemy.poses.IsEmpty || IsGenerated(enemy.poses.slash)) enemy.poses = poses;
+        EditorUtility.SetDirty(enemy);
+    }
+
     public static void BakeAll(bool redrawGenerated)
     {
         int cards = 0, enemies = 0, portraits = 0, players = 0;

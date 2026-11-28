@@ -83,6 +83,8 @@ public static class ImpactFX
     /// <summary>바닥 먼지. side = 날리는 방향 (화면 기준 +1 오른쪽 / -1 왼쪽 / 0 사방)</summary>
     public static void Dust(Vector3 groundPos, float side, int count = 6)
     {
+        if (GraphicsOptions.Effects == 0) return;
+        count = Mathf.Max(2, Mathf.RoundToInt(count * GraphicsOptions.EffectScale));
         GameObject go = new GameObject("Dust");
         go.transform.position = groundPos + Vector3.up * 0.05f;
 
@@ -394,6 +396,7 @@ public class FxLight : MonoBehaviour
 
     public static void Spawn(Vector3 pos, Color color, float intensity, float range, float life)
     {
+        if (GraphicsOptions.Effects == 0) return;   // '타격 이펙트: 적게'면 번쩍이는 조명은 생략 (점광원은 비싸다)
         GameObject go = new GameObject("FxLight");
         go.transform.position = pos;
 

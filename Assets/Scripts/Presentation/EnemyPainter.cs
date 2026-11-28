@@ -18,6 +18,13 @@ public static class EnemyPainter
         PixelCanvas c;
 
         if (name.Contains("박쥐")) c = Bat(tint, pose);
+        else if (name.Contains("사냥개")) c = Hound(tint, pose);
+        else if (name.Contains("거인")) c = Figure(pose, Giant(tint));
+        else if (name.Contains("딜러")) c = Figure(pose, Dealer(tint));
+        else if (name.Contains("도박꾼")) c = Figure(pose, Gambler(tint));
+        else if (name.Contains("룰렛")) c = Figure(pose, RouletteDoll(tint));   // '인형'보다 먼저
+        else if (name.Contains("그림자")) c = Figure(pose, ShadowClockmaker(tint));   // '시계공'보다 먼저
+        else if (name.Contains("수도사")) c = Figure(pose, Monk(tint));
         else if (name.Contains("쥐")) c = Rat(tint, pose, name.Contains("굶주린"));
         else if (name.Contains("벌레")) c = Bug(tint, pose);
         else if (name.EndsWith("게")) c = Crab(tint, pose);
@@ -43,15 +50,15 @@ public static class EnemyPainter
 
     // ─────────────────────────── 사람형 ───────────────────────────
 
-    private enum HeadKind { Shako, GreatHelm, Hood, Goggles, Doll }
-    private enum Arm { None, Spear, Hammer, Wrench, Crossbow, Blade }
+    private enum HeadKind { Shako, GreatHelm, Hood, Goggles, Doll, Visor, Cap, Cog, Mask }
+    private enum Arm { None, Spear, Hammer, Wrench, Crossbow, Blade, Cards, Dice, Wheel, Needle, Censer }
 
     private struct Look
     {
-        public Color cloth, legs, boot, skin, hair, accent, metal;
+        public Color cloth, legs, boot, skin, hair, accent, metal, glow;
         public HeadKind head;
         public Arm weapon;
-        public bool key, skirt, robe, apron, armor, boy;
+        public bool key, skirt, robe, apron, armor, boy, vest, gearChest, checker;
         public float bulk, headR, legLen, torso;
     }
 
@@ -123,6 +130,99 @@ public static class EnemyPainter
         l.weapon = Arm.Hammer;
         l.armor = true;
         l.bulk = 1.45f; l.headR = 12f; l.legLen = 23f; l.torso = 33f;
+        return l;
+    }
+
+    /// <summary>톱니 거인: 톱니바퀴 머리의 외눈 · 가슴의 큰 톱니 · 쇳덩이 망치</summary>
+    private static Look Giant(Color tint)
+    {
+        Look l = Base(Color.Lerp(tint, SteelDark, 0.35f));
+        l.legs = Cool(tint, 0.55f);
+        l.boot = Cool(tint, 0.38f);
+        l.metal = Color.Lerp(tint, Steel, 0.45f);
+        l.accent = new Color(0.82f, 0.5f, 0.22f);
+        l.glow = new Color(1f, 0.42f, 0.18f);
+        l.head = HeadKind.Cog;
+        l.weapon = Arm.Hammer;
+        l.armor = true;
+        l.gearChest = true;
+        l.bulk = 1.62f; l.headR = 12f; l.legLen = 25f; l.torso = 37f;
+        return l;
+    }
+
+    /// <summary>태엽 딜러: 초록 챙 모자 · 흰 셔츠에 조끼와 나비넥타이 · 카드 부채</summary>
+    private static Look Dealer(Color tint)
+    {
+        Look l = Base(new Color(0.17f, 0.16f, 0.2f));
+        l.legs = new Color(0.14f, 0.13f, 0.17f);
+        l.boot = new Color(0.1f, 0.09f, 0.1f);
+        l.accent = new Color(0.72f, 0.16f, 0.2f);
+        l.hair = new Color(0.12f, 0.1f, 0.12f);
+        l.skin = new Color(0.93f, 0.8f, 0.68f);
+        l.glow = new Color(0.25f, 0.62f, 0.38f, 0.85f);   // 챙의 초록
+        l.head = HeadKind.Visor;
+        l.weapon = Arm.Cards;
+        l.vest = true;
+        l.key = true;
+        l.torso = 30f;
+        return l;
+    }
+
+    /// <summary>태엽 도박꾼: 헌팅캡 · 입에 문 시가 · 손에 쥔 주사위 두 개</summary>
+    private static Look Gambler(Color tint)
+    {
+        Look l = Base(Color.Lerp(tint, new Color(0.45f, 0.36f, 0.26f), 0.45f));
+        l.legs = new Color(0.32f, 0.28f, 0.24f);
+        l.accent = Color.Lerp(tint, Brass, 0.5f);
+        l.hair = new Color(0.36f, 0.24f, 0.16f);
+        l.skin = new Color(0.92f, 0.74f, 0.58f);
+        l.head = HeadKind.Cap;
+        l.weapon = Arm.Dice;
+        l.checker = true;
+        l.key = true;
+        l.bulk = 1.08f;
+        return l;
+    }
+
+    /// <summary>룰렛 인형: 빨강 · 검정 칸 치마의 인형이 룰렛 판을 방패처럼 든다</summary>
+    private static Look RouletteDoll(Color tint)
+    {
+        Look l = Doll(tint, false);
+        l.accent = new Color(0.12f, 0.1f, 0.12f);
+        l.hair = new Color(0.16f, 0.12f, 0.14f);
+        l.weapon = Arm.Wheel;
+        l.checker = true;
+        return l;
+    }
+
+    /// <summary>그림자 시계공: 시계공의 그림자 — 검은 긴 코트 · 빛나는 고글 · 시곗바늘 검</summary>
+    private static Look ShadowClockmaker(Color tint)
+    {
+        Look l = Clockmaker(tint);
+        l.cloth = Color.Lerp(new Color(0.13f, 0.11f, 0.18f), tint, 0.25f);
+        l.legs = new Color(0.08f, 0.07f, 0.11f);
+        l.boot = new Color(0.06f, 0.05f, 0.08f);
+        l.skin = new Color(0.55f, 0.55f, 0.66f);
+        l.hair = new Color(0.32f, 0.3f, 0.4f);
+        l.accent = Color.Lerp(tint, new Color(0.6f, 0.4f, 0.9f), 0.5f);
+        l.glow = new Color(0.85f, 0.4f, 1f);
+        l.apron = false;
+        l.robe = true;
+        l.weapon = Arm.Needle;
+        l.legLen = 29f; l.torso = 31f;
+        return l;
+    }
+
+    /// <summary>녹슨 수도사: 두건 속 녹물 흐르는 도자기 가면 · 톱니 묵주 · 사슬에 매단 향로</summary>
+    private static Look Monk(Color tint)
+    {
+        Look l = Base(Color.Lerp(tint, new Color(0.45f, 0.3f, 0.22f), 0.35f));
+        l.accent = new Color(0.62f, 0.34f, 0.18f);
+        l.skin = new Color(0.9f, 0.87f, 0.8f);
+        l.head = HeadKind.Mask;
+        l.weapon = Arm.Censer;
+        l.robe = true;
+        l.bulk = 1.08f; l.torso = 31f;
         return l;
     }
 
@@ -207,12 +307,48 @@ public static class EnemyPainter
             for (int i = -1; i <= 1; i++) c.Rect(R(shX + 2f + i * 7f), R(shY - 22f), R(shX + 3f + i * 7f), R(shY - 21f), l.accent);   // 리벳
             c.Rect(0, R(hipY - 1f), W, R(hipY), Cool(l.metal, 0.5f));                                          // 허리 아래 갑옷 자락의 이음
         }
+        if (l.checker)   // 체크 무늬 (도박꾼의 조끼 · 룰렛 인형의 빨강 · 검정 칸)
+        {
+            Color sq = l.skirt ? new Color(0.12f, 0.1f, 0.12f) : Cool(cloth, 0.72f);
+            float top = l.skirt ? hipY + 8f : shY - 4f, bottom = l.skirt ? hemY : hipY + 10f;
+            for (int gy = 0; gy < 12; gy++)
+                for (int gx = 0; gx < 12; gx++)
+                {
+                    if ((gx + gy) % 2 == 0) continue;
+                    float x0 = hemX - hemHalf - 2f + gx * 4f, y0 = bottom + gy * 4f;
+                    if (y0 > top) continue;
+                    c.Rect(R(x0), R(y0), R(x0 + 3f), R(Mathf.Min(y0 + 3f, top)), sq);
+                }
+        }
+        if (l.vest)   // 흰 셔츠 앞섶 + 조끼 (단추 한 줄)
+        {
+            c.Polygon(new[] { new Vector2(shX - 1f, shY), new Vector2(shX + half * 0.7f, shY), new Vector2(hipX + half * 0.55f, hipY + 9f), new Vector2(hipX + 1f, hipY + 9f) }, new Color(0.93f, 0.92f, 0.88f));
+            c.Polygon(new[] { new Vector2(shX + half * 0.25f, shY - 3f), new Vector2(shX + half, shY - 2f), new Vector2(hipX + half, hipY + 9f), new Vector2(hipX + half * 0.5f, hipY + 9f) }, new Color(0.55f, 0.12f, 0.16f));   // 붉은 조끼
+            for (int i = 0; i < 3; i++) c.Rect(R(shX + half * 0.5f), R(shY - 9f - i * 6f), R(shX + half * 0.5f + 1f), R(shY - 8f - i * 6f), Brass);
+        }
+        if (l.gearChest)   // 가슴의 큰 톱니 — 거인의 심장
+        {
+            Vector2 g = new Vector2(shX + 2f, shY - 14f);
+            for (int i = 0; i < 8; i++) { Vector2 t = g + Dir(i * 45f) * 9.5f; c.Rect(R(t.x - 2f), R(t.y - 2f), R(t.x + 2f), R(t.y + 2f), l.accent); }
+            c.Ellipse(g.x, g.y, 8.5f, 8.5f, l.accent);
+            c.Ellipse(g.x, g.y, 5f, 5f, Cool(l.metal, 0.45f));
+            c.Ellipse(g.x, g.y, 2.4f, 2.4f, l.glow);
+        }
         c.Rect(R(hipX - half - 4f), R(hipY + 8f), R(hipX + half + 4f), R(hipY + 11f), belt);                  // 허리띠
         c.Rect(R(hipX + 2f), R(hipY + 7f), R(hipX + 6f), R(hipY + 12f), l.accent);                             // 버클
-        if (!l.armor && !l.apron) for (int i = 0; i < 2; i++) c.Rect(R(shX + half * 0.55f), R(shY - 9f - i * 6f), R(shX + half * 0.55f + 1f), R(shY - 8f - i * 6f), l.accent);   // 단추
+        if (!l.armor && !l.apron && !l.vest) for (int i = 0; i < 2; i++) c.Rect(R(shX + half * 0.55f), R(shY - 9f - i * 6f), R(shX + half * 0.55f + 1f), R(shY - 8f - i * 6f), l.accent);   // 단추
         c.Clip = false;
 
-        c.Ellipse(shX + 1f, shY + 1f, half * 0.95f, 3.6f, l.accent);                                           // 깃
+        c.Ellipse(shX + 1f, shY + 1f, half * 0.95f, 3.6f, l.vest ? new Color(0.93f, 0.92f, 0.88f) : l.accent);   // 깃
+        if (l.vest)   // 나비넥타이
+        {
+            Vector2 b = new Vector2(shX + half * 0.35f, shY - 1f);
+            c.Polygon(new[] { b, b + new Vector2(-5f, 3f), b + new Vector2(-5f, -3f) }, Ink);
+            c.Polygon(new[] { b, b + new Vector2(5f, 3f), b + new Vector2(5f, -3f) }, Ink);
+            c.Ellipse(b.x, b.y, 1.6f, 1.6f, Brass);
+        }
+        if (l.head == HeadKind.Mask)   // 톱니 묵주
+            for (int i = 0; i < 7; i++) { Vector2 p = new Vector2(shX - 2f + i * 2.4f, shY - 4f - Mathf.Sin(i / 6f * Mathf.PI) * 14f); c.Ellipse(p.x, p.y, 1.6f, 1.6f, i == 3 ? Brass : BrassDark); }
         Head(c, head, pose, l);
 
         // 앞팔 + 무기
@@ -237,7 +373,7 @@ public static class EnemyPainter
 
         Finish(c);
 
-        if (l.weapon != Arm.None && l.weapon != Arm.Crossbow)
+        if (l.weapon != Arm.None && l.weapon != Arm.Crossbow && l.weapon != Arm.Wheel)
         {
             if (pose == Pose.Slash) Trail(c, hand + Dir(s.sword) * 20f + new Vector2(-10f, 4f), 34f, -62f, 48f);
             if (pose == Pose.Blunt) Trail(c, hand + new Vector2(2f, -6f), 30f, 40f, 150f);
@@ -312,9 +448,83 @@ public static class EnemyPainter
                 c.Rect(R(h.x + 6f), R(h.y - 6f), R(h.x + r + 3f), R(h.y - 5f), Cool(l.hair, 0.8f));            // 콧수염
                 c.Rect(R(h.x - r), R(h.y), R(h.x + r), R(h.y + 2f), new Color(0.2f, 0.14f, 0.1f));             // 고글 끈
                 c.Ellipse(h.x + 8f, h.y + 1f, 5.6f, 5.6f, l.accent);
-                c.Ellipse(h.x + 8f, h.y + 1f, 3.6f, 3.6f, hit ? new Color(0.3f, 0.4f, 0.5f) : new Color(0.55f, 0.88f, 1f));
+                c.Ellipse(h.x + 8f, h.y + 1f, 3.6f, 3.6f, hit ? new Color(0.3f, 0.4f, 0.5f) : l.glow.a > 0f ? l.glow : new Color(0.55f, 0.88f, 1f));
                 c.Rect(R(h.x + 9f), R(h.y + 2f), R(h.x + 10f), R(h.y + 3f), Color.white);
                 c.Ellipse(h.x + r + 1f, h.y - 3f, 2.2f, 2.2f, skinDark);                                       // 코
+                break;
+
+            case HeadKind.Visor:   // 딜러: 넘긴 머리 · 가는 콧수염 · 초록 챙 모자 (반투명 챙 아래로 눈이 비친다)
+                c.Ellipse(h.x - 4f, h.y + 1f, r - 2f, r - 1f, l.hair);
+                c.Ellipse(h.x + 1f, h.y - 2f, r - 1f, r - 1f, l.skin);
+                c.Clip = true;
+                c.Ellipse(h.x - 4f, h.y - r, r, 4f, skinDark);
+                c.Clip = false;
+                c.Ellipse(h.x - 1f, h.y + 6f, r, r - 7f, l.hair);                                              // 기름 바른 머리
+                c.Arc(h.x - 1f, h.y + 3f, r - 2f, 1.2f, 30f, 150f, Color.Lerp(l.hair, Color.white, 0.35f));    // 윤기
+                if (hit) Eye(c, h.x + 7f, h.y - 3f, true, false);
+                else { c.Rect(R(h.x + 5f), R(h.y - 3f), R(h.x + 9f), R(h.y - 3f), Ink); c.Rect(R(h.x + 6f), R(h.y - 4f), R(h.x + 8f), R(h.y - 4f), Ink); }   // 가늘게 뜬 눈
+                c.Line(h.x + 5f, h.y - 8f, h.x + r + 3f, h.y - 7f, 1f, l.hair);                                // 가는 콧수염
+                c.Rect(R(h.x + 6f), R(h.y - 11f), R(h.x + 10f), R(h.y - 11f), Cool(l.skin, 0.5f));               // 입
+                c.Rect(R(h.x - r + 1f), R(h.y + 1f), R(h.x + r), R(h.y + 3f), Cool(l.glow, 0.5f));               // 챙 띠
+                {
+                    Color brim = l.glow; brim.a = 0.85f;
+                    c.Polygon(new[] { new Vector2(h.x + 1f, h.y + 3f), new Vector2(h.x + r + 9f, h.y - 1f), new Vector2(h.x + r + 8f, h.y - 3f), new Vector2(h.x + 2f, h.y + 1f) }, brim);
+                }
+                break;
+
+            case HeadKind.Cap:   // 도박꾼: 헌팅캡 · 수염 자국 · 한쪽 입꼬리의 시가
+                c.Ellipse(h.x + 1f, h.y - 2f, r - 1f, r - 1f, l.skin);
+                c.Clip = true;
+                c.Ellipse(h.x + 3f, h.y - r + 1f, r - 2f, 5f, Color.Lerp(l.skin, new Color(0.35f, 0.3f, 0.3f), 0.35f));   // 수염 자국
+                c.Ellipse(h.x - 5f, h.y - r, r, 4f, skinDark);
+                c.Clip = false;
+                c.Ellipse(h.x - 7f, h.y - 1f, 4f, 7f, l.hair);                                                 // 뒷머리
+                Eye(c, h.x + 7f, h.y - 2f, hit, false);
+                c.Line(h.x + 4f, h.y + 2f, h.x + 10f, h.y + 1f, 1f, l.hair);                                   // 비뚜름한 눈썹
+                c.Ellipse(h.x + r, h.y - 5f, 2.2f, 2f, skinDark);                                              // 코
+                if (!hit)
+                {
+                    c.Line(h.x + 8f, h.y - 9f, h.x + r + 8f, h.y - 7f, 2.2f, new Color(0.45f, 0.28f, 0.16f)); // 시가
+                    c.Ellipse(h.x + r + 8f, h.y - 7f, 1.4f, 1.4f, new Color(1f, 0.45f, 0.18f));
+                    c.Ellipse(h.x + r + 10f, h.y - 2f, 2f, 1.6f, new Color(0.85f, 0.85f, 0.85f, 0.55f));     // 연기
+                    c.Ellipse(h.x + r + 9f, h.y + 3f, 2.6f, 2f, new Color(0.85f, 0.85f, 0.85f, 0.35f));
+                }
+                c.Ellipse(h.x - 1f, h.y + 5f, r + 2f, 6f, l.cloth);                                            // 납작한 캡
+                c.Clip = true;
+                c.Ellipse(h.x - 6f, h.y + 4f, r, 6f, Cool(l.cloth, 0.7f));
+                c.Clip = false;
+                c.Polygon(new[] { new Vector2(h.x + 4f, h.y + 3f), new Vector2(h.x + r + 7f, h.y + 1f), new Vector2(h.x + r + 3f, h.y + 5f) }, Cool(l.cloth, 0.55f));   // 챙
+                c.Ellipse(h.x - 1f, h.y + 10f, 2f, 1.6f, l.accent);                                            // 꼭지 단추
+                break;
+
+            case HeadKind.Cog:   // 거인: 머리가 통째로 톱니바퀴 — 가운데 외눈 하나
+                for (int i = 0; i < 10; i++) { Vector2 t = h + Dir(i * 36f + 9f) * (r + 2f); c.Rect(R(t.x - 2.5f), R(t.y - 2.5f), R(t.x + 2.5f), R(t.y + 2.5f), l.metal); }
+                c.Ellipse(h.x, h.y, r, r, l.metal);
+                c.Clip = true;
+                c.Ellipse(h.x - 5f, h.y - 2f, r, r + 2f, Cool(l.metal, 0.7f));
+                c.Clip = false;
+                c.Ellipse(h.x + 3f, h.y, 6f, 6f, Cool(l.metal, 0.4f));                                         // 눈구멍
+                c.Ellipse(h.x + 4f, h.y, 3.6f, hit ? 1f : 3.6f, l.glow);
+                if (!hit) c.Set(R(h.x + 5f), R(h.y + 1f), new Color(1f, 0.9f, 0.7f));
+                for (int i = 0; i < 4; i++) { Vector2 rv = h + Dir(i * 90f + 45f) * (r - 3f); c.Set(R(rv.x), R(rv.y), l.accent); }   // 리벳
+                break;
+
+            case HeadKind.Mask:   // 수도사: 깊은 두건 속 도자기 가면 — 눈 밑으로 녹물이 흐른 자국
+                c.Polygon(new[] { new Vector2(h.x - r - 2f, h.y + 4f), new Vector2(h.x - r - 9f, h.y + r + 6f), new Vector2(h.x - 2f, h.y + r + 2f) }, Cool(l.cloth, 0.8f));
+                c.Ellipse(h.x - 1f, h.y + 1f, r + 3f, r + 3f, l.cloth);
+                c.Clip = true;
+                c.Ellipse(h.x - 8f, h.y - 2f, r, r + 2f, Cool(l.cloth, 0.7f));
+                c.Clip = false;
+                c.Ellipse(h.x + 5f, h.y - 2f, r - 3f, r - 2f, new Color(0.07f, 0.06f, 0.1f));
+                c.Ellipse(h.x + 6f, h.y - 2f, r - 5f, r - 3f, l.skin);                                         // 가면
+                c.Clip = true;
+                c.Ellipse(h.x + 2f, h.y - 2f, 3f, r, Cool(l.skin, 0.78f));
+                c.Clip = false;
+                if (hit) { c.Line(h.x + 3f, h.y + 1f, h.x + 7f, h.y - 1f, 1.2f, Ink); c.Line(h.x + 9f, h.y - 1f, h.x + 13f, h.y + 1f, 1.2f, Ink); }
+                else { c.Rect(R(h.x + 3f), R(h.y), R(h.x + 6f), R(h.y), Ink); c.Rect(R(h.x + 9f), R(h.y), R(h.x + 12f), R(h.y), Ink); }   // 감은 눈
+                c.Line(h.x + 4f, h.y - 1f, h.x + 4f, h.y - 9f, 1f, l.accent);                                  // 녹물 자국
+                c.Line(h.x + 11f, h.y - 1f, h.x + 11.5f, h.y - 6f, 1f, l.accent);
+                c.Rect(R(h.x + 7f), R(h.y - 8f), R(h.x + 9f), R(h.y - 8f), Cool(l.skin, 0.55f));               // 다문 입
                 break;
 
             default:   // 인형: 도자기 얼굴 · 단추 눈 · 단발 + 리본 (틱은 짧은 머리)
@@ -415,7 +625,167 @@ public static class EnemyPainter
                 c.Line(nock.x, nock.y, front.x + d.x * 9f, front.y + d.y * 9f, 1.6f, Steel);   // 장전된 화살
                 break;
             }
+            case Arm.Cards:   // 부채처럼 편 카드 석 장 (붉은 무늬 하나씩)
+            {
+                for (int i = -1; i <= 1; i++)
+                {
+                    Vector2 cd = Dir(angle + i * 22f), cn = new Vector2(-cd.y, cd.x);
+                    Vector2 a = hand + cd * 3f, b = hand + cd * 17f;
+                    c.Polygon(new[] { a + cn * 4.5f, b + cn * 4.5f, b - cn * 4.5f, a - cn * 4.5f }, new Color(0.96f, 0.94f, 0.88f));
+                    c.Line(a.x + cn.x * 4.5f, a.y + cn.y * 4.5f, b.x + cn.x * 4.5f, b.y + cn.y * 4.5f, 1f, new Color(0.6f, 0.56f, 0.5f));
+                    Vector2 pip = hand + cd * 12f;
+                    c.Ellipse(pip.x, pip.y, 1.8f, 1.8f, i == 0 ? Ink : new Color(0.78f, 0.15f, 0.18f));
+                }
+                break;
+            }
+            case Arm.Dice:   // 주사위 두 개 (하나는 손바닥 위, 하나는 공중에)
+            {
+                Vector2 p1 = hand + d * 6f + n * 2f, p2 = hand + d * 14f + n * 12f;
+                foreach (Vector2 p in new[] { p1, p2 })
+                {
+                    c.Rect(R(p.x - 3.5f), R(p.y - 3.5f), R(p.x + 3.5f), R(p.y + 3.5f), new Color(0.95f, 0.93f, 0.86f));
+                    c.Rect(R(p.x - 3.5f), R(p.y - 3.5f), R(p.x + 3.5f), R(p.y - 2.5f), new Color(0.7f, 0.66f, 0.6f));
+                    c.Set(R(p.x - 1.5f), R(p.y + 1.5f), new Color(0.75f, 0.12f, 0.15f));
+                    c.Set(R(p.x + 1.5f), R(p.y - 1f), Ink);
+                }
+                break;
+            }
+            case Arm.Wheel:   // 룰렛 판: 놋쇠 테 · 빨강 · 검정 칸 · 가운데 축
+            {
+                Vector2 w = hand + new Vector2(4f, 1f);
+                float wr = 13f;
+                c.Ellipse(w.x, w.y, wr + 2f, wr + 2f, BrassDark);
+                for (int i = 0; i < 12; i++)
+                {
+                    Vector2 e0 = w + Dir(i * 30f) * wr, e1 = w + Dir(i * 30f + 30f) * wr;
+                    c.Polygon(new[] { w, e0, e1 }, i == 0 ? new Color(0.2f, 0.55f, 0.3f) : i % 2 == 0 ? new Color(0.72f, 0.14f, 0.16f) : new Color(0.1f, 0.09f, 0.1f));
+                }
+                c.Arc(w.x, w.y, wr - 3f, 1f, 0f, 360f, Brass);
+                c.Ellipse(w.x, w.y, 3.6f, 3.6f, Brass);
+                c.Ellipse(w.x + 1f, w.y + 1f, 1.2f, 1.2f, new Color(1f, 0.95f, 0.75f));
+                c.Ellipse(w.x + wr - 5f, w.y + 4f, 1.6f, 1.6f, Color.white);   // 구슬
+                break;
+            }
+            case Arm.Needle:   // 시곗바늘 검: 끝이 화살촉처럼 생긴 긴 분침 + 손잡이 쪽 고리
+            {
+                Vector2 butt = hand - d * 6f, tip = hand + d * 40f;
+                c.Polygon(new[] { hand + n * 2.2f, tip - d * 6f + n * 1f, tip, tip - d * 6f - n * 1f, hand - n * 2.2f }, new Color(0.16f, 0.14f, 0.2f));
+                c.Polygon(new[] { tip - d * 8f + n * 4f, tip, tip - d * 8f - n * 4f, tip - d * 6f }, new Color(0.16f, 0.14f, 0.2f));   // 화살촉 모양 끝
+                c.Line(hand.x + n.x, hand.y + n.y, tip.x - d.x * 7f, tip.y - d.y * 7f, 1f, l.accent);
+                c.Ellipse(hand.x + d.x * 5f, hand.y + d.y * 5f, 4f, 4f, l.accent);
+                c.EraseEllipse(hand.x + d.x * 5f, hand.y + d.y * 5f, 1.8f, 1.8f);
+                c.Line(butt.x, butt.y, hand.x, hand.y, 2.4f, BrassDark);
+                break;
+            }
+            case Arm.Censer:   // 사슬에 매단 향로 — 녹슨 구멍으로 연기가 샌다
+            {
+                Vector2 pot = hand + Dir(angle - 70f) * 20f;
+                for (int i = 0; i <= 6; i++) { Vector2 p = Vector2.Lerp(hand, pot, i / 6f); c.Ellipse(p.x, p.y, 1.2f, 1.2f, SteelDark); }
+                c.Ellipse(pot.x, pot.y - 2f, 6.5f, 7f, Color.Lerp(BrassDark, l.accent, 0.5f));
+                c.Polygon(new[] { pot + new Vector2(-4f, 4f), pot + new Vector2(0f, 10f), pot + new Vector2(4f, 4f) }, Color.Lerp(BrassDark, l.accent, 0.5f));
+                c.Clip = true;
+                c.Ellipse(pot.x - 2f, pot.y - 3f, 4f, 6f, Cool(l.accent, 0.6f));
+                c.Clip = false;
+                for (int i = 0; i < 3; i++) c.Set(R(pot.x - 2f + i * 2f), R(pot.y - 2f), new Color(1f, 0.6f, 0.25f));   // 구멍 속 불씨
+                for (int i = 0; i < 3; i++) c.Ellipse(pot.x + 2f + i * 3f, pot.y + 9f + i * 5f, 2.4f + i * 0.6f, 1.8f + i * 0.4f, new Color(0.8f, 0.78f, 0.74f, 0.55f - i * 0.15f));
+                break;
+            }
         }
+    }
+
+    // ─────────────────────────── 증기 사냥개 ───────────────────────────
+
+    /// <summary>
+    /// 보일러 몸통의 네 발 기계 개: 등의 굴뚝에서 증기가 뿜어지고, 관절마다 놋쇠 톱니,
+    /// 길쭉한 쇠 주둥이에 이빨, 피스톤 꼬리. 찌르기 = 달려들기, 내려치기 = 앞발 들고 덮치기
+    /// </summary>
+    private static PixelCanvas Hound(Color tint, Pose pose)
+    {
+        PixelCanvas c = new PixelCanvas(W, H);
+        Color body = tint, bodyDark = Cool(tint, 0.55f), bodyLit = Color.Lerp(tint, new Color(1f, 0.95f, 0.85f), 0.3f), leg = Cool(tint, 0.42f);
+        bodyLit.a = 1f;
+        Color eye = new Color(1f, 0.55f, 0.2f), steam = new Color(0.92f, 0.92f, 0.9f, 0.6f);
+
+        float dx = pose == Pose.Thrust ? 7f : pose == Pose.Evade ? -9f : pose == Pose.Hit ? -6f : 0f;
+        float dy = pose == Pose.Guard ? -4f : pose == Pose.Blunt ? 10f : pose == Pose.Thrust ? -2f : 0f;
+        float tilt = pose == Pose.Blunt ? 14f : pose == Pose.Thrust ? -6f : 0f;   // 앞이 들리는 정도
+        float cx = 38f + dx, cy = 30f + dy;
+        Vector2 Tilt(float x, float y) => new Vector2(cx + x, cy + y + x * tilt / 30f);
+
+        // 뒷다리 쌍 · 앞다리 쌍 (멀리 있는 다리는 어둡게)
+        for (int far = 1; far >= 0; far--)
+        {
+            Color lc = far == 1 ? Cool(leg, 0.7f) : leg;
+            float off = far == 1 ? -3f : 0f;
+            Vector2 hipB = Tilt(-15f + off, -4f), hipF = Tilt(14f + off, -4f);
+            Vector2 kneeB = hipB + new Vector2(-6f, -9f), footB = new Vector2(kneeB.x + 4f, 2f);
+            bool reared = pose == Pose.Blunt;
+            Vector2 kneeF = hipF + (reared ? new Vector2(9f, 2f) : new Vector2(3f, -10f));
+            Vector2 footF = reared ? kneeF + new Vector2(7f, -6f) : new Vector2(kneeF.x + 2f + (pose == Pose.Thrust ? 6f : 0f), 2f);
+            foreach (var (a, k, f) in new[] { (hipB, kneeB, footB), (hipF, kneeF, footF) })
+            {
+                c.Line(a.x, a.y, k.x, k.y, 4f, lc);
+                c.Line(k.x, k.y, f.x, f.y, 3f, lc);
+                c.Ellipse(k.x, k.y, 2.6f, 2.6f, far == 1 ? BrassDark : Brass);
+                c.Rect(R(f.x - 2f), R(f.y - 1f), R(f.x + 4f), R(f.y + 1f), Cool(lc, 0.7f));   // 쇠 발
+            }
+        }
+
+        // 피스톤 꼬리
+        Vector2 tailRoot = Tilt(-22f, 4f), tailTip = tailRoot + (pose == Pose.Hit ? new Vector2(-6f, -8f) : new Vector2(-9f, 12f));
+        c.Line(tailRoot.x, tailRoot.y, tailTip.x, tailTip.y, 3f, SteelDark);
+        c.Line(tailRoot.x, tailRoot.y, Vector2.Lerp(tailRoot, tailTip, 0.5f).x, Vector2.Lerp(tailRoot, tailTip, 0.5f).y, 4.4f, leg);
+
+        // 보일러 몸통 + 띠 + 리벳 + 압력계
+        c.Polygon(new[] { Tilt(-24f, 8f), Tilt(-20f, 13f), Tilt(18f, 13f), Tilt(23f, 7f), Tilt(21f, -6f), Tilt(-22f, -5f) }, body);
+        c.Clip = true;
+        c.Polygon(new[] { Tilt(-30f, -10f), Tilt(30f, -10f), Tilt(30f, -1f), Tilt(-30f, -1f) }, bodyDark);   // 배 쪽 그늘
+        c.Polygon(new[] { Tilt(-20f, 10f), Tilt(16f, 10f), Tilt(16f, 13f), Tilt(-20f, 13f) }, bodyLit);      // 등의 윤기
+        for (int i = 0; i < 3; i++)
+        {
+            Vector2 b0 = Tilt(-12f + i * 12f, -8f), b1 = Tilt(-12f + i * 12f, 15f);
+            c.Line(b0.x, b0.y, b1.x, b1.y, 2f, BrassDark);
+            for (int k = 0; k < 3; k++) { Vector2 rv = Tilt(-12f + i * 12f, -2f + k * 5f); c.Set(R(rv.x + 1f), R(rv.y), Brass); }
+        }
+        c.Clip = false;
+        Vector2 gauge = Tilt(6f, 3f);
+        c.Ellipse(gauge.x, gauge.y, 3.6f, 3.6f, Brass);
+        c.Ellipse(gauge.x, gauge.y, 2.4f, 2.4f, new Color(0.93f, 0.89f, 0.75f));
+        c.Line(gauge.x, gauge.y, gauge.x + (pose == Pose.Idle ? -1.5f : 2f), gauge.y + 1.5f, 1f, new Color(0.75f, 0.15f, 0.15f));
+
+        // 굴뚝 + 증기 (공격할수록 세게)
+        Vector2 stack = Tilt(-10f, 13f);
+        c.Rect(R(stack.x - 3f), R(stack.y), R(stack.x + 3f), R(stack.y + 9f), SteelDark);
+        c.Rect(R(stack.x - 4f), R(stack.y + 8f), R(stack.x + 4f), R(stack.y + 10f), BrassDark);
+        int puffs = pose == Pose.Idle || pose == Pose.Guard ? 2 : 4;
+        for (int i = 0; i < puffs; i++) c.Ellipse(stack.x - 3f - i * 4f, stack.y + 14f + i * 5f, 3f + i, 2.4f + i * 0.8f, new Color(steam.r, steam.g, steam.b, steam.a - i * 0.12f));
+
+        // 목 + 머리: 길쭉한 쇠 주둥이, 뒤로 젖힌 귀, 벌어지는 아래턱
+        Vector2 neck = Tilt(20f, 6f), head = neck + new Vector2(9f, 12f) + (pose == Pose.Thrust ? new Vector2(5f, -5f) : Vector2.zero) + (pose == Pose.Hit ? new Vector2(-2f, 3f) : Vector2.zero);
+        c.Line(neck.x, neck.y, head.x - 2f, head.y - 2f, 9f, bodyDark);
+        for (int i = 0; i < 3; i++) { Vector2 p = Vector2.Lerp(neck, head, 0.2f + i * 0.25f); c.Line(p.x - 4f, p.y + 3f, p.x + 3f, p.y - 4f, 1f, leg); }   // 목의 주름 관
+        float jaw = pose == Pose.Slash || pose == Pose.Thrust ? 22f : pose == Pose.Blunt ? 16f : pose == Pose.Hit ? 10f : 4f;
+        Vector2 snout = head + new Vector2(17f, -2f);
+        c.Polygon(new[] { head + new Vector2(2f, -4f), snout + Dir(-90f - jaw) * 1f + new Vector2(0f, -3f), snout + Dir(-jaw) * 2f + new Vector2(-1f, -5f) - new Vector2(0f, jaw * 0.25f), head + new Vector2(-2f, -6f) }, bodyDark);   // 아래턱
+        c.Ellipse(head.x, head.y, 9f, 7.5f, body);
+        c.Polygon(new[] { head + new Vector2(2f, 5f), snout + new Vector2(0f, 1f), snout + new Vector2(1f, -3f), head + new Vector2(2f, -4f) }, body);   // 위 주둥이
+        c.Clip = true;
+        c.Polygon(new[] { head + new Vector2(-6f, 3f), snout + new Vector2(0f, 2f), snout + new Vector2(0f, 0f), head + new Vector2(-6f, 1f) }, bodyLit);
+        c.Clip = false;
+        for (int i = 0; i < 3; i++) c.Rect(R(head.x + 6f + i * 3.5f), R(head.y - 5f), R(head.x + 7f + i * 3.5f), R(head.y - 3f), Color.white);   // 이빨
+        c.Ellipse(snout.x, snout.y - 1f, 1.8f, 1.8f, Ink);                                                      // 코
+        c.Polygon(new[] { head + new Vector2(-5f, 5f), head + new Vector2(-14f, 11f), head + new Vector2(-2f, 8f) }, leg);   // 젖힌 귀
+        if (pose == Pose.Hit) { c.Line(head.x + 1f, head.y + 3f, head.x + 5f, head.y, 1.5f, Ink); c.Line(head.x + 1f, head.y, head.x + 5f, head.y + 3f, 1.5f, Ink); }
+        else
+        {
+            c.Ellipse(head.x + 3f, head.y + 2f, 2.6f, 2f, eye);
+            c.Set(R(head.x + 4f), R(head.y + 2f), new Color(1f, 0.92f, 0.7f));
+        }
+
+        Finish(c);
+        if (pose == Pose.Slash) Trail(c, snout + new Vector2(-4f, 6f), 20f, -70f, 30f);
+        if (pose == Pose.Thrust) for (int i = 0; i < 3; i++) c.Line(cx - 30f, cy + 8f - i * 7f, cx - 12f, cy + 8f - i * 7f, 1f, new Color(1f, 1f, 1f, 0.5f));
+        return c;
     }
 
     // ─────────────────────────── 박쥐 ───────────────────────────

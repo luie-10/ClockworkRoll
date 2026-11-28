@@ -51,7 +51,7 @@ public static class DiceInfo
         return card != null && card.instant ? "<color=#ffe08a>즉발</color>" : $"{TimedAction.LengthOf(card)}칸";
     }
 
-    /// <summary>즉발 효과 한 줄씩 ("⚡ 태엽판 2장 뽑기")</summary>
+    /// <summary>즉발 효과 한 줄씩 ("◆ 태엽판 2장 뽑기")</summary>
     public static string InstantLines(CardData card, string indent = "")
     {
         if (card == null || !card.instant || card.instantEffects == null) return "";
@@ -63,7 +63,7 @@ public static class DiceInfo
             int close = text.IndexOf(']');
             if (text.StartsWith("[") && close > 0) text = text.Substring(close + 1).Trim();   // [사용시] 같은 시점 말머리는 떼어 낸다
             if (sb.Length > 0) sb.Append('\n');
-            sb.Append($"{indent}<color=#ffe08a>⚡</color> {text}");
+            sb.Append($"{indent}<color=#ffe08a>◆</color> {text}");
         }
         return sb.ToString();
     }
@@ -71,7 +71,7 @@ public static class DiceInfo
     /// <summary>한 줄 요약 (색 글자): "참1~4 타1~4" — 효과가 붙은 칸에는 *</summary>
     public static string Summary(CardData card)
     {
-        if (card != null && card.instant) return "<color=#ffe08a>⚡ 즉발</color>";
+        if (card != null && card.instant) return "<color=#ffe08a>◆ 즉발</color>";
         if (card == null || card.diceList == null) return "";
         StringBuilder sb = new StringBuilder();
         foreach (DiceData die in card.diceList)

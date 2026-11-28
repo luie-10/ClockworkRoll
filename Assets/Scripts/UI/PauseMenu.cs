@@ -56,7 +56,7 @@ public class PauseMenu : MonoBehaviour
 
         Vector2 center = new Vector2(0.5f, 0.5f);
         Image window = UIBuilder.Panel("Window", dim.transform, UITheme.Window);
-        UIBuilder.Place(window.rectTransform, center, center, center, Vector2.zero, new Vector2(560f, 740f));
+        UIBuilder.Place(window.rectTransform, center, center, center, new Vector2(0f, -30f), new Vector2(560f, 820f));
 
         UITheme.Elevate(window, 0.7f);
 
@@ -112,6 +112,12 @@ public class PauseMenu : MonoBehaviour
 
         // 화면 배율 (모든 UI 크기 — Ctrl + '+' / '-' 로도)
         ScaleRow(window.transform, -280f);
+
+        // 그래픽 · 화면 설정 (품질 단계 · 화면 효과 · 그림자 · 프레임 제한 …)
+        Button settings = UIBuilder.Button("Settings", window.transform, "그래픽 · 화면 설정", UITheme.InkSolid, 22);
+        UITheme.StyleButton(settings, false, 22);
+        UIBuilder.Place((RectTransform)settings.transform, center, center, center, new Vector2(0f, -340f), new Vector2(380f, 50f));
+        settings.onClick.AddListener(SettingsPanel.Open);
 
         Text hint = UIBuilder.Label("Hint", window.transform, "시작 화면에서 '이어하기'로 돌아올 수 있다", 17, UITheme.TextMuted, TextAnchor.MiddleCenter);
         UIBuilder.Place(hint.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 22f), new Vector2(-40f, 26f));

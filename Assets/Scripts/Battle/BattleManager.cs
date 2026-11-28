@@ -1160,14 +1160,14 @@ public class BattleManager : MonoBehaviour
         Unit target = FocusTarget != null && FocusTarget.IsAlive ? FocusTarget : FirstAliveEnemy();
         CurrentKi -= d.cost;
         handManager.UseCard(card);
-        Log($"<color=#ffe08a>⚡ 즉발 [{d.cardName}]</color>");
+        Log($"<color=#ffe08a>◆ 즉발 [{d.cardName}]</color>");
         Sfx.Play(SfxId.CardPlace);
         if (clashFx && playerUnit != null)
         {
             Vector3 chest = playerUnit.transform.position + Vector3.up * 1f;
             Color flash = new Color(1f, 0.88f, 0.5f);
             ImpactFX.Guard(chest, flash);
-            StatusPopup(playerUnit, $"⚡ {d.cardName}", flash);
+            StatusPopup(playerUnit, $"즉발 · {d.cardName}", flash);
         }
 
         if (d.instantEffects != null)

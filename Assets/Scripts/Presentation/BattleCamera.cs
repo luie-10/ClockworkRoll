@@ -125,6 +125,7 @@ public class BattleCamera : MonoBehaviour
     /// <summary>카메라를 strength 세기로 duration초 동안 흔든다 (큰 피해가 들어갈 때).</summary>
     public void Shake(float strength, float duration)
     {
+        if (!GraphicsOptions.CameraShake) return;   // 설정에서 끈 사람 (멀미 · 가벼운 화면)
         // 더 센 흔들림이 들어오면 덮어쓰고, 약한 건 무시
         if (shakeTimeLeft > 0f && strength < shakeStrength) return;
         shakeStrength = strength;

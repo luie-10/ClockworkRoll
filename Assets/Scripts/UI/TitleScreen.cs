@@ -157,12 +157,13 @@ public class TitleScreen : MonoBehaviour
         screen.gearC = Emblem(bg.transform, IconPainter.GearSmall, new Vector2(1f, 1f), new Vector2(-150f, -110f), 520f,
                               UITheme.Alpha(UITheme.Brass, 0.07f), 256);
 
-        // 가운데 뒤의 큰 시계판 + 바늘 (위아래는 화면 밖으로 넘친다 — 제목과 버튼이 시계 안에 들어앉는다)
+        // 오른쪽 뒤의 큰 시계판 + 바늘 (오른쪽 · 위아래는 화면 밖으로 넘친다).
+        // 글자는 왼쪽 단에 모아 두어 바늘이 글자를 가로지르지 않는다
         Color faint = UITheme.Alpha(UITheme.Brass, 0.16f);
-        RectTransform clock = Emblem(bg.transform, IconPainter.ClockFace, center, Vector2.zero, 1320f, faint, 512);
-        screen.hourHand = Hand(clock, 270f, 14f, faint);
-        screen.minuteHand = Hand(clock, 420f, 9f, faint);
-        screen.secondHand = Hand(clock, 500f, 3f, UITheme.Alpha(UITheme.Enemy, 0.35f));
+        RectTransform clock = Emblem(bg.transform, IconPainter.ClockFace, center, new Vector2(560f, 0f), 1320f, faint, 512);
+        screen.hourHand = Hand(clock, 250f, 14f, faint);
+        screen.minuteHand = Hand(clock, 360f, 9f, faint);
+        screen.secondHand = Hand(clock, 420f, 3f, UITheme.Alpha(UITheme.Enemy, 0.35f));
         RectTransform pin = UIBuilder.Rect("Pin", clock);
         pin.anchorMin = pin.anchorMax = pin.pivot = center;
         pin.sizeDelta = new Vector2(26f, 26f);
@@ -177,77 +178,52 @@ public class TitleScreen : MonoBehaviour
         shade.raycastTarget = false;
         UIBuilder.Place(shade.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 620f));
 
-        // 제목
-        Text big = UIBuilder.Label("Title", bg.transform, title, 112, UITheme.Brass, TextAnchor.MiddleCenter);
+        // 왼쪽 단: 제목 → 이야기 이름 → 한 줄 소개 → 메뉴 목록 (모두 왼쪽 정렬, 같은 왼쪽 선)
+        Vector2 left = new Vector2(0f, 0.5f);
+        const float colLeft = 150f;
+
+        Text big = UIBuilder.Label("Title", bg.transform, title, 112, UITheme.Brass, TextAnchor.MiddleLeft);
         big.fontStyle = FontStyle.Bold;
         big.horizontalOverflow = HorizontalWrapMode.Overflow;
-        UIBuilder.Place(big.rectTransform, center, center, center, new Vector2(0f, 230f), new Vector2(1700f, 150f));
+        UIBuilder.Place(big.rectTransform, left, left, left, new Vector2(colLeft - 6f, 300f), new Vector2(1300f, 150f));
 
-        Image rule = UIBuilder.Panel("Rule", bg.transform, UITheme.Alpha(UITheme.Brass, 0.7f), false);
-        rule.sprite = null;
-        rule.raycastTarget = false;
-        UIBuilder.Place(rule.rectTransform, center, center, center, new Vector2(0f, 144f), new Vector2(520f, 2f));
-        RectTransform bell = Emblem(bg.transform, IconPainter.Boss, center, new Vector2(0f, 144f), 46f, UITheme.Brass, 128);
-        Image bellBack = UIBuilder.Panel("BellBack", bg.transform, UITheme.Backdrop, false);   // 줄이 종 뒤로 지나가지 않게
-        bellBack.sprite = ProceduralSprites.Circle();
-        bellBack.type = Image.Type.Simple;
-        bellBack.raycastTarget = false;
-        UIBuilder.Place(bellBack.rectTransform, center, center, center, new Vector2(0f, 144f), new Vector2(76f, 76f));
-        bell.SetAsLastSibling();
+        Text sub = UIBuilder.Label("Subtitle", bg.transform, subtitle, 40, UITheme.TextMain, TextAnchor.MiddleLeft);
+        UIBuilder.Place(sub.rectTransform, left, left, left, new Vector2(colLeft, 200f), new Vector2(1000f, 56f));
 
-        Text sub = UIBuilder.Label("Subtitle", bg.transform, subtitle, 44, UITheme.TextMain, TextAnchor.MiddleCenter);
-        UIBuilder.Place(sub.rectTransform, center, center, center, new Vector2(0f, 70f), new Vector2(1400f, 60f));
+        Text line = UIBuilder.Label("Tagline", bg.transform, tagline, 24, UITheme.TextMuted, TextAnchor.UpperLeft);
+        line.horizontalOverflow = HorizontalWrapMode.Wrap;
+        UIBuilder.Place(line.rectTransform, left, left, left, new Vector2(colLeft, 132f), new Vector2(760f, 70f));
 
-        Text line = UIBuilder.Label("Tagline", bg.transform, tagline, 24, UITheme.TextMuted, TextAnchor.MiddleCenter);
-        UIBuilder.Place(line.rectTransform, center, center, center, new Vector2(0f, 12f), new Vector2(1400f, 36f));
-
-        // 버튼 배치: [이어하기]는 위 가운데 (저장이 있을 때만),
-        //           그 아래 왼쪽 [스토리 모드] · 오른쪽 [무한 모드] 나란히 — 무한 모드 밑에 [랭킹], 맨 아래 가운데 [끝내기]
+        // 메뉴: 같은 너비의 버튼을 위에서 아래로. 주 버튼(이어하기, 없으면 스토리)만 황동으로 채우고,
+        // 이어하기 · 무한 모드 옆에는 그 버튼이 이어 줄 것(어디까지 왔는지 · 최고 기록)을 적는다
         bool hasSave = continueInfo != null;
         bool hasEndless = endlessInfo != null;
-        float y = hasSave ? -88f : -120f;
-        if (hasSave)
-        {
-            Button resume = UIBuilder.Button("ContinueButton", bg.transform, "이어하기", UITheme.BrassFill, 30);
-            UITheme.StyleButton(resume, true, 30);
-            UIBuilder.Place((RectTransform)resume.transform, center, center, center, new Vector2(0f, y), new Vector2(360f, 76f));
-            resume.onClick.AddListener(Continue);
+        const float btnW = 380f, btnH = 56f, step = 68f;
+        float y = 20f;
 
-            y -= 140f;
+        Button MenuButton(string id, string label, bool primary, Action onClick, string note)
+        {
+            Button b = UIBuilder.Button(id, bg.transform, label, primary ? UITheme.BrassFill : UITheme.InkSolid, primary ? 28 : 24);
+            UITheme.StyleButton(b, primary, primary ? 28 : 24);
+            UIBuilder.Place((RectTransform)b.transform, left, left, left, new Vector2(colLeft, y), new Vector2(btnW, btnH));
+            b.onClick.AddListener(() => onClick());
+            if (!string.IsNullOrEmpty(note))
+            {
+                Text n = UIBuilder.Label(id + "Note", bg.transform, note, 20, UITheme.TextMuted, TextAnchor.MiddleLeft);
+                UIBuilder.Place(n.rectTransform, left, left, left, new Vector2(colLeft + btnW + 24f, y), new Vector2(560f, btnH));
+            }
+            y -= step;
+            return b;
         }
 
-        const float colX = 220f;
-        float storyX = hasEndless ? -colX : 0f;
-        screen.startButton = UIBuilder.Button("StartButton", bg.transform, hasSave ? "스토리 새로 시작" : "스토리 모드", UITheme.BrassFill, 28);
-        UITheme.StyleButton(screen.startButton, !hasSave, 28);
-        UIBuilder.Place((RectTransform)screen.startButton.transform, center, center, center, new Vector2(storyX, y), new Vector2(380f, 76f));
-        screen.startButton.onClick.AddListener(Begin);
-
-        // 사전: 모든 태엽판과 적 (스토리 모드 밑 — 무한 모드 밑의 [랭킹 보기]와 나란히)
-        Button dex = UIBuilder.Button("CompendiumButton", bg.transform, "사전 (전부 보기)", UITheme.InkSolid, 20);
-        UITheme.StyleButton(dex, false, 20);
-        UIBuilder.Place((RectTransform)dex.transform, center, center, center, new Vector2(storyX, y - 104f), new Vector2(240f, 46f));
-        dex.onClick.AddListener(() => CompendiumPanel.Open(bg.transform));
-
-        // 무한 모드: 스토리 없이 지도와 ??? 보스를 끝없이 (회차마다 적이 강해진다)
-        if (hasEndless)
-        {
-            Button endless = UIBuilder.Button("EndlessButton", bg.transform, "무한 모드", UITheme.BrassFill, 28);
-            UITheme.StyleButton(endless, !hasSave, 28);
-            UIBuilder.Place((RectTransform)endless.transform, center, center, center, new Vector2(colX, y), new Vector2(380f, 76f));
-            endless.onClick.AddListener(Endless);
-
-            Button rank = UIBuilder.Button("RankingButton", bg.transform, "랭킹 보기", UITheme.InkSolid, 20);
-            UITheme.StyleButton(rank, false, 20);
-            UIBuilder.Place((RectTransform)rank.transform, center, center, center, new Vector2(colX, y - 104f), new Vector2(220f, 46f));
-            rank.onClick.AddListener(() => RankingPanel.Open(bg.transform));
-        }
-        y -= 196f;
-
-        Button quit = UIBuilder.Button("QuitButton", bg.transform, "끝내기", UITheme.InkSolid, 22);
-        UITheme.StyleButton(quit, false, 22);
-        UIBuilder.Place((RectTransform)quit.transform, center, center, center, new Vector2(0f, y), new Vector2(240f, 54f));
-        quit.onClick.AddListener(Quit);
+        if (hasSave) MenuButton("ContinueButton", "이어하기", true, Continue, continueInfo);
+        screen.startButton = MenuButton("StartButton", hasSave ? "스토리 새로 시작" : "스토리 모드", !hasSave, Begin, null);
+        if (hasEndless) MenuButton("EndlessButton", "무한 모드", false, Endless, endlessInfo);
+        MenuButton("CompendiumButton", "사전", false, () => CompendiumPanel.Open(bg.transform), "모든 태엽판과 적");
+        if (hasEndless) MenuButton("RankingButton", "랭킹", false, () => RankingPanel.Open(bg.transform), null);
+        MenuButton("SettingsButton", "설정", false, SettingsPanel.Open, "그래픽 · 화면");
+        y -= 18f;   // 끝내기는 한 칸 떨어뜨려 실수로 누르지 않게
+        MenuButton("QuitButton", "끝내기", false, Quit, null);
 
 
         Text version = UIBuilder.Label("Version", bg.transform, "v" + Application.version, 18, UITheme.TextDim, TextAnchor.LowerRight);
