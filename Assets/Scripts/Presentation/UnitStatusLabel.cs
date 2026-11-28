@@ -41,8 +41,10 @@ public class UnitStatusLabel : MonoBehaviour
     {
         if (card == null) { ClearIntent(); return; }
         hasIntent = true;
-        // 간소화: 무엇을 쓸지만 (시각 · 주사위는 정밀 이상 태엽판을 골랐을 때 시계판에서 본다)
-        intentTitle.text = $"<color={UITheme.HexBrass}>▶</color> {card.cardName}";
+        // 언제 무엇을 쓰는지: "3~4시 · 물어뜯기" (주사위 자세한 내용은 시계판 · 정보창에서)
+        intentTitle.text = string.IsNullOrEmpty(title)
+            ? card.cardName
+            : $"<color={UITheme.HexBrass}>{title}</color> · {card.cardName}";
         intentDice.text = "";
         intentTitle.gameObject.SetActive(true);
         intentDice.gameObject.SetActive(false);

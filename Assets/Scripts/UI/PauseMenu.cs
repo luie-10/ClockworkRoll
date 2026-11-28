@@ -57,7 +57,7 @@ public class PauseMenu : MonoBehaviour
 
         Vector2 center = new Vector2(0.5f, 0.5f);
         Image window = UIBuilder.Panel("Window", dim.transform, UITheme.Window);
-        UIBuilder.Place(window.rectTransform, center, center, center, new Vector2(0f, -30f), new Vector2(560f, 820f));
+        UIBuilder.Place(window.rectTransform, center, center, center, Vector2.zero, new Vector2(560f, 580f));
 
         UITheme.Elevate(window, 0.7f);
 
@@ -70,36 +70,26 @@ public class PauseMenu : MonoBehaviour
 
         Button resume = UIBuilder.Button("Resume", window.transform, "계속하기", UITheme.BrassFill, 28);
         UITheme.StyleButton(resume, true, 28);
-        UIBuilder.Place((RectTransform)resume.transform, center, center, center, new Vector2(0f, 118f), new Vector2(380f, 72f));
+        UIBuilder.Place((RectTransform)resume.transform, center, center, center, new Vector2(0f, 70f), new Vector2(380f, 70f));
         resume.onClick.AddListener(() => SetOpen(false));
+
+        // 설정: 그래픽 · 화면 · 소리 (UI 스타일 · 크기 · 음량도 여기로 모았다)
+        Button settings = UIBuilder.Button("Settings", window.transform, "설정", UITheme.InkSolid, 26);
+        UITheme.StyleButton(settings, false, 26);
+        UIBuilder.Place((RectTransform)settings.transform, center, center, center, new Vector2(0f, -10f), new Vector2(380f, 62f));
+        settings.onClick.AddListener(SettingsPanel.Open);
 
         Button quit = UIBuilder.Button("SaveAndQuit", window.transform, "저장하고 나가기", UITheme.InkSolid, 26);
         UITheme.StyleButton(quit, false, 26);
-        UIBuilder.Place((RectTransform)quit.transform, center, center, center, new Vector2(0f, 30f), new Vector2(380f, 66f));
+        UIBuilder.Place((RectTransform)quit.transform, center, center, center, new Vector2(0f, -84f), new Vector2(380f, 62f));
         quit.onClick.AddListener(SaveAndQuit);
-
-        // 소리 크기 (바로 저장된다)
-        VolumeRow(window.transform, "효과음", -56f, () => Sfx.Volume, v => { Sfx.Volume = v; Sfx.Play(SfxId.Tock); });
-        VolumeRow(window.transform, "음악 · 환경음", -112f, () => AudioDirector.MusicVolume, v => AudioDirector.MusicVolume = v);
-
-        // UI 스타일: 기본 ↔ 픽셀 (글자는 그대로, 판 · 테두리 · 시계판 · 문양만 바뀐다)
-        Text styleLabel = UIBuilder.Label("Style Label", window.transform, "UI 스타일 (F8)", 22, UITheme.TextMain, TextAnchor.MiddleLeft);
-        UIBuilder.Place(styleLabel.rectTransform, center, center, center, new Vector2(-95f, -168f), new Vector2(190f, 44f));
-        Button style = UIBuilder.Button("Style", window.transform, "", UITheme.InkSolid, 22);
-        UITheme.StyleButton(style, false, 22);
-        UIBuilder.Place((RectTransform)style.transform, center, center, center, new Vector2(108f, -168f), new Vector2(184f, 44f));
-        Text styleValue = style.GetComponentInChildren<Text>();
-        System.Action refreshStyle = () => { if (styleValue != null) styleValue.text = PixelStyle.On ? "픽셀" : "기본"; };
-        refreshStyle();
-        PixelStyle.Changed += refreshStyle;
-        style.onClick.AddListener(PixelStyle.Toggle);
 
         // 튜토리얼: 켬 / 끔 (켤 때는 본 설명도 처음부터 다시)
         Text tutLabel = UIBuilder.Label("Tutorial Label", window.transform, "튜토리얼", 22, UITheme.TextMain, TextAnchor.MiddleLeft);
-        UIBuilder.Place(tutLabel.rectTransform, center, center, center, new Vector2(-95f, -224f), new Vector2(190f, 44f));
+        UIBuilder.Place(tutLabel.rectTransform, center, center, center, new Vector2(-95f, -170f), new Vector2(190f, 44f));
         Button tut = UIBuilder.Button("Tutorial", window.transform, "", UITheme.InkSolid, 22);
         UITheme.StyleButton(tut, false, 22);
-        UIBuilder.Place((RectTransform)tut.transform, center, center, center, new Vector2(108f, -224f), new Vector2(184f, 44f));
+        UIBuilder.Place((RectTransform)tut.transform, center, center, center, new Vector2(108f, -170f), new Vector2(184f, 44f));
         Text tutValue = tut.GetComponentInChildren<Text>();
         System.Action refreshTut = () => { if (tutValue != null) tutValue.text = TutorialCoach.Enabled ? "켬" : "끔"; };
         refreshTut();
@@ -110,15 +100,6 @@ public class PauseMenu : MonoBehaviour
             else TutorialCoach.ResetProgress();   // 다시 켜면 처음부터 다시 보여 준다
             refreshTut();
         });
-
-        // 화면 배율 (모든 UI 크기 — Ctrl + '+' / '-' 로도)
-        ScaleRow(window.transform, -280f);
-
-        // 그래픽 · 화면 설정 (품질 단계 · 화면 효과 · 그림자 · 프레임 제한 …)
-        Button settings = UIBuilder.Button("Settings", window.transform, "그래픽 · 화면 설정", UITheme.InkSolid, 22);
-        UITheme.StyleButton(settings, false, 22);
-        UIBuilder.Place((RectTransform)settings.transform, center, center, center, new Vector2(0f, -340f), new Vector2(380f, 50f));
-        settings.onClick.AddListener(SettingsPanel.Open);
 
         Text hint = UIBuilder.Label("Hint", window.transform, "시작 화면에서 '이어하기'로 돌아올 수 있다", 17, UITheme.TextMuted, TextAnchor.MiddleCenter);
         UIBuilder.Place(hint.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 22f), new Vector2(-40f, 26f));
@@ -148,58 +129,12 @@ public class PauseMenu : MonoBehaviour
         toastTime = 1.6f;
     }
 
-    /// <summary>"이름   [−]  80%  [+]" 한 줄 — 10%씩 줄이고 키운다</summary>
-    /// <summary>화면 배율 줄: 70% ~ 150%, 10%씩</summary>
-    private static void ScaleRow(Transform parent, float y)
-    {
-        Vector2 center = new Vector2(0.5f, 0.5f);
-        Text label = UIBuilder.Label("Scale Label", parent, "화면 배율", 22, UITheme.TextMain, TextAnchor.MiddleLeft);
-        UIBuilder.Place(label.rectTransform, center, center, center, new Vector2(-95f, y), new Vector2(190f, 44f));
-        Text value = UIBuilder.Label("Scale Value", parent, "", 22, UITheme.Brass, TextAnchor.MiddleCenter);
-        UIBuilder.Place(value.rectTransform, center, center, center, new Vector2(108f, y), new Vector2(80f, 44f));
-        System.Action refresh = () => value.text = Mathf.RoundToInt(UIScale.Value * 100f) + "%";
-        refresh();
-        Button down = UIBuilder.Button("Scale Down", parent, "−", UITheme.InkSolid, 26);
-        UITheme.StyleButton(down, false, 26);
-        UIBuilder.Place((RectTransform)down.transform, center, center, center, new Vector2(40f, y), new Vector2(48f, 44f));
-        down.onClick.AddListener(() => { UIScale.Value = UIScale.Value - UIScale.Step; refresh(); });
-        Button up = UIBuilder.Button("Scale Up", parent, "+", UITheme.InkSolid, 26);
-        UITheme.StyleButton(up, false, 26);
-        UIBuilder.Place((RectTransform)up.transform, center, center, center, new Vector2(176f, y), new Vector2(48f, 44f));
-        up.onClick.AddListener(() => { UIScale.Value = UIScale.Value + UIScale.Step; refresh(); });
-        scaleRefresh = refresh;
-    }
-
-    private static System.Action scaleRefresh;
-
     /// <summary>화면 위쪽 가운데에 잠깐 뜨는 알림 (다른 기능이 쓴다)</summary>
     public static void Toast(string message)
     {
         if (instance != null) instance.ShowToast(message);
-        if (scaleRefresh != null) scaleRefresh();
     }
 
-    private static void VolumeRow(Transform parent, string name, float y, System.Func<float> get, System.Action<float> set)
-    {
-        Vector2 center = new Vector2(0.5f, 0.5f);
-        Text label = UIBuilder.Label(name + " Label", parent, name, 22, UITheme.TextMain, TextAnchor.MiddleLeft);
-        UIBuilder.Place(label.rectTransform, center, center, center, new Vector2(-95f, y), new Vector2(190f, 44f));
-
-        Text value = UIBuilder.Label(name + " Value", parent, "", 22, UITheme.Brass, TextAnchor.MiddleCenter);
-        UIBuilder.Place(value.rectTransform, center, center, center, new Vector2(108f, y), new Vector2(80f, 44f));
-        System.Action refresh = () => value.text = Mathf.RoundToInt(get() * 100f) + "%";
-        refresh();
-
-        Button down = UIBuilder.Button(name + " Down", parent, "−", UITheme.InkSolid, 26);
-        UITheme.StyleButton(down, false, 26);
-        UIBuilder.Place((RectTransform)down.transform, center, center, center, new Vector2(40f, y), new Vector2(48f, 44f));
-        down.onClick.AddListener(() => { set(Mathf.Round(Mathf.Clamp01(get() - 0.1f) * 10f) / 10f); refresh(); });
-
-        Button up = UIBuilder.Button(name + " Up", parent, "+", UITheme.InkSolid, 26);
-        UITheme.StyleButton(up, false, 26);
-        UIBuilder.Place((RectTransform)up.transform, center, center, center, new Vector2(176f, y), new Vector2(48f, 44f));
-        up.onClick.AddListener(() => { set(Mathf.Round(Mathf.Clamp01(get() + 0.1f) * 10f) / 10f); refresh(); });
-    }
 
     /// <summary>메뉴를 쓸 수 있는 때인가 (시작 · 로딩 · 결과 화면에서는 숨긴다)</summary>
     private static bool Available()

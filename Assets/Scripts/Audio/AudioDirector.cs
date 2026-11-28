@@ -26,9 +26,31 @@ public class AudioDirector : MonoBehaviour
     private readonly Dictionary<BackdropType, AudioSource> ambience = new Dictionary<BackdropType, AudioSource>();
     private Task<Wave> calmTask, battleTask;
     private readonly Dictionary<BackdropType, Task<Wave>> ambienceTasks = new Dictionary<BackdropType, Task<Wave>>();
-    private Task<Dictionary<SfxId, Wave>> sfxTask;
+    private Task<Dictionary<SfxId, Wave[]>> sfxTask;
 
     /// <summary>음악 · 환경음 크기 0~1 (PlayerPrefs에 저장)</summary>
+    private const string MasterKey = "audio.master";
+    private static float masterVolume = -1f;
+
+    /// <summary>전체 음량 0~1 — 효과음 · 음악 · 환경음 모두 (AudioListener). 저장되고 게임을 켤 때 적용된다</summary>
+    public static float MasterVolume
+    {
+        get
+        {
+            if (masterVolume < 0f) { try { masterVolume = PlayerPrefs.GetFloat(MasterKey, 1f); } catch { masterVolume = 1f; } }
+            return masterVolume;
+        }
+        set
+        {
+            masterVolume = Mathf.Clamp01(value);
+            AudioListener.volume = masterVolume;
+            try { PlayerPrefs.SetFloat(MasterKey, masterVolume); PlayerPrefs.Save(); } catch { }
+        }
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void ApplyMaster() { AudioListener.volume = MasterVolume; }
+
     public static float MusicVolume
     {
         get

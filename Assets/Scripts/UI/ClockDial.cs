@@ -432,8 +432,8 @@ public class ClockDial : MonoBehaviour
 
         // 아침(1~6시) · 밤(7~12시)은 [아침] · [밤] 칸이 있는 태엽판을 고른 동안에만 보여 준다 (평소엔 시계판을 깔끔하게)
         bool showTime = UsesTime(pending) && bm.PendingChoosesTime;
-        // 적의 시각은 시각을 고를 수 있는 (정밀 이상) 태엽판을 골랐을 때와 시계가 도는 동안에만 보인다
-        bool showEnemy = bm.Phase == BattleManager.BattlePhase.EnemyTurn || bm.PendingChoosesTime;
+        // 적의 시간표는 언제나 보인다 — 어느 칸에 무엇이 오는지 알아야 막을 카드 · 맞설 카드를 고를 수 있다
+        const bool showEnemy = true;
         foreach (Text label in timeLabels) if (label != null) label.gameObject.SetActive(showTime);
         int previewLength = pending != null ? TimedAction.LengthOf(pending) : 0;
         bool previewOk = pending != null && hoveredHour > 0 && bm.CanPlace(hoveredHour, previewLength);
@@ -488,9 +488,7 @@ public class ClockDial : MonoBehaviour
             : pending != null ? $"<color={UITheme.HexKi}>{pending.cardName}</color>\n{previewLength}칸" : "계획";
 
         infoText.text = hoveredHour > 0 ? DescribeHour(bm, hoveredHour, showTime, showEnemy)
-                      : showEnemy
-                        ? $"<color={UITheme.HexMuted}>적의 칸과 같은 시각에 놓으면 합 · 칸에 마우스 = 그 칸의 내용\n바깥을 누르면 카드 뒤로 돌아간다</color>"
-                        : $"<color={UITheme.HexMuted}>적의 시각은 정밀 이상의 태엽판을 고를 때만 보인다 · 내 칸 위에서 숫자 키 = 대상 변경\n바깥을 누르면 카드 뒤로 돌아간다</color>";
+                      : $"<color={UITheme.HexMuted}>적의 칸과 같은 시각에 놓으면 합 · 칸에 마우스 = 그 칸의 내용 · 내 칸 위에서 숫자 키 = 대상 변경\n바깥을 누르면 카드 뒤로 돌아간다</color>";
     }
 
     /// <summary>

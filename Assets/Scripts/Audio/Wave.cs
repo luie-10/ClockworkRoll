@@ -166,6 +166,110 @@ public sealed class Wave
         }
     }
 
+    // ─────────────────────────── 물리적인 소리 재료 ───────────────────────────
+    // 사인파 '삑'과 미끄러지는 '뿅' 대신: 잡음으로 두드린 공명체 · 어긋난 배음의 쇠 · 톱니 · 공간 울림
+
+    /// <summary>값을 ±pct만큼 흔든다 (변형마다 조금씩 다른 소리)</summary>
+    public float Jit(float x, float pct) { return x * (1f + Rand(-pct, pct)); }
+
+    /// <summary>
+    /// 두드린 공명체: 아주 짧은 잡음 한 번으로 좁은 필터를 '울린다' — 나무 · 상자 · 몸통 · 북처럼 음이 있되 전자음이 아닌 소리.
+    /// freq = 울리는 높이, ring = 울림 시간 상수, q = 클수록 음이 또렷하고 오래 운다
+    /// </summary>
+    public void Knock(float start, float freq, float amp, float ring, float q = 18f, float drop = 0.94f)
+    {
+        float dur = Math.Min(Seconds - start, ring * 6f + 0.02f);
+        int n = (int)(dur * rate), i0 = (int)(start * rate);
+        if (n <= 0) return;
+        double low = 0.0, band = 0.0, damp = 1.0 / q;
+        double f = freq, ratio = Math.Pow(drop, 1.0 / Math.Max(1, n / 4));   // 맞는 순간 살짝 높았다가 제 음으로 (가죽 · 나무)
+        int burst = Math.Max(8, (int)(0.0025f * rate));
+        for (int i = 0; i < n; i++)
+        {
+            double k = 2.0 * Math.Sin(Math.PI * Math.Min(f, rate / 6.5) / rate);
+            if (i < n / 4) f *= ratio;
+            double x = i < burst ? (rng.NextDouble() * 2.0 - 1.0) * (1.0 - i / (double)burst) : 0.0;
+            low += k * band;
+            double high = x - low - damp * band;
+            band += k * high;
+            float t = i / (float)rate;
+            Add(i0 + i, (float)band * amp * 6f * (float)Math.Exp(-t / ring));
+        }
+    }
+
+    /// <summary>
+    /// 쇠붙이 울림: 변형마다 조금씩 다른 어긋난 배음(Bell보다 거칠고 짧다) + 맞는 순간의 쇳소리 잡음.
+    /// 칼끼리 · 방패 · 톱니 · 태엽 쇠판
+    /// </summary>
+    public void Metal(float start, float freq, float amp, float decay, float bright = 1f)
+    {
+        float[] ratios = { 1f, 1.59f, 2.14f, 2.83f, 3.5f, 4.6f, 5.9f };
+        for (int i = 0; i < ratios.Length; i++)
+        {
+            float r = ratios[i] * Rand(0.97f, 1.03f);
+            float g = (float)Math.Pow(0.62, i) * (i > 2 ? bright : 1f) * Rand(0.7f, 1.1f);
+            float d = decay / (1f + i * 0.55f) * Rand(0.8f, 1.2f);
+            Tone(start + Rand(0f, 0.0015f), Math.Min(Seconds - start, d * 6f), freq * r, freq * r * Rand(0.995f, 1.002f), amp * g, d, 0.0004f);
+        }
+        Noise(start, 0.018f, freq * 3.2f, freq * 2f, 1.2f, amp * 0.55f * bright, 0.005f, 0.0003f, HighPass);
+    }
+
+    /// <summary>톱니 래칫: count번의 '딱'이 interval0 → interval1 간격으로 (감을수록 빨라지고, 풀릴수록 느려진다)</summary>
+    public float Ratchet(float start, int count, float interval0, float interval1, float freq, float amp, float pitchStep = 0f)
+    {
+        float t = start;
+        for (int i = 0; i < count; i++)
+        {
+            float k = count > 1 ? i / (float)(count - 1) : 0f;
+            float f = Jit(freq * (1f + pitchStep * k), 0.06f);
+            Noise(t, 0.008f, f * 1.6f, f, 3f, amp * Rand(0.75f, 1f), 0.0025f, 0.0002f);
+            Knock(t, f * 0.5f, amp * 0.35f * Rand(0.7f, 1f), 0.012f, 12f, 1f);
+            t += Jit(interval0 + (interval1 - interval0) * k, 0.12f);
+        }
+        return t;
+    }
+
+    /// <summary>약한 포화: 큰 소리 끝을 둥글게 눌러 거친 질감을 준다 (깨끗한 디지털 소리 → 녹음한 소리 쪽으로)</summary>
+    public Wave Saturate(float drive)
+    {
+        if (drive <= 0f) return this;
+        float norm = (float)Math.Tanh(drive);
+        for (int i = 0; i < data.Length; i++) data[i] = (float)Math.Tanh(data[i] * drive) / norm;
+        return this;
+    }
+
+    /// <summary>
+    /// 작은 방의 울림: 초기 반사 몇 개 + 짧게 사라지는 꼬리 (돌 골목 · 공방). wet = 울림의 양.
+    /// 건조하게 붙어 있던 소리가 공간 안에 놓인다
+    /// </summary>
+    public Wave Room(float wet, float size = 1f)
+    {
+        if (wet <= 0f) return this;
+        int n = data.Length;
+        float[] dry = (float[])data.Clone();
+        float[] taps = { 0.011f, 0.017f, 0.023f, 0.031f, 0.041f, 0.053f };
+        float[] gains = { 0.5f, 0.42f, 0.36f, 0.3f, 0.24f, 0.18f };
+        for (int k = 0; k < taps.Length; k++)
+        {
+            int d = (int)(taps[k] * size * rate);
+            float g = gains[k] * wet * (k % 2 == 0 ? 1f : -1f);
+            for (int i = d; i < n; i++) data[i] += dry[i - d] * g;
+        }
+        // 꼬리: 짧은 되먹임 빗살 둘 (어긋난 길이로 금속성 울림을 피한다)
+        int c1 = (int)(0.0297f * size * rate), c2 = (int)(0.0371f * size * rate);
+        float fb = 0.55f, lp1 = 0f, lp2 = 0f;
+        float[] b1 = new float[n], b2 = new float[n];
+        for (int i = 0; i < n; i++)
+        {
+            float in1 = dry[i] + (i >= c1 ? b1[i - c1] * fb : 0f);
+            lp1 += (in1 - lp1) * 0.45f; b1[i] = lp1;
+            float in2 = dry[i] + (i >= c2 ? b2[i - c2] * fb : 0f);
+            lp2 += (in2 - lp2) * 0.45f; b2[i] = lp2;
+            data[i] += (b1[i] - dry[i] + b2[i] - dry[i]) * 0.22f * wet;
+        }
+        return this;
+    }
+
     /// <summary>가장 큰 값이 peak가 되도록 전체 크기를 맞춘다 (소리가 깨지지 않게)</summary>
     public Wave Normalize(float peak)
     {

@@ -132,7 +132,7 @@ public class UnitTooltip : MonoBehaviour
             s += $"\n<color={UITheme.HexBrass}><b>이번 라운드 행동</b></color>";
             BattleManager bm = BattleManager.Instance;
             // 적의 시각은 정밀 이상 태엽판을 골랐을 때 · 시계가 도는 동안에만 (평소엔 무엇을 쓸지만)
-            bool showHour = u.isPlayer || bm == null || bm.PendingChoosesTime || bm.Phase == BattleManager.BattlePhase.EnemyTurn;
+            const bool showHour = true;   // 적의 시간표는 언제나 보인다
             HashSet<CardData> shown = new HashSet<CardData>();
             foreach (TimedAction a in actions)
             {
