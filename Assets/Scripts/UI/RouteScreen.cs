@@ -1490,7 +1490,7 @@ public class RouteScreen : MonoBehaviour
         string text =
             $"<size=26><b>{card.cardName}</b></size>\n" +
             $"<color={rarityHex}>{DiceInfo.RarityName(card.rarity)}</color> · <color={UITheme.HexKi}>기력 {card.cost}</color> · <color={UITheme.HexGold}>{DiceInfo.LengthLabel(card)}</color>\n\n" +
-            DiceInfo.Detail(card);
+            DiceInfo.Detail(card, "");
         Text label = UIBuilder.Label("Text", frame.transform, text, 19, UITheme.TextMain, TextAnchor.UpperLeft);
         UIBuilder.Stretch(label.rectTransform, 16f);
         label.rectTransform.offsetMax = new Vector2(-16f, -106f);   // 위쪽은 그림 칸

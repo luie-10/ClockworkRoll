@@ -137,10 +137,10 @@ public class CardTooltip : MonoBehaviour
             s += $"\n<color={UITheme.HexMuted}><i>{d.cardDescription}</i></color>";
 
         string detail = DiceInfo.Detail(d);
-        if (detail.Length > 0) s += $"\n<color={UITheme.HexBrass}>― 칸 ―</color>\n" + detail;
+        if (detail.Length > 0) s += $"\n<color={UITheme.HexBrass}><b>칸</b></color>\n" + detail;
 
         string keywords = DiceInfo.Keywords(d);
-        if (keywords.Length > 0) s += $"\n<color={UITheme.HexBrass}>― 용어 ―</color>\n<size=18>" + keywords + "</size>";
+        if (keywords.Length > 0) s += $"\n<color={UITheme.HexBrass}><b>용어</b></color>\n<size=18>" + keywords + "</size>";
 
         if (absorbed)
             s += $"\n<color={UITheme.HexAbsorb}>흡수한 기억 · 침식 {entry.corruption} — 쓸 때마다 기억이 새어 나와 나를 해칠 수 있다</color>";

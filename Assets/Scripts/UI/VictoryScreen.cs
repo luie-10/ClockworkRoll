@@ -174,8 +174,8 @@ public class VictoryScreen : MonoBehaviour
             string text =
                 $"<size=26><b>{card.cardName}</b></size>\n" +
                 $"<color={rarityHex}>{DiceInfo.RarityName(card.rarity)}</color> · <color={UITheme.HexKi}>기력 {card.cost}</color> · <color={UITheme.HexGold}>{DiceInfo.LengthLabel(card)}</color>\n\n" +
-                DiceInfo.Detail(card) +
-                (again ? $"\n\n<color={UITheme.HexAbsorb}>이미 삼킨 기억 (침식 +1)</color>" : $"\n\n<color={UITheme.HexAbsorb}>❖ 흡수 · 침식 1</color>");
+                DiceInfo.Detail(card, "") +
+                (again ? $"\n\n<color={UITheme.HexAbsorb}>이미 삼킨 기억 (침식 +1)</color>" : $"\n\n<color={UITheme.HexAbsorb}>삼키면 침식 1</color>");
 
             Text label = UIBuilder.Label("Text", frame.transform, text, 19, UITheme.TextMain, TextAnchor.UpperLeft);
             UIBuilder.Stretch(label.rectTransform, 14f);

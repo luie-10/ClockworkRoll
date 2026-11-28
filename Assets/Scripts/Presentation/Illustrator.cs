@@ -96,7 +96,12 @@ public static class Illustrator
             for (int x = 0; x < body.width; x++) if (body.Get(x, y).a > 0.5f) { top = y; break; }
         int cropH = 48, cropW = 52;
         int srcY = Mathf.Max(0, top - cropH + 4);
-        int srcX = body.width / 2 - cropW / 2 + 4;
+        // 머리가 그림 가운데에 있다는 보장이 없다 (인형 · 앞으로 숙인 자세) — 맨 위 24줄의 칠해진 칸 평균을 머리 가운데로 본다
+        float sumX = 0f; int count = 0;
+        for (int y = top; y >= Mathf.Max(0, top - 24); y--)
+            for (int x = 0; x < body.width; x++) if (body.Get(x, y).a > 0.5f) { sumX += x; count++; }
+        int headX = count > 0 ? Mathf.RoundToInt(sumX / count) : body.width / 2;
+        int srcX = Mathf.Clamp(headX - cropW / 2, 0, body.width - cropW);
         const int scale = 3;
         PixelCanvas bust = new PixelCanvas(size, size);
         bust.Blit(body, srcX, srcY, cropW, cropH, size / 2 - cropW * scale / 2, 0, scale);

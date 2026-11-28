@@ -18,6 +18,7 @@ public class PauseMenu : MonoBehaviour
     public static bool IsOpen { get { return instance != null && instance.panel.activeSelf; } }
 
     private GameObject panel, openButton;
+    private Text openLabel;
     private Text noteText;
 
     public static void Ensure()
@@ -225,6 +226,14 @@ public class PauseMenu : MonoBehaviour
 
         bool available = Available();
         if (openButton.activeSelf != (available && !panel.activeSelf)) openButton.SetActive(available && !panel.activeSelf);
+
+        // 대사 · 덱 보기처럼 Esc를 먼저 쓰는 창이 떠 있으면 Esc로는 메뉴가 안 열린다 — 그때는 F10을 알려 준다
+        if (openLabel == null) openLabel = openButton.GetComponentInChildren<Text>(true);
+        if (openLabel != null)
+        {
+            string want = OthersWantEsc() ? "메뉴 (F10)" : "메뉴 (Esc)";
+            if (openLabel.text != want) openLabel.text = want;
+        }
 
         if (!available)
         {

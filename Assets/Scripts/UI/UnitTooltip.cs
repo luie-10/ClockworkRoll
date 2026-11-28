@@ -124,15 +124,12 @@ public class UnitTooltip : MonoBehaviour
                 s += $"\n<color={UITheme.HexGold}>{EnemyTypeInfo.Name(t.trait)}</color>  <color={UITheme.HexMuted}>{EnemyTypeInfo.Describe(t.trait, t.amount)}</color>";
         }
 
-        s += $"\n<color={UITheme.HexBrass}>― 내성 (받는 피해) ―</color>";
-        s += ResistLine(DiceDetail.Slash, u);
-        s += ResistLine(DiceDetail.Thrust, u);
-        s += ResistLine(DiceDetail.Blunt, u);
+        s += ResistSummary(u);
 
         List<TimedAction> actions = BattleManager.Instance != null ? BattleManager.Instance.GetActionsOf(u) : new List<TimedAction>();
         if (actions.Count > 0)
         {
-            s += $"\n<color={UITheme.HexBrass}>― 이번 라운드 행동 ―</color>";
+            s += $"\n<color={UITheme.HexBrass}><b>이번 라운드 행동</b></color>";
             BattleManager bm = BattleManager.Instance;
             // 적의 시각은 정밀 이상 태엽판을 골랐을 때 · 시계가 도는 동안에만 (평소엔 무엇을 쓸지만)
             bool showHour = u.isPlayer || bm == null || bm.PendingChoosesTime || bm.Phase == BattleManager.BattlePhase.EnemyTurn;
@@ -160,10 +157,21 @@ public class UnitTooltip : MonoBehaviour
         return s;
     }
 
-    private static string ResistLine(DiceDetail type, Unit u)
+    /// <summary>
+    /// 받는 피해 한 줄 — 보통(x1.0)은 빼고 약점 · 내성만 ("받는 피해  타격 x1.5 약점 · 관통 x0.5 내성").
+    /// 셋 다 보통이면 그렇다고 한 줄. 정말 눈여겨볼 것만 남겨 약점이 묻히지 않게
+    /// </summary>
+    private static string ResistSummary(Unit u)
     {
-        Resistance r = u.resistance != null ? u.resistance.Get(type) : Resistance.Normal;
-        return $"\n<color={DiceInfo.ColorHex(type)}>{DiceInfo.Name(type)}</color>  " +
-               $"<color={ResistanceSet.ColorHex(r)}>x{ResistanceSet.Multiplier(r):0.0} {ResistanceSet.Label(r)}</color>";
+        List<string> parts = new List<string>();
+        foreach (DiceDetail type in new[] { DiceDetail.Slash, DiceDetail.Thrust, DiceDetail.Blunt })
+        {
+            Resistance r = u.resistance != null ? u.resistance.Get(type) : Resistance.Normal;
+            if (r == Resistance.Normal) continue;
+            parts.Add($"<color={DiceInfo.ColorHex(type)}>{DiceInfo.Name(type)}</color> " +
+                      $"<color={ResistanceSet.ColorHex(r)}>x{ResistanceSet.Multiplier(r):0.0} {ResistanceSet.Label(r)}</color>");
+        }
+        string body = parts.Count > 0 ? string.Join($"<color={UITheme.HexDim}> · </color>", parts) : $"<color={UITheme.HexMuted}>참격 · 관통 · 타격 모두 보통</color>";
+        return $"\n<color={UITheme.HexBrass}><b>받는 피해</b></color>  {body}";
     }
 }

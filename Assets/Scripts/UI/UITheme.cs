@@ -218,7 +218,9 @@ public static class UITheme
         cb.highlightedColor = new Color(1.18f, 1.18f, 1.18f);
         cb.selectedColor = Color.white;
         cb.pressedColor = new Color(0.82f, 0.82f, 0.82f);
-        cb.disabledColor = new Color(0.5f, 0.5f, 0.5f, 0.6f);
+        // 못 누르는 주 버튼: 황동을 반만 어둡게 하면 진한 글자와 바탕이 같은 갈색이 되어 안 읽힌다 —
+        // 바탕은 확실히 어둡게 가라앉히고, 글자는 밝은 회색으로 바꾼다 (ButtonLabelState)
+        cb.disabledColor = primary ? new Color(0.3f, 0.28f, 0.26f, 1f) : new Color(0.5f, 0.5f, 0.5f, 0.6f);
         cb.fadeDuration = 0.08f;
         b.colors = cb;
 
@@ -228,6 +230,12 @@ public static class UITheme
         {
             Shadow s = label.GetComponent<Shadow>();
             if (s != null) s.effectColor = Alpha(BrassBright, 0.35f);   // 밝은 바탕 위에선 검은 그림자가 지저분하다
+        }
+        if (label != null)
+        {
+            ButtonLabelState st = b.GetComponent<ButtonLabelState>();
+            if (st == null) st = b.gameObject.AddComponent<ButtonLabelState>();
+            st.Setup(b, label, label.color, primary ? TextMuted : TextDim);
         }
     }
 
@@ -405,5 +413,30 @@ public static class UITheme
     {
         Transform t = FindDeep(parent, name);
         return t != null ? t.GetComponent<Text>() : null;
+    }
+}
+
+/// <summary>버튼 글자색을 누를 수 있을 때 / 없을 때 바꿔 준다 (Button의 색 전환은 바탕만 바꾼다)</summary>
+public class ButtonLabelState : MonoBehaviour
+{
+    private Button button;
+    private Text label;
+    private Color on, off;
+    private bool? shown;
+
+    public void Setup(Button b, Text t, Color enabledColor, Color disabledColor)
+    {
+        button = b; label = t; on = enabledColor; off = disabledColor;
+        shown = null;
+        LateUpdate();
+    }
+
+    void LateUpdate()
+    {
+        if (button == null || label == null) return;
+        bool can = button.IsInteractable();
+        if (shown == can) return;
+        shown = can;
+        label.color = can ? on : off;
     }
 }

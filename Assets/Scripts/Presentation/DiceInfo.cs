@@ -84,16 +84,19 @@ public static class DiceInfo
         return sb.ToString();
     }
 
-    /// <summary>여러 줄 상세 (정보창용): 주사위마다 종류/범위 + 효과 문구</summary>
-    public static string Detail(CardData card)
+    /// <summary>
+    /// 여러 줄 상세: 주사위마다 종류/범위 + 효과 문구.
+    /// indent = 소제목 아래 목록처럼 들여 쓸 때 (정보창). 카드 면처럼 제목과 왼쪽 선을 맞출 때는 ""
+    /// </summary>
+    public static string Detail(CardData card, string indent = "  ")
     {
-        if (card != null && card.instant) return InstantLines(card, "  ");
+        if (card != null && card.instant) return InstantLines(card, indent);
         if (card == null || card.diceList == null) return "";
         StringBuilder sb = new StringBuilder();
         foreach (DiceData die in card.diceList)
         {
             if (die == null) continue;
-            sb.Append($"  <color={ColorHex(die.diceDetail)}>{Name(die.diceDetail)}</color> {die.minRoll}~{die.maxRoll}");
+            sb.Append($"{indent}<color={ColorHex(die.diceDetail)}>{Name(die.diceDetail)}</color> {die.minRoll}~{die.maxRoll}");
             if (die.effects != null)
             {
                 foreach (DiceEffect fx in die.effects)

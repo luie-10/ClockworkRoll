@@ -151,7 +151,7 @@ public class CompendiumPanel : MonoBehaviour
                 sub = oneLine,
                 title = it.name,
                 body = $"{it.description}"
-                     + $"\n\n<color={UITheme.HexBrass}>― 얻는 곳 ―</color>\n  지도의 궤짝 (3개 중 1개)\n  일부 이벤트"
+                     + $"\n\n<color={UITheme.HexBrass}><b>얻는 곳</b></color>\n  지도의 궤짝 (3개 중 1개)\n  일부 이벤트"
                      + $"\n\n<color={UITheme.HexDim}>한 판에 같은 부품은 한 번만 나온다 · 스토리 / 무한 모드 공통</color>",
                 color = UITheme.Brass,
                 icon = it.icon,
@@ -177,7 +177,7 @@ public class CompendiumPanel : MonoBehaviour
 
         // 회차별 표 — GameManager.ApplyEndlessBoost와 같은 식
         StringBuilder table = new StringBuilder();
-        table.Append($"<color={UITheme.HexBrass}>― 회차별 기본 강화 (잡몹 / 보스 · 제약 제외) ―</color>");
+        table.Append($"<color={UITheme.HexBrass}><b>회차별 기본 강화 (잡몹 / 보스 · 제약 제외)</b></color>");
         for (int loop = 1; loop <= 12; loop++)
         {
             int tier = loop - 1;
@@ -194,7 +194,7 @@ public class CompendiumPanel : MonoBehaviour
             pool.Append($"\n  <color={UITheme.HexGold}>{c.name}</color>  <color={UITheme.HexDim}>최대 {c.maxStacks}단계</color>  <color={UITheme.HexMuted}>{c.Describe(1).Replace("\n", " · ")}</color>");
         AddGimmick(endlessTag, "제약 고르기", IconPainter.Gear, UITheme.Gold,
             $"보스를 넘길 때마다 {EndlessConstraints.All.Count}가지 중 3개가 나오고, 1개를 고른다",
-            $"회차 보스를 쓰러뜨리면 제약 3개 중 <color={UITheme.HexGold}>하나를 반드시 고른다</color> (건너뛸 수 없다).\n\n  · 고른 제약은 이번 판이 끝날 때까지 남고, 다음 전투부터 모든 적에게 걸린다\n  · 같은 제약을 다시 고르면 단계가 오른다 (제약마다 최대 단계가 있다)\n  · 최대 단계에 이른 제약은 더 나오지 않는다\n  · 지금 걸린 제약은 멈춤 메뉴에서 볼 수 있다\n\n<color={UITheme.HexBrass}>― 제약 목록 (1단계 기준) ―</color>{pool}");
+            $"회차 보스를 쓰러뜨리면 제약 3개 중 <color={UITheme.HexGold}>하나를 반드시 고른다</color> (건너뛸 수 없다).\n\n  · 고른 제약은 이번 판이 끝날 때까지 남고, 다음 전투부터 모든 적에게 걸린다\n  · 같은 제약을 다시 고르면 단계가 오른다 (제약마다 최대 단계가 있다)\n  · 최대 단계에 이른 제약은 더 나오지 않는다\n  · 지금 걸린 제약은 멈춤 메뉴에서 볼 수 있다\n\n<color={UITheme.HexBrass}><b>제약 목록 (1단계 기준)</b></color>{pool}");
 
         AddGimmick(endlessTag, "정체 불명의 보스 ???", IconPainter.Boss, UITheme.Brass,
             "챕터 보스 중 하나 · 이름을 감춘다",
@@ -209,7 +209,7 @@ public class CompendiumPanel : MonoBehaviour
         foreach (EndlessConstraint c in EndlessConstraints.All)
         {
             StringBuilder b = new StringBuilder();
-            b.Append($"무한 모드에서 보스를 넘길 때 고를 수 있는 제약. 최대 {c.maxStacks}단계.\n\n<color={UITheme.HexBrass}>― 단계별 ―</color>");
+            b.Append($"무한 모드에서 보스를 넘길 때 고를 수 있는 제약. 최대 {c.maxStacks}단계.\n\n<color={UITheme.HexBrass}><b>단계별</b></color>");
             for (int n = 1; n <= c.maxStacks; n++) b.Append($"\n  <color={UITheme.HexGold}>{n}단계</color>  {c.Describe(n).Replace("\n", "\n         ")}");
             if (c.trait != EnemyTrait.None) b.Append($"\n\n<color={UITheme.HexDim}>원래 이 특성을 가진 적에게는 수치가 더해진다</color>");
             AddGimmick(pactTag, c.name, c.icon, c.color, c.Describe(1).Replace("\n", " · ") + $"  <color={UITheme.HexDim}>(최대 {c.maxStacks})</color>", b.ToString());
@@ -243,7 +243,7 @@ public class CompendiumPanel : MonoBehaviour
             StringBuilder b = new StringBuilder();
             b.Append($"{EnemyTypeInfo.Describe(t, 1)}  <color={UITheme.HexDim}>(수치 1일 때)</color>");
             b.Append($"\n  <color={UITheme.HexMuted}>수치 2: {EnemyTypeInfo.Describe(t, 2)}</color>");
-            b.Append($"\n\n<color={UITheme.HexBrass}>― 가진 적 ―</color>\n  ");
+            b.Append($"\n\n<color={UITheme.HexBrass}><b>가진 적</b></color>\n  ");
             b.Append(who != null && who.Count > 0 ? $"<color={UITheme.HexEnemy}>{string.Join(", ", who)}</color>" : $"<color={UITheme.HexDim}>처음부터 가진 적은 없다</color>");
             if (random) b.Append($"\n\n{endlessTag}에서 제약 [특성: {EnemyTypeInfo.Name(t)}]을(를) 고르면 모든 적이 이 특성을 가진다.");
             AddGimmick(traitTag, EnemyTypeInfo.Name(t), IconPainter.Gear, UITheme.Gold,
@@ -483,11 +483,11 @@ public class CompendiumPanel : MonoBehaviour
         if (c.requireTension > 0) sb.Append($"  ·  <color={UITheme.HexTension}>장력 {c.requireTension}단계</color>");
         if (keywords.Length > 0) sb.Append($"  ·  {keywords}");
         if (!string.IsNullOrEmpty(c.cardDescription)) sb.Append($"\n\n<i><color={UITheme.HexMuted}>{c.cardDescription}</color></i>");
-        sb.Append($"\n\n<color={UITheme.HexBrass}>― 칸 ―</color>\n{DiceInfo.Detail(c)}");
+        sb.Append($"\n\n<color={UITheme.HexBrass}><b>칸</b></color>\n{DiceInfo.Detail(c)}");
         string glossary = DiceInfo.Keywords(c);
-        if (glossary.Length > 0) sb.Append($"\n\n<color={UITheme.HexBrass}>― 용어 ―</color>\n<size=18>{glossary}</size>");
-        if (info.sources.Count > 0) sb.Append($"\n\n<color={UITheme.HexBrass}>― 얻는 곳 ―</color>\n  {string.Join("\n  ", info.sources)}");
-        if (info.users.Count > 0) sb.Append($"\n\n<color={UITheme.HexBrass}>― 쓰는 적 ―</color>\n  <color={UITheme.HexEnemy}>{string.Join(", ", info.users)}</color>\n  <color={UITheme.HexDim}>(이기면 기억으로 삼킬 수 있다)</color>");
+        if (glossary.Length > 0) sb.Append($"\n\n<color={UITheme.HexBrass}><b>용어</b></color>\n<size=18>{glossary}</size>");
+        if (info.sources.Count > 0) sb.Append($"\n\n<color={UITheme.HexBrass}><b>얻는 곳</b></color>\n  {string.Join("\n  ", info.sources)}");
+        if (info.users.Count > 0) sb.Append($"\n\n<color={UITheme.HexBrass}><b>쓰는 적</b></color>\n  <color={UITheme.HexEnemy}>{string.Join(", ", info.users)}</color>\n  <color={UITheme.HexDim}>(이기면 기억으로 삼킬 수 있다)</color>");
         SetBody(sb.ToString());
     }
 
@@ -503,7 +503,7 @@ public class CompendiumPanel : MonoBehaviour
         sb.Append($"<color={UITheme.HexGood}>체력 {e.maxHp}</color>  ·  라운드마다 행동 {e.actionsPerRound}번");
         if (e.nicknames != null && e.nicknames.Count > 0) sb.Append($"\n<color={UITheme.HexDim}>별명: {string.Join(", ", e.nicknames)}</color>");
 
-        sb.Append($"\n\n<color={UITheme.HexBrass}>― 행동 · 특성 ―</color>");
+        sb.Append($"\n\n<color={UITheme.HexBrass}><b>행동 · 특성</b></color>");
         sb.Append(e.behavior != EnemyBehavior.Random
             ? $"\n  <color={UITheme.HexTension}>{EnemyTypeInfo.Name(e.behavior)}</color>  <color={UITheme.HexMuted}>{EnemyTypeInfo.Describe(e.behavior)}</color>"
             : $"\n  <color={UITheme.HexTension}>무작위</color>  <color={UITheme.HexMuted}>아무 시각에나 놓는다</color>");
@@ -515,13 +515,13 @@ public class CompendiumPanel : MonoBehaviour
         }
         if (!anyTrait) sb.Append($"\n  <color={UITheme.HexDim}>특성 없음</color>");
 
-        sb.Append($"\n\n<color={UITheme.HexBrass}>― 내성 (받는 피해) ―</color>");
+        sb.Append($"\n\n<color={UITheme.HexBrass}><b>내성 (받는 피해)</b></color>");
         ResistanceSet r = e.resistance ?? new ResistanceSet();
         sb.Append($"\n  {ResistText(DiceDetail.Slash, r.slash)}   {ResistText(DiceDetail.Thrust, r.thrust)}   {ResistText(DiceDetail.Blunt, r.blunt)}");
 
         if (e.deck != null && e.deck.Count > 0)
         {
-            sb.Append($"\n\n<color={UITheme.HexBrass}>― 쓰는 태엽판 ―</color>");
+            sb.Append($"\n\n<color={UITheme.HexBrass}><b>쓰는 태엽판</b></color>");
             HashSet<CardData> seen = new HashSet<CardData>();
             foreach (CardData c in e.deck)
             {
@@ -533,7 +533,7 @@ public class CompendiumPanel : MonoBehaviour
                             if (fx != null) sb.Append($"  <size=16><color=#ff8fa6>{fx.Describe()}</color></size>");
             }
         }
-        if (info.places.Count > 0) sb.Append($"\n\n<color={UITheme.HexBrass}>― 나오는 곳 ―</color>\n  {string.Join("\n  ", info.places)}\n  <color={UITheme.HexDim}>무한 모드에서도 나온다</color>");
+        if (info.places.Count > 0) sb.Append($"\n\n<color={UITheme.HexBrass}><b>나오는 곳</b></color>\n  {string.Join("\n  ", info.places)}\n  <color={UITheme.HexDim}>무한 모드에서도 나온다</color>");
         string bark = e.barks != null && e.barks.Count > 0 ? e.barks[0] : null;
         if (!string.IsNullOrEmpty(bark)) sb.Append($"\n\n<i><color={UITheme.HexMuted}>“{bark}”</color></i>");
         SetBody(sb.ToString());
