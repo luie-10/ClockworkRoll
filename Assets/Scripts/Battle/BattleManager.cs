@@ -112,6 +112,41 @@ public class BattleManager : MonoBehaviour
     private int battleMaxKi;   // 이번 전투 동안만 늘어난 최대 기력 ([이번 전투 최대 기력 +n])
     private int pendingKi;     // 다음 라운드에 최대치 위로 더 받는 기력 ([기력 회복]은 시계가 도는 중에 발동하므로)
 
+    // ── 물 (수유의 고유 규칙 — CharacterData.usesWater) ──
+
+    /// <summary>지금 캐릭터가 물을 쓰는가</summary>
+    public bool UsesWater { get { return GameManager.Instance != null && GameManager.Instance.Character != null && GameManager.Instance.Character.usesWater; } }
+    /// <summary>고인 물 (전투 안에서 라운드를 넘어 남는다)</summary>
+    public int Water { get; private set; }
+    /// <summary>고일 수 있는 물의 최대치</summary>
+    public int MaxWater { get { return UsesWater ? Mathf.Max(1, GameManager.Instance.Character.maxWater) : 0; } }
+
+    /// <summary>이 비용을 낼 수 있는가 (물을 쓰는 캐릭터는 모자란 기력을 물로 낸다)</summary>
+    public bool CanAfford(int cost) { return cost <= CurrentKi + (UsesWater ? Water : 0); }
+
+    /// <summary>비용을 낸다 — 기력부터, 모자라면 물로. 물로 낸 양을 돌려준다</summary>
+    private int Pay(int cost)
+    {
+        int fromKi = Mathf.Min(Mathf.Max(0, cost), CurrentKi);
+        int fromWater = UsesWater ? Mathf.Min(Water, cost - fromKi) : 0;
+        CurrentKi -= fromKi;
+        Water -= fromWater;
+        if (fromWater > 0) Log($"  <color=#7fc8f0>물 {fromWater}(으)로 대신 냈다</color> (남은 물 {Water})");
+        return fromWater;
+    }
+
+    /// <summary>물 +n (최대치를 넘지 않는다). 실제로 고인 양</summary>
+    public int AddWater(int amount)
+    {
+        if (!UsesWater || amount <= 0) return 0;
+        int before = Water;
+        Water = Mathf.Min(MaxWater, Water + amount);
+        UpdateHUD();
+        return Water - before;
+    }
+
+    private static readonly Color waterColor = new Color(0.5f, 0.8f, 1f);
+
     /// <summary>다음 라운드에 최대치 위로 더 받을 기력 (기력 게이지의 흐린 구슬)</summary>
     public int PendingKi { get { return pendingKi; } }
     private int round;         // 이번 전투의 라운드 번호 (1부터) — 시계추형 / 감김 특성이 쓴다
@@ -258,6 +293,7 @@ public class BattleManager : MonoBehaviour
         pendingKi = 0;
         round = 0;
         CurrentKi = 0;   // 첫 라운드가 시작될 때 채워진다
+        Water = 0;
         TensionPoints = 0;
         pendingCard = null;
         enemyActions.Clear();
@@ -320,11 +356,12 @@ public class BattleManager : MonoBehaviour
     }
 
     /// <summary>유닛(플레이어) 그림이 비어 있으면 자동 일러스트를 입힌다 (한 번만 — 이미 그림이 있으면 그대로)</summary>
-    public static void DressUnit(Unit unit)
+    public static void DressUnit(Unit unit, bool redraw = false)
     {
         if (unit == null) return;
         SpriteCharacter sc = unit.GetComponent<SpriteCharacter>();
-        if (sc == null || sc.sprite != null) return;
+        if (sc == null || (sc.sprite != null && !redraw)) return;
+        if (redraw) sc.poses = null;   // 다른 캐릭터로 바꿔 입는다 — 예전 자세 그림을 버린다
 
         Illustrator.CharacterArt gen = Illustrator.Character(unit.unitName, sc.tint);
         PoseSprites poses = sc.poses != null && !sc.poses.IsEmpty ? sc.poses : gen.poses;
@@ -385,6 +422,17 @@ public class BattleManager : MonoBehaviour
 
         round++;
         ApplyRoundStartTraits();
+
+        // 물: 지난 라운드에 쓰지 않은 기력이 물로 고인다
+        if (UsesWater && round > 1 && CurrentKi > 0)
+        {
+            int pooled = AddWater(CurrentKi);
+            if (pooled > 0)
+            {
+                Log($"<color=#7fc8f0>남은 기력 {CurrentKi}이(가) 물로 고였다</color> (물 {Water}/{MaxWater})");
+                if (clashFx) StatusPopup(playerUnit, $"물 +{pooled}", waterColor);
+            }
+        }
 
         Phase = BattlePhase.PlayerTurn;
         CurrentHour = 0;
@@ -979,7 +1027,7 @@ public class BattleManager : MonoBehaviour
         if (card == null || card.data == null) return;
 
         if (!HasTensionFor(card.data)) { Log($"장력이 부족하다! (장력 {card.data.requireTension}단계 필요)"); return; }
-        if (card.data.cost > CurrentKi) { Log("기력이 부족하다!"); return; }
+        if (!CanAfford(card.data.cost)) { Log(UsesWater ? "기력도 물도 모자라다!" : "기력이 부족하다!"); return; }
 
         if (pendingCard == card) { CancelPendingCard(); return; }   // 다시 클릭 = 선택 취소
 
@@ -1107,7 +1155,7 @@ public class BattleManager : MonoBehaviour
         CancelPendingCard();
         ClockDial.Close();   // 놓았으면 시계는 카드 뒤로 (다음 태엽판 고르기)
 
-        CurrentKi -= card.data.cost;
+        int waterPaid = Pay(card.data.cost);
         handManager.ReserveCard(card);
         Sfx.Play(SfxId.CardPlace);
 
@@ -1116,6 +1164,7 @@ public class BattleManager : MonoBehaviour
             owner = playerUnit, card = card, hour = hour,
             length = TimedAction.LengthOf(card.data),
             target = target != null ? target : FocusTarget,
+            waterPaid = waterPaid,
         };
         playerActions.Add(action);
 
@@ -1140,10 +1189,11 @@ public class BattleManager : MonoBehaviour
     private void Unplace(TimedAction action)
     {
         playerActions.Remove(action);
-        CurrentKi += action.card.data.cost;
+        CurrentKi += action.card.data.cost - action.waterPaid;
+        Water += action.waterPaid;
         handManager.ReturnToHand(action.card);
         Sfx.Play(SfxId.CardReturn);
-        Log($"회수: [{action.card.data.cardName}] (기력 {action.card.data.cost} 반환)");
+        Log($"회수: [{action.card.data.cardName}] (기력 {action.card.data.cost - action.waterPaid}" + (action.waterPaid > 0 ? $" · 물 {action.waterPaid}" : "") + " 반환)");
         TimelineChanged();
         UpdateHUD();
     }
@@ -1158,7 +1208,7 @@ public class BattleManager : MonoBehaviour
     {
         CardData d = card.data;
         Unit target = FocusTarget != null && FocusTarget.IsAlive ? FocusTarget : FirstAliveEnemy();
-        CurrentKi -= d.cost;
+        Pay(d.cost);
         handManager.UseCard(card);
         Log($"<color=#ffe08a>◆ 즉발 [{d.cardName}]</color>");
         Sfx.Play(SfxId.CardPlace);
@@ -1263,7 +1313,7 @@ public class BattleManager : MonoBehaviour
         int placed = 0;
         foreach (CardInstance card in candidates)
         {
-            if (card.data.cost > CurrentKi || !HasTensionFor(card.data)) continue;
+            if (!CanAfford(card.data.cost) || !HasTensionFor(card.data)) continue;
             int length = TimedAction.LengthOf(card.data);
             if (!CanChooseTime(card.data))
             {
@@ -1475,6 +1525,9 @@ public class BattleManager : MonoBehaviour
                             if (clashFx) StatusPopup(self, $"도박 실패 -{fx.amount}", statusDebuffColor);
                         }
                         break;
+                    case DiceEffectType.Tide:
+                        if (self.isPlayer && UsesWater) { gain = Mathf.Min(fx.amount, Water / 2); why = "밀물"; }
+                        break;
                     case DiceEffectType.DoubleOrNothing:
                         if (Random.value < 0.5f) { gain = roll; why = "모! 두 배"; }
                         else
@@ -1650,9 +1703,34 @@ public class BattleManager : MonoBehaviour
                 {
                     if (fx != null && fx.trigger == DiceTrigger.OnUse && fx.effect == DiceEffectType.Overwind) Overwind(self, card, fx.amount);
                     if (fx != null && fx.effect == DiceEffectType.AllIn) AllIn(self, card, fx.amount);
+                    if (fx != null && fx.effect == DiceEffectType.Torrent) Torrent(self, card, fx.amount);
                 }
             TriggerDiceEffects(self, opponent, die, DiceTrigger.OnUse);
         }
+    }
+
+    /// <summary>물살: 고인 물을 최대 n까지 쏟아 물 1당 이 태엽판의 모든 칸 위력 +1 (플레이어만)</summary>
+    private void Torrent(Unit self, CardData card, int most)
+    {
+        if (!self.isPlayer || most <= 0 || !UsesWater) return;
+        int spent = Mathf.Min(most, Water);
+        if (spent <= 0)
+        {
+            Log("  물살을 일으키려 했지만 고인 물이 없다");
+            if (clashFx) StatusPopup(self, "물살… 마른 바닥", statusDebuffColor);
+            return;
+        }
+        Water -= spent;
+        foreach (DiceData d in card.diceList)
+        {
+            if (d == null) continue;
+            cardPower.TryGetValue((self, d), out int now);
+            cardPower[(self, d)] = now + spent;
+        }
+        UpdateHUD();
+        Log($"  <color=#7fc8f0>물살!</color> 물 {spent}을(를) 쏟았다 → 이 태엽판 위력 +{spent} (남은 물 {Water})");
+        if (clashFx) StatusPopup(self, $"물살 +{spent}", waterColor);
+        Sfx.Play(SfxId.Heal);
     }
 
     /// <summary>올인: 남은 기력을 모두 태워 기력 1당 이 태엽판의 모든 칸 위력 +n (플레이어만)</summary>
@@ -1903,7 +1981,16 @@ public class BattleManager : MonoBehaviour
                 break;   // 굴릴 때 ComputeRoll에서 적용
 
             case DiceEffectType.AllIn:
-                break;   // [사용시]에 TriggerCardUse가 태엽판 전체에 건다
+            case DiceEffectType.Torrent:
+            case DiceEffectType.Tide:
+                break;   // 올인 · 물살은 [사용시]에 TriggerCardUse가, 밀물은 굴릴 때 ComputeRoll이
+
+            case DiceEffectType.Water:
+                if (!self.isPlayer) return;   // 물은 플레이어 자원
+                int got = AddWater(fx.amount);
+                Log($"  {fx.Describe()} (물 {Water}/{MaxWater})");
+                if (clashFx && got > 0) StatusPopup(self, $"물 +{got}", waterColor);
+                break;
 
             case DiceEffectType.CoinFlip:
                 if (Random.value < 0.5f)
@@ -2534,7 +2621,7 @@ public class BattleManager : MonoBehaviour
 
     private void UpdateHUD()
     {
-        if (kiText != null) kiText.text = $"기력 {CurrentKi}/{MaxKi}" + (pendingKi > 0 ? $" <size=24>(+{pendingKi})</size>" : "");
+        if (kiText != null) kiText.text = $"기력 {CurrentKi}/{MaxKi}" + (pendingKi > 0 ? $" <size=24>(+{pendingKi})</size>" : "") + (UsesWater ? $" · 물 {Water}" : "");
 
 
         if (phaseText != null)

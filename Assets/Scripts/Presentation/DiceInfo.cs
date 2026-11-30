@@ -194,6 +194,9 @@ public static class DiceInfo
             case DiceEffectType.AllIn:          return "<color=#ffb347>올인</color>: 쓸 때 남은 기력을 모두 태워, 기력 1당 이 태엽판의 모든 칸 위력 +n";
             case DiceEffectType.Damage:         return "<color=#ff7a6b>피해</color>: 지정한 적에게 곧바로 피해 n (취약 · 철갑 적용)";
             case DiceEffectType.DamageAll:      return "<color=#ff7a6b>광역 피해</color>: 모든 적에게 곧바로 피해 n";
+            case DiceEffectType.Water:          return "<color=#7fc8f0>물</color>: 수유만의 자원 (최대 6, 전투 동안 남는다). 쓰지 않은 기력이 라운드 끝에 물로 고이고, 기력이 모자라면 물로 대신 낸다";
+            case DiceEffectType.Torrent:        return "<color=#7fc8f0>물살</color>: 쓸 때 고인 물을 n까지 쏟아, 물 1당 이 태엽판의 모든 칸 위력 +1";
+            case DiceEffectType.Tide:           return "<color=#7fc8f0>밀물</color>: 굴릴 때 고인 물 2당 이 칸 위력 +1 (최대 +n). 물은 줄지 않는다";
             default:                            return null;
         }
     }

@@ -17,7 +17,12 @@ public static class EnemyPainter
         tint.a = 1f;
         PixelCanvas c;
 
-        if (name.Contains("박쥐")) c = Bat(tint, pose);
+        if (name.Contains("수유"))   // 고를 수 있는 주인공 — '수도사' · '수문장'과 겹치지 않게 맨 앞에서
+        {
+            c = SuyuPainter.Draw(pose);
+            if (name != "수유") Wash(c, tint, 0.4f);
+        }
+        else if (name.Contains("박쥐")) c = Bat(tint, pose);
         else if (name.Contains("사냥개")) c = Hound(tint, pose);
         else if (name.Contains("거인")) c = Figure(pose, Giant(tint));
         else if (name.Contains("딜러")) c = Figure(pose, Dealer(tint));

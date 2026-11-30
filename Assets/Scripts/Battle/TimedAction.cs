@@ -11,6 +11,7 @@ public class TimedAction
     public int length;      // 차지하는 칸 수 (1 이상)
     public Unit target;     // 합 상대가 없을 때 일방 공격할 대상 (플레이어 행동만 사용)
     public bool resolved;   // 끝났는가 (마지막 칸까지 지나감)
+    public int waterPaid;   // 비용 중 물로 낸 양 (회수하면 물로 돌려준다)
 
     public int EndHour { get { return hour + length - 1; } }
 

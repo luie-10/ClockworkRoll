@@ -22,7 +22,8 @@ public class KiGauge : MonoBehaviour
     private static readonly Color ringIdle = UITheme.Alpha(UITheme.Ki, 0.4f);
     private static readonly Color hollow = UITheme.Alpha(UITheme.Backdrop, 0.9f);
 
-    private enum State { Full, Empty, Ghost }
+    private enum State { Full, Empty, Ghost, Water }
+    private static readonly Color waterColor = new Color(0.45f, 0.78f, 0.98f);
 
     private class Pip
     {
@@ -62,7 +63,11 @@ public class KiGauge : MonoBehaviour
         return $"<b><color={UITheme.HexKi}>기력</color></b>{now}\n" +
                $"<color={UITheme.HexMuted}>태엽판을 낼 때 쓴다. 라운드가 시작될 때마다 최대치까지 다시 차고, 남은 기력은 넘어가지 않는다.</color>\n" +
                $"<color={UITheme.HexKi}>●</color> 쓸 수 있음   <color={UITheme.HexMuted}>○</color> 이번 라운드에 씀   <color={UITheme.HexKi}>흐린 구슬</color> 다음 라운드에 더 받음\n" +
-               $"<color={UITheme.HexMuted}>태엽판을 골라 두면 쓰게 될 구슬이 깜빡인다.</color>";
+               $"<color={UITheme.HexMuted}>태엽판을 골라 두면 쓰게 될 구슬이 깜빡인다.</color>" +
+               (bm != null && bm.UsesWater
+                   ? $"\n\n<b><color=#7fc8f0>물</color></b>  <color=#7fc8f0>{bm.Water} / {bm.MaxWater}</color>\n" +
+                     $"<color={UITheme.HexMuted}>라운드가 끝날 때 쓰지 않은 기력이 물로 고인다 (전투 동안 남는다). 기력이 모자라면 모자란 만큼 물로 낸다. 물살 · 밀물 태엽판은 물을 위력으로 바꾼다.</color>"
+                   : "");
     }
 
     void OnDestroy()
@@ -77,7 +82,8 @@ public class KiGauge : MonoBehaviour
 
         int cur = Mathf.Max(0, bm.CurrentKi), max = Mathf.Max(1, bm.MaxKi), pend = Mathf.Max(0, bm.PendingKi);
         int solid = Mathf.Max(max, cur);   // 최대치보다 더 받은 라운드에는 그만큼 칸이 늘어난다
-        int count = solid + pend;
+        int water = bm.UsesWater ? Mathf.Max(0, bm.Water) : 0;   // 물: 기력 구슬 오른쪽에 물빛 구슬로
+        int count = solid + pend + water;
         while (pips.Count < count) pips.Add(NewPip(pips.Count));
         for (int i = 0; i < pips.Count; i++) pips[i].rt.gameObject.SetActive(i < count);
 
@@ -88,13 +94,14 @@ public class KiGauge : MonoBehaviour
 
         // 골라 둔 태엽판이 쓸 구슬 (오른쪽 끝부터)
         int spend = bm.PendingCard != null ? Mathf.Min(cur, bm.PendingCard.cost) : 0;
+        int spendWater = bm.PendingCard != null ? Mathf.Clamp(bm.PendingCard.cost - cur, 0, water) : 0;
         float blink = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 9f);
         float start = Mathf.Max(0f, (width - (count * size + (count - 1) * Gap)) * 0.5f);   // 가운데 정렬
 
         for (int i = 0; i < count; i++)
         {
             Pip p = pips[i];
-            State s = i < cur ? State.Full : i < solid ? State.Empty : State.Ghost;
+            State s = i < cur ? State.Full : i < solid ? State.Empty : i < solid + pend ? State.Ghost : State.Water;
             if (s != p.state) { p.pop = 1f; p.state = s; }
             p.pop = Mathf.MoveTowards(p.pop, 0f, Time.unscaledDeltaTime * 5f);
 
@@ -102,13 +109,15 @@ public class KiGauge : MonoBehaviour
             p.rt.anchoredPosition = new Vector2(start + i * (size + Gap) + size * 0.5f, 0f);
             p.rt.localScale = Vector3.one * (1f + 0.3f * p.pop);
 
-            bool spending = s == State.Full && i >= cur - spend;
+            bool spending = (s == State.Full && i >= cur - spend) || (s == State.Water && i >= count - spendWater);
             p.fill.enabled = s != State.Empty;
-            p.glint.enabled = s == State.Full;
-            p.fill.color = s == State.Ghost ? UITheme.Alpha(kiColor, 0.22f + 0.12f * blink)
+            p.glint.enabled = s == State.Full || s == State.Water;
+            p.fill.color = s == State.Water ? (spending ? UITheme.Alpha(Color.Lerp(waterColor, Color.white, 0.5f), 0.45f + 0.55f * blink) : waterColor)
+                         : s == State.Ghost ? UITheme.Alpha(kiColor, 0.22f + 0.12f * blink)
                          : spending ? UITheme.Alpha(Color.Lerp(kiColor, Color.white, 0.5f), 0.45f + 0.55f * blink)
                          : kiColor;
-            p.ring.color = s == State.Full ? UITheme.Alpha(Color.Lerp(kiColor, Color.white, 0.35f), 0.95f)
+            p.ring.color = s == State.Water ? UITheme.Alpha(Color.Lerp(waterColor, Color.white, 0.3f), 0.9f)
+                         : s == State.Full ? UITheme.Alpha(Color.Lerp(kiColor, Color.white, 0.35f), 0.95f)
                          : s == State.Ghost ? UITheme.Alpha(kiColor, 0.5f)
                          : ringIdle;
         }

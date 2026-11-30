@@ -105,6 +105,35 @@ public class GameManager : MonoBehaviour
     /// <summary>무한 모드 회차 (1부터)</summary>
     public int EndlessLoop { get; private set; }
 
+    // ─────────────────────────── 캐릭터 ───────────────────────────
+
+    /// <summary>무한 모드에서 고른 캐릭터 (씬을 다시 불러도 남는다). 스토리 모드는 언제나 첫 번째 캐릭터</summary>
+    public static CharacterData ChosenCharacter;
+
+    /// <summary>이번 판의 캐릭터 (Resources/Characters가 비어 있으면 null — 씬에 둔 그대로)</summary>
+    public CharacterData Character { get; private set; }
+
+    /// <summary>판을 시작할 때: 캐릭터의 이름 · 체력 · 내성 · 시작 덱 · 그림을 입힌다</summary>
+    private void ApplyCharacter()
+    {
+        CharacterData pick = IsEndless && ChosenCharacter != null ? ChosenCharacter : CharacterData.Default;
+        Character = pick;
+        if (pick == null || playerUnit == null) return;
+
+        List<CardData> deck = pick.startingDeck != null && pick.startingDeck.Count > 0
+            ? pick.startingDeck
+            : story != null ? story.startingDeck : startingDeck;
+        OwnedDeck = new List<DeckEntry>();
+        foreach (CardData card in deck) if (card != null) OwnedDeck.Add(new DeckEntry(card, false, 0));
+
+        bool renamed = playerUnit.unitName != pick.characterName;
+        playerUnit.unitName = pick.characterName;
+        playerUnit.RestoreVitals(pick.maxHp, pick.maxHp);
+        if (pick.resistance != null) playerUnit.resistance = pick.resistance.Clone();
+        if (renamed) BattleManager.DressUnit(playerUnit, true);
+        Debug.Log($"캐릭터: {pick.characterName} (체력 {pick.maxHp}, 태엽판 {OwnedDeck.Count}장)");
+    }
+
     private const string EndlessBestKey = "endless.best";
     /// <summary>무한 모드 최고 기록 (보스까지 쓰러뜨린 회차)</summary>
     public static int EndlessBest { get { try { return PlayerPrefs.GetInt(EndlessBestKey, 0); } catch { return 0; } } }
@@ -187,6 +216,7 @@ public class GameManager : MonoBehaviour
     {
         SaveData save = resume;
         resume = null;
+        ApplyCharacter();
         if (IsEndless) { StartEndless(); return; }
         if (save != null && Restore(save)) return;
         NextChapter();
@@ -462,6 +492,12 @@ public class GameManager : MonoBehaviour
                 if (c != null && !pool.Contains(c)) pool.Add(c);
             }
         }
+        // 이 캐릭터만의 태엽판 (물을 쓰는 태엽판은 물이 없는 캐릭터에게 나오지 않는다)
+        if (Character != null)
+        {
+            foreach (CardData c in Character.rewardCards) if (c != null && !pool.Contains(c)) pool.Add(c);
+            foreach (CardData c in Character.startingDeck) if (c != null && !pool.Contains(c) && c.rarity > CardRarity.Scrap) pool.Add(c);
+        }
         return pool;
     }
 
@@ -655,6 +691,7 @@ public class GameManager : MonoBehaviour
 
         add(startingDeck);
         add(RouteCardPool());
+        foreach (CharacterData ch in CharacterData.All) { add(ch.startingDeck); add(ch.rewardCards); }
         foreach (ChapterData chapter in chapters)
         {
             if (chapter == null) continue;

@@ -99,7 +99,11 @@ public enum DiceEffectType
     AllIn,          // 올인: [사용시] 남은 기력을 모두 태워 기력 1당 이 태엽판 모든 칸 위력 +n (플레이어만)
     // ── 즉발 태엽판용 ──
     Damage,         // 피해: 상대에게 피해 n (취약 · 철갑 적용)
-    DamageAll       // 광역 피해: 모든 적에게 피해 n
+    DamageAll,      // 광역 피해: 모든 적에게 피해 n
+    // ── 물 (수유) ──
+    Water,          // 물 긷기: 물 +n (플레이어만 — 물은 기력이 모자랄 때 대신 낼 수 있다)
+    Torrent,        // 물살: [사용시] 물을 최대 n까지 쏟아 물 1당 이 태엽판 모든 칸 위력 +1 (플레이어만)
+    Tide            // 밀물: 굴릴 때 고인 물 2당 위력 +1, 최대 +n (물은 줄지 않는다)
 }
 
 [Serializable]
@@ -152,6 +156,9 @@ public class DiceEffect
             case DiceEffectType.Gamble:         return $"[도박] 위력 ±{amount}";
             case DiceEffectType.Jackpot:        return $"[대박] 최댓값이면 위력 +{amount}";
             case DiceEffectType.DoubleOrNothing:return "[모 아니면 도] 두 배 또는 0";
+            case DiceEffectType.Tide:           return $"[밀물] 위력 최대 +{amount}";
+            case DiceEffectType.Water:          what = $"물 +{amount}"; break;
+            case DiceEffectType.Torrent:        what = $"물살 {amount}"; break;
             case DiceEffectType.CoinFlip:       what = $"동전 던지기 {amount}"; break;
             case DiceEffectType.Roulette:       what = $"룰렛 {amount}"; break;
             case DiceEffectType.AllIn:          what = $"올인 (기력 1당 위력 +{amount})"; break;
@@ -172,7 +179,8 @@ public class DiceEffect
         return type == DiceEffectType.OnTheHour || type == DiceEffectType.Execute || type == DiceEffectType.LastStand
             || type == DiceEffectType.Combo || type == DiceEffectType.Unopposed
             || type == DiceEffectType.Dawn || type == DiceEffectType.Dusk
-            || type == DiceEffectType.Gamble || type == DiceEffectType.Jackpot || type == DiceEffectType.DoubleOrNothing;
+            || type == DiceEffectType.Gamble || type == DiceEffectType.Jackpot || type == DiceEffectType.DoubleOrNothing
+            || type == DiceEffectType.Tide;
     }
 
     /// <summary>턴 단위로 남는 상태이상인가 (nextTurn 체크가 의미 있는 효과)</summary>

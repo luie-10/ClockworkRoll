@@ -71,6 +71,19 @@ public class TitleScreen : MonoBehaviour
     public static void Endless()
     {
         if (instance == null || !IsOpen || instance.closing || instance.onEndless == null) return;
+        // 고를 캐릭터가 둘 이상이면 먼저 고른다
+        if (CharacterData.All.Count > 1)
+        {
+            CharacterSelect.Open(instance.group.transform.GetChild(0), pick =>
+            {
+                GameManager.ChosenCharacter = pick;
+                if (instance == null || instance.closing) return;
+                instance.onStart = instance.onEndless;
+                Begin();
+            });
+            return;
+        }
+        GameManager.ChosenCharacter = CharacterData.Default;
         instance.onStart = instance.onEndless;
         Begin();
     }
@@ -99,7 +112,7 @@ public class TitleScreen : MonoBehaviour
         {
             group.alpha = Mathf.MoveTowards(group.alpha, 1f, dt / 0.35f);
             // 뜨자마자 눌린 키로 넘어가지 않게 잠깐 기다린 뒤부터 받는다
-            if (Time.unscaledTime - shownAt > 0.25f && !RankingPanel.IsOpen && !CompendiumPanel.IsOpen &&
+            if (Time.unscaledTime - shownAt > 0.25f && !RankingPanel.IsOpen && !CompendiumPanel.IsOpen && !CharacterSelect.IsOpen && !SettingsPanel.IsOpen &&
                 (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space)))
             {
                 if (onContinue != null) Continue();

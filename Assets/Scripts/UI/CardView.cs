@@ -341,7 +341,7 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
 
         BattleManager bm = BattleManager.Instance;
         bool usable = bm == null ||
-                      (BoundCard.data.cost <= bm.CurrentKi && bm.HasTensionFor(BoundCard.data));
+                      (bm.CanAfford(BoundCard.data.cost) && bm.HasTensionFor(BoundCard.data));
         int state = usable ? 1 : 0;
         if (state == usableState) return;
         usableState = state;

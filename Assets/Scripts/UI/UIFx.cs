@@ -313,7 +313,7 @@ public class EndTurnNudge : MonoBehaviour
         if (bm == null || bm.handManager == null || bm.Phase != BattleManager.BattlePhase.PlayerTurn) return false;
         foreach (CardInstance c in bm.handManager.Hand)
         {
-            if (c != null && c.data != null && c.data.cost <= bm.CurrentKi && bm.HasTensionFor(c.data)) return false;
+            if (c != null && c.data != null && bm.CanAfford(c.data.cost) && bm.HasTensionFor(c.data)) return false;
         }
         return true;
     }

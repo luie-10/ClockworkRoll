@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c261060ac7e60d479c4419481654838, type: 3}
+  m_Name: "01 \uC218\uC720"
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  characterName: "\uC218\uC720"
+  epithet: "\uC7A0\uAE34 \uC218\uBB38\uC744 \uC9C0\uD0A4\uB358 \uC218\uBB38\uC9C0\uAE30\uC758
+    \uB538"
+  description: "\uC885\uD0D1\uC774 \uBA48\uCD98 \uBC24, \uC5F4\uC9C0 \uBABB\uD55C
+    \uC218\uBB38 \uC544\uB798\uB85C \uB9C8\uC744\uC774 \uAC00\uB77C\uC549\uC558\uB2E4.
+    \uB4F1\uC5D0 \uBA58 \uD669\uB3D9 \uBB3C\uD1B5\uC758 \uBB3C\uC744 \uCC44\uCC0D
+    \xB7 \uBB3C\uB300\uD3EC \xB7 \uBB3C\uBCBD\uC73C\uB85C \uBC14\uAFD4 \uC2F8\uC6B4\uB2E4."
+  mechanic: "\uBB3C \u2014 \uB77C\uC6B4\uB4DC\uAC00 \uB05D\uB0A0 \uB54C \uC4F0\uC9C0
+    \uC54A\uC740 \uAE30\uB825\uC774 \uBB3C\uB85C \uACE0\uC778\uB2E4 (\uCD5C\uB300
+    6, \uC804\uD22C \uB3D9\uC548 \uB0A8\uB294\uB2E4).\n\uAE30\uB825\uC774 \uBAA8\uC790\uB77C\uBA74
+    \uBAA8\uC790\uB780 \uB9CC\uD07C \uBB3C\uB85C \uB0B8\uB2E4.\n[\uBB3C\uC0B4]\uC740
+    \uBB3C\uC744 \uC3DF\uC544 \uC704\uB825\uC73C\uB85C, [\uBC00\uBB3C]\uC740 \uACE0\uC778
+    \uBB3C 2\uB2F9 \uC704\uB825 +1."
+  themeColor: {r: 0.45, g: 0.78, b: 0.98, a: 1}
+  order: 1
+  maxHp: 56
+  resistance:
+    slash: 0
+    thrust: 1
+    blunt: 0
+  startingDeck:
+  - {fileID: 11400000, guid: 643e7578493c9a049809c295123547fe, type: 2}
+  - {fileID: 11400000, guid: 643e7578493c9a049809c295123547fe, type: 2}
+  - {fileID: 11400000, guid: 643e7578493c9a049809c295123547fe, type: 2}
+  - {fileID: 11400000, guid: 761ce4755fc82c24982587b3fb2b4d7e, type: 2}
+  - {fileID: 11400000, guid: 46b3d4341c6509a45942ccc38d9aab94, type: 2}
+  - {fileID: 11400000, guid: eacf60180abb1e242ae68119fbd006f4, type: 2}
+  - {fileID: 11400000, guid: eacf60180abb1e242ae68119fbd006f4, type: 2}
+  - {fileID: 11400000, guid: 4bcf7c2db92e3d5498e15275eb70e2ef, type: 2}
+  - {fileID: 11400000, guid: a4e3dfe07941b3a4aa8067855ffb88d4, type: 2}
+  - {fileID: 11400000, guid: 9c0302d5d9250cb43abf84a12997d36b, type: 2}
+  - {fileID: 11400000, guid: a1e38560972941147bdd7ce4a1dedc41, type: 2}
+  - {fileID: 11400000, guid: e771497e6d623e446bea35504bc3e7d8, type: 2}
+  rewardCards:
+  - {fileID: 11400000, guid: 83bea92c8fa529742944708099bc0323, type: 2}
+  - {fileID: 11400000, guid: 7b8bc4bbf6496f64b8210ad1313e3e1b, type: 2}
+  - {fileID: 11400000, guid: 4957949eeb779ac4b9d862ef397d5239, type: 2}
+  - {fileID: 11400000, guid: e9a68dde3649d4b41b372f4da15d8198, type: 2}
+  - {fileID: 11400000, guid: 01857cad394c71148aaefee3e55d3a59, type: 2}
+  - {fileID: 11400000, guid: 75634fbeba715f44cb9cd2763423236f, type: 2}
+  usesWater: 1
+  maxWater: 6
