@@ -7,6 +7,7 @@ using UnityEngine;
 /// <summary>
 /// 왼쪽 위 디버그 창 (에디터 / 개발 빌드 전용, F1로 열고 닫기).
 ///   - 유닛: 체력 확인 + 즉사 버튼 (플레이어 사망 → 패배, 적 전부 처치 → 승리 테스트)
+///   - 상태이상 걸기: 대상 · 수치 · 다음 턴을 고르고 아이콘 버튼으로 녹 · 과열 · 힘 · 인내 · 허약 · 취약 · 마비 · 철갑을 바로 건다
 ///   - 카드: 보유 덱 / 손패 / 뽑을 더미 / 버린 더미를 전부 나열
 ///   - 시연: 무한 모드 보스 정체 보기 · 모든 챕터의 전투를 지도에서 바로 불러오기 · 배경 고르기 · 보스로 건너뛰기 · 체력 채우기
 /// 직접 붙일 필요 없음 — 게임 시작 시 알아서 생긴다.
@@ -62,10 +63,38 @@ public class DebugWindow : MonoBehaviour
         GUILayout.Space(8f);
         DrawUnits();
         GUILayout.Space(8f);
+        DrawItems();
+        GUILayout.Space(8f);
         DrawCards();
 
         GUILayout.EndScrollView();
         GUI.DragWindow(new Rect(0f, 0f, 10000f, 20f));   // 제목줄을 잡고 옮기기
+    }
+
+    // ─────────────────────────── 부품 받기 ───────────────────────────
+
+    private bool itemFold;
+
+    /// <summary>부품을 골라 바로 받는다 (얻는 순간 효과 적용). 전투 중에 받으면 "전투 시작 때" 효과는 다음 전투부터</summary>
+    private void DrawItems()
+    {
+        GameManager gm = GameManager.Instance;
+        int owned = gm != null ? gm.OwnedItems.Count : 0;
+        itemFold = GUILayout.Toggle(itemFold, $"{(itemFold ? "▼" : "▶")} <b>부품 받기</b> (보유 {owned} / {RunItems.All.Count})", headerStyle);
+        if (!itemFold || gm == null) return;
+
+        GUILayout.Label("<color=#aaaaaa>전투 중에 받으면 '전투 시작 때' 효과는 다음 전투부터</color>", labelStyle);
+        for (int i = 0; i < RunItems.All.Count; i++)
+        {
+            RunItem item = RunItems.All[i];
+            if (i % 2 == 0) GUILayout.BeginHorizontal();
+            bool has = gm.OwnedItems.Contains(item);
+            GUI.enabled = !has;
+            GUIContent content = new GUIContent((has ? "✔ " : "") + item.name, item.description.Replace("\n", " "));
+            if (GUILayout.Button(content, GUILayout.Width(180f))) gm.GainItem(item);
+            GUI.enabled = true;
+            if (i % 2 == 1 || i == RunItems.All.Count - 1) GUILayout.EndHorizontal();
+        }
     }
 
     // ─────────────────────────── 시연 ───────────────────────────
@@ -156,7 +185,73 @@ public class DebugWindow : MonoBehaviour
         }
 
         GUI.enabled = true;
-        if (ended) GUILayout.Label("<color=#aaaaaa>전투 종료됨</color>", labelStyle);
+        if (ended) { GUILayout.Label("<color=#aaaaaa>전투 종료됨</color>", labelStyle); return; }
+
+        GUILayout.Space(6f);
+        DrawStatusTools(bm);
+    }
+
+    // ─────────────────────────── 상태이상 걸기 ───────────────────────────
+
+    private bool statusFold = true;
+    private int statusTarget;        // 0 = 플레이어, 1.. = 적 n번, 마지막 = 적 전부
+    private int statusAmount = 2;
+    private bool statusNextTurn;
+
+    /// <summary>대상 · 수치 · 다음 턴을 고르고 아이콘 버튼을 누르면 바로 걸린다 (이름표 아이콘 확인용)</summary>
+    private void DrawStatusTools(BattleManager bm)
+    {
+        statusFold = GUILayout.Toggle(statusFold, $"{(statusFold ? "▼" : "▶")} <b>상태이상 걸기</b>", headerStyle);
+        if (!statusFold) return;
+
+        // 대상
+        List<Unit> units = new List<Unit> { bm.PlayerUnit };
+        units.AddRange(bm.Enemies);
+        List<string> names = new List<string>();
+        foreach (Unit u in units) names.Add(u == bm.PlayerUnit ? "플레이어" : u.unitName);
+        names.Add("적 전부");
+        statusTarget = Mathf.Clamp(statusTarget, 0, names.Count - 1);
+        statusTarget = GUILayout.SelectionGrid(statusTarget, names.ToArray(), 3);
+
+        // 수치 · 다음 턴
+        GUILayout.BeginHorizontal();
+        GUILayout.Label($"수치 <b>{statusAmount}</b>", labelStyle, GUILayout.Width(60f));
+        if (GUILayout.Button("-", GUILayout.Width(28f))) statusAmount = Mathf.Max(1, statusAmount - 1);
+        if (GUILayout.Button("+", GUILayout.Width(28f))) statusAmount = Mathf.Min(99, statusAmount + 1);
+        if (GUILayout.Button("+5", GUILayout.Width(34f))) statusAmount = Mathf.Min(99, statusAmount + 5);
+        statusNextTurn = GUILayout.Toggle(statusNextTurn, " 다음 턴");
+        GUILayout.EndHorizontal();
+
+        // 아이콘 버튼 (4개씩 두 줄)
+        StatusIcons.Kind[] kinds = (StatusIcons.Kind[])Enum.GetValues(typeof(StatusIcons.Kind));
+        for (int i = 0; i < kinds.Length; i++)
+        {
+            if (i % 4 == 0) GUILayout.BeginHorizontal();
+            GUIContent content = new GUIContent(" " + StatusIcons.Name(kinds[i]), StatusIcons.Get(kinds[i]).texture);
+            if (GUILayout.Button(content, GUILayout.Height(36f)))
+            {
+                foreach (Unit u in StatusTargets(bm, units)) ApplyStatus(u, kinds[i]);
+            }
+            if (i % 4 == 3 || i == kinds.Length - 1) GUILayout.EndHorizontal();
+        }
+
+        if (GUILayout.Button("상태이상 모두 지우기"))
+            foreach (Unit u in StatusTargets(bm, units)) u.ClearStatus();
+    }
+
+    private List<Unit> StatusTargets(BattleManager bm, List<Unit> units)
+    {
+        if (statusTarget < units.Count) return new List<Unit> { units[statusTarget] };
+        return new List<Unit>(bm.Enemies);   // 적 전부
+    }
+
+    private void ApplyStatus(Unit u, StatusIcons.Kind kind)
+    {
+        if (u == null || !u.IsAlive) return;
+        StatusType? type = StatusIcons.ToStatus(kind);
+        if (type.HasValue) u.AddStatus(type.Value, statusAmount, statusNextTurn);
+        else if (kind == StatusIcons.Kind.Rust) u.AddRust(statusAmount, statusNextTurn);
+        else u.AddBurn(statusAmount);   // 과열은 다음 턴 개념이 없다 (라운드마다 타고 식는다)
     }
 
     private void UnitRow(BattleManager bm, Unit u, string killLabel)

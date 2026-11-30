@@ -6,9 +6,10 @@ using UnityEngine;
 ///
 ///   ┌─────────────────┐
 ///   │  골목 쥐         │  ← 이름 (아군 하늘색 / 적 주황)
+///   │ [⚙]2+1  [⚔]1    │  ← 상태이상 아이콘 + 수치 (있을 때만, +n = 다음 턴에 들어올 수치)
 ///   │ ████████░░ 24/30 │  ← 체력바 (초록→노랑→빨강) + 깎인 만큼 흰 잔상이 천천히 줄어듦
-///   │  녹 2 (+1) 힘 1  │  ← 상태이상이 있을 때만 (괄호 = 다음 턴)
 ///   └─────────────────┘
+/// 아이콘은 StatusIcons가 그린다. 이번 턴엔 없고 다음 턴에만 들어오는 상태는 아이콘이 흐리게 보인다.
 /// 어두운 상자를 뒤에 깔아서 어떤 배경에서도 잘 보인다.
 /// 직접 붙일 필요 없음 — BattleManager가 전투 시작 때 UnitStatusLabel.AttachTo()로 붙인다.
 /// </summary>
@@ -22,10 +23,20 @@ public class UnitStatusLabel : MonoBehaviour
     private const float BarHeight = 0.13f;
 
     private SpriteRenderer box, barBg, barTrail, barFill;
-    private TextMesh nameText, hpText, statusText, intentTitle, intentDice;
+    private TextMesh nameText, hpText, intentTitle, intentDice;
     private float shownRatio = 1f;    // 체력바 (즉시)
     private float trailRatio = 1f;    // 흰 잔상 (천천히 따라감)
     private string lastStatus;
+
+    // 상태이상 아이콘 줄 (이름 바로 아래)
+    private const float StatusRowH = 0.27f;   // 상태이상 줄이 있으면 이름 · 장착 태엽판이 이만큼 위로
+    private const float IconSize = 0.22f;
+    private const float NameY = 0.11f;
+    private const float IntentY = 0.47f;
+    private class StatusCell { public GameObject root; public SpriteRenderer icon; public TextMesh amount; }
+    private readonly List<StatusCell> cells = new List<StatusCell>();
+    private int activeCells;
+    private float statusRowWidth;
     private int lastHp = -1;
     private bool hasIntent, hasStatus, lastTargeted;
     private static readonly Color boxColor = UITheme.Alpha(UITheme.Window, 0.84f);
@@ -92,18 +103,15 @@ public class UnitStatusLabel : MonoBehaviour
         string display = !string.IsNullOrEmpty(target.kindName) && target.kindName != target.unitName
             ? $"{number}{target.unitName} <size=44><color={UITheme.HexMuted}>{target.kindName}</color></size>"
             : number + target.unitName;
-        nameText = NewText("Name", display, new Vector3(0f, 0.11f, -0.01f), 0.024f, nameColor, 24);
+        nameText = NewText("Name", display, new Vector3(0f, NameY, -0.01f), 0.024f, nameColor, 24);
 
         barBg = NewBar("BarBg", new Color(0.12f, 0.02f, 0.02f, 1f), 21);
         barTrail = NewBar("BarTrail", new Color(1f, 1f, 1f, 0.85f), 22);
         barFill = NewBar("BarFill", UITheme.Good, 23);
         hpText = NewText("Hp", "", new Vector3(0f, -0.1f, -0.02f), 0.017f, Color.white, 25);
 
-        statusText = NewText("Status", "", new Vector3(0f, -0.3f, -0.01f), 0.018f, Color.white, 24);
-        statusText.gameObject.SetActive(false);
-
         // 장착 태엽판 (상자 위쪽 두 줄) — 처음엔 숨김
-        intentTitle = NewText("IntentTitle", "", new Vector3(0f, 0.47f, -0.01f), 0.019f, Color.white, 24);
+        intentTitle = NewText("IntentTitle", "", new Vector3(0f, IntentY, -0.01f), 0.019f, Color.white, 24);
         intentDice = NewText("IntentDice", "", new Vector3(0f, 0.32f, -0.01f), 0.018f, Color.white, 24);
         intentTitle.gameObject.SetActive(false);
         intentDice.gameObject.SetActive(false);
@@ -117,16 +125,14 @@ public class UnitStatusLabel : MonoBehaviour
     {
         if (target == null) { Destroy(gameObject); return; }   // 유닛이 사라지면(다음 무대) 같이 사라짐
 
-        // 위치: 유닛 머리 위, 카메라를 정면으로
-        Vector3 pos = target.transform.position + Vector3.up * 2.2f;
-        if (target.bodyRenderer != null)
-        {
-            Bounds b = target.bodyRenderer.bounds;
-            pos = new Vector3(b.center.x, b.max.y + heightOffset, b.center.z);
-        }
+        // 위치: 유닛 머리 위, 카메라를 정면으로. 다른 이름표와 화면에서 겹치면 위로 비켜 선다
+        Camera cam = Camera.main;
+        Vector3 pos = BasePosition();
+        ResolveOverlaps(cam);
+        lift = Mathf.Lerp(lift, targetLift, 1f - Mathf.Exp(-Time.deltaTime * 14f));
+        if (cam != null) pos += cam.transform.up * lift;
         transform.position = pos;
 
-        Camera cam = Camera.main;
         if (cam != null) transform.rotation = cam.transform.rotation;
         transform.localScale = Vector3.one * ScreenScale(cam, pos);
 
@@ -134,6 +140,78 @@ public class UnitStatusLabel : MonoBehaviour
         UpdateStatus();
         UpdateTargeted();
         RefreshBox();   // 글자 폭이 바뀐 직후 메시 크기를 다시 재서 상자를 맞춘다
+    }
+
+    // ─────────────────────────── 겹침 피하기 ───────────────────────────
+
+    private float lift, targetLift;          // 위로 비켜 선 거리 (월드, 카메라 위쪽 방향). lift는 targetLift를 부드럽게 따라간다
+    private static int resolvedFrame = -1;
+
+    private Vector3 BasePosition()
+    {
+        if (target.bodyRenderer == null) return target.transform.position + Vector3.up * 2.2f;
+        Bounds b = target.bodyRenderer.bounds;
+        return new Vector3(b.center.x, b.max.y + heightOffset, b.center.z);
+    }
+
+    /// <summary>
+    /// 한 프레임에 한 번: 모든 이름표의 화면 위 상자를 재서, 겹치는 것은 아래쪽(앞쪽) 이름표를 그대로 두고 위쪽 이름표를 위로 올린다.
+    /// (적 둘이 가까이 서면 이름 · 상태이상 아이콘 · 다음 행동 줄이 서로 덮여 읽을 수 없었다)
+    /// </summary>
+    private static void ResolveOverlaps(Camera cam)
+    {
+        if (resolvedFrame == Time.frameCount) return;
+        resolvedFrame = Time.frameCount;
+        if (cam == null) return;
+
+        const float marginPx = 4f;
+        List<UnitStatusLabel> list = new List<UnitStatusLabel>();
+        List<Rect> rects = new List<Rect>();
+        List<float> pxPerWorld = new List<float>();
+        foreach (UnitStatusLabel l in labels.Values)
+        {
+            if (l == null || l.target == null || !l.isActiveAndEnabled || l.box == null) continue;
+            Vector3 basePos = l.BasePosition();
+            float depth = Vector3.Dot(basePos - cam.transform.position, cam.transform.forward);
+            if (depth <= 0.01f) { l.targetLift = 0f; continue; }
+            float ppw = cam.orthographic ? cam.pixelHeight / (2f * cam.orthographicSize)
+                                         : cam.pixelHeight / (2f * depth * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad));
+            float s = ScreenScale(cam, basePos);
+            Vector2 size = l.box.size * s * ppw;
+            Vector3 sp = cam.WorldToScreenPoint(basePos);
+            float cy = sp.y + l.box.transform.localPosition.y * s * ppw;   // 상자 가운데는 이름표 기준점보다 위에 있다
+            list.Add(l);
+            rects.Add(new Rect(sp.x - size.x * 0.5f, cy - size.y * 0.5f, size.x, size.y));
+            pxPerWorld.Add(ppw);
+        }
+
+        // 화면 아래쪽 이름표부터 자리를 잡는다
+        List<int> order = new List<int>();
+        for (int i = 0; i < list.Count; i++) order.Add(i);
+        order.Sort((a, b) => rects[a].yMin.CompareTo(rects[b].yMin));
+
+        List<Rect> placed = new List<Rect>();
+        foreach (int i in order)
+        {
+            Rect r = rects[i];
+            float liftPx = 0f;
+            for (int guard = 0; guard < 8; guard++)
+            {
+                bool moved = false;
+                foreach (Rect p in placed)
+                {
+                    Rect cur = new Rect(r.x, r.y + liftPx, r.width, r.height);
+                    if (cur.xMin < p.xMax && cur.xMax > p.xMin && cur.yMin < p.yMax + marginPx && cur.yMax > p.yMin - marginPx)
+                    {
+                        liftPx = p.yMax + marginPx - r.y;
+                        moved = true;
+                    }
+                }
+                if (!moved) break;
+            }
+            placed.Add(new Rect(r.x, r.y + liftPx, r.width, r.height));
+            list[i].targetLift = liftPx / pxPerWorld[i];
+        }
     }
 
     /// <summary>이 거리에서 원래 크기(1배)로 보인다 — 기본 시점에서 무대 가운데까지의 거리쯤</summary>
@@ -184,26 +262,96 @@ public class UnitStatusLabel : MonoBehaviour
 
     private void UpdateStatus()
     {
-        // 녹 + 힘/인내/허약/취약/마비 한 줄 (색 글자, 괄호 = 다음 턴에 들어올 수치)
-        string status = target.IsAlive ? DiceInfo.StatusLine(target) : "";
+        List<DiceInfo.StatusEntry> entries = target.IsAlive ? DiceInfo.StatusEntries(target) : new List<DiceInfo.StatusEntry>();
 
-        if (status == lastStatus) return;
-        lastStatus = status;
+        // 바뀐 게 없으면 그대로 (매 프레임 글자를 새로 넣지 않게)
+        System.Text.StringBuilder key = new System.Text.StringBuilder();
+        foreach (DiceInfo.StatusEntry e in entries) key.Append((int)e.kind).Append(':').Append(e.now).Append('/').Append(e.next).Append(';');
+        string status = key.ToString();
+        if (status != lastStatus)
+        {
+            lastStatus = status;
+            while (cells.Count < entries.Count) cells.Add(NewCell(cells.Count));
+            for (int i = 0; i < cells.Count; i++)
+            {
+                bool on = i < entries.Count;
+                cells[i].root.SetActive(on);
+                if (!on) continue;
 
-        hasStatus = status.Length > 0;
-        statusText.gameObject.SetActive(hasStatus);
-        statusText.text = status;
-        RefreshBox();
+                DiceInfo.StatusEntry e = entries[i];
+                cells[i].icon.sprite = StatusIcons.Get(e.kind);
+                // 이번 턴엔 없고 다음 턴에만 들어오는 상태 = 흐린 아이콘
+                cells[i].icon.color = e.now > 0 ? Color.white : new Color(1f, 1f, 1f, 0.45f);
+                string text = e.now > 0 ? $"<color={e.hex}>{e.now}</color>" : "";
+                if (e.next > 0) text += $"<size=46><color=#c8d2e6>+{e.next}</color></size>";
+                cells[i].amount.text = text;
+            }
+            activeCells = entries.Count;
+            hasStatus = activeCells > 0;
+        }
+
+        LayoutStatusRow();
+    }
+
+    /// <summary>아이콘 + 수치 칸들을 이름 아래 한 줄로 가운데 정렬 (글자 폭은 매 프레임 다시 잰다)</summary>
+    private void LayoutStatusRow()
+    {
+        float y = NameY + 0.035f;   // 이름이 위로 올라간 자리 바로 아래
+        nameText.transform.localPosition = new Vector3(0f, NameY + (hasStatus ? StatusRowH : 0f), -0.01f);
+        intentTitle.transform.localPosition = new Vector3(0f, IntentY + (hasStatus ? StatusRowH : 0f), -0.01f);
+        intentDice.transform.localPosition = new Vector3(0f, IntentY - 0.15f + (hasStatus ? StatusRowH : 0f), -0.01f);
+        if (!hasStatus) { statusRowWidth = 0f; return; }
+
+        const float gapIconText = 0.03f, gapCells = 0.1f;
+        float s = Mathf.Max(0.01f, transform.lossyScale.x);
+        float[] widths = new float[activeCells];
+        float total = 0f;
+        for (int i = 0; i < activeCells; i++)
+        {
+            float textW = string.IsNullOrEmpty(cells[i].amount.text) ? 0f
+                : cells[i].amount.GetComponent<MeshRenderer>().bounds.size.x / s;
+            widths[i] = IconSize + (textW > 0f ? gapIconText + textW : 0f);
+            total += widths[i] + (i > 0 ? gapCells : 0f);
+        }
+
+        float x = -total * 0.5f;
+        for (int i = 0; i < activeCells; i++)
+        {
+            cells[i].root.transform.localPosition = new Vector3(x, y, -0.01f);
+            x += widths[i] + gapCells;
+        }
+        statusRowWidth = total;
+    }
+
+    private StatusCell NewCell(int index)
+    {
+        StatusCell c = new StatusCell();
+        c.root = new GameObject("Status" + index);
+        c.root.transform.SetParent(transform, false);
+
+        GameObject iconGO = new GameObject("Icon");
+        iconGO.transform.SetParent(c.root.transform, false);
+        iconGO.transform.localPosition = new Vector3(IconSize * 0.5f, 0f, 0f);   // 칸의 왼쪽 끝 = 아이콘 왼쪽 끝
+        iconGO.transform.localScale = Vector3.one * IconSize;
+        c.icon = iconGO.AddComponent<SpriteRenderer>();
+        c.icon.sortingOrder = 24;
+
+        c.amount = NewText("Amount", "", Vector3.zero, 0.02f, Color.white, 25);
+        c.amount.transform.SetParent(c.root.transform, false);
+        c.amount.transform.localPosition = new Vector3(IconSize + 0.03f, -0.005f, -0.005f);
+        c.amount.anchor = TextAnchor.MiddleLeft;
+        c.amount.alignment = TextAlignment.Left;
+        return c;
     }
 
     /// <summary>
-    /// 상자 크기: 기본(이름+체력) 위아래 ±0.25, 다음 행동 줄이 있으면 위로 0.33, 상태이상 줄이 있으면 아래로 0.2 늘린다.
-    /// 장착 태엽판 글자가 길면 상자 폭도 넓힌다.
+    /// 상자 크기: 기본(이름+체력) 위아래 ±0.25, 상태이상 아이콘 줄이 있으면 위로 0.27, 다음 행동 줄이 있으면 위로 0.33 더 늘린다.
+    /// 장착 태엽판 글자 · 상태이상 줄이 길면 상자 폭도 넓힌다.
     /// </summary>
     private void RefreshBox()
     {
-        float top = 0.25f + (hasIntent ? 0.33f : 0f);
-        float bottom = -0.25f - (hasStatus ? 0.2f : 0f);
+        float top = 0.25f + (hasStatus ? StatusRowH : 0f) + (hasIntent ? 0.33f : 0f);
+        float bottom = -0.25f;
 
         // bounds는 월드 크기라 이름표 배율(ScreenScale)로 나눠서 잰다
         float s = Mathf.Max(0.01f, transform.lossyScale.x);
@@ -215,7 +363,7 @@ public class UnitStatusLabel : MonoBehaviour
             width = Mathf.Max(width, textWidth + 0.24f);
         }
         if (hasStatus)
-            width = Mathf.Max(width, statusText.GetComponent<MeshRenderer>().bounds.size.x / s + 0.24f);
+            width = Mathf.Max(width, statusRowWidth + 0.24f);
 
         box.size = new Vector2(width, top - bottom);
         box.transform.localPosition = new Vector3(0f, (top + bottom) * 0.5f, 0f);

@@ -197,14 +197,14 @@ public static class RunItems
         {
             name = "녹슨 회중시계",
             description = "2라운드부터 라운드가 시작될 때마다\n장력 1칸",
-            icon = IconPainter.ItemCog,
+            icon = IconPainter.ItemPocketWatch,
             onRoundStart = bm => { if (bm.Round >= 2) bm.GrantTension(1); },
         },
         new RunItem
         {
             name = "태엽 심장",
             description = "라운드가 시작될 때마다\n체력 2 회복",
-            icon = IconPainter.ItemNecklace,
+            icon = IconPainter.ItemHeart,
             onRoundStart = bm =>
             {
                 int healed = bm.PlayerUnit.Heal(2);
@@ -215,7 +215,7 @@ public static class RunItems
         {
             name = "녹슨 방패",
             description = "최대 체력 +3\n라운드가 시작될 때마다 철갑 1",
-            icon = IconPainter.ItemPlate,
+            icon = IconPainter.ItemShield,
             onGain = gm => gm.playerUnit.ChangeMaxHp(3),
             onRoundStart = bm => bm.PlayerUnit.AddStatus(StatusType.Plating, 1, false),
         },
@@ -223,7 +223,7 @@ public static class RunItems
         {
             name = "깨진 모래시계",
             description = "최대 체력 -5\n라운드가 시작될 때마다 태엽판 1장 더 뽑기",
-            icon = IconPainter.ItemCrackedLens,
+            icon = IconPainter.ItemHourglass,
             onGain = gm => gm.playerUnit.ChangeMaxHp(-5),
             onRoundStart = bm => bm.DrawCards(1),
         },
@@ -231,7 +231,7 @@ public static class RunItems
         {
             name = "선발 장갑",
             description = "전투 첫 라운드에\n태엽판 2장 더 뽑기",
-            icon = IconPainter.ItemGlove,
+            icon = IconPainter.ItemCards,
             onRoundStart = bm => { if (bm.Round == 1) bm.DrawCards(2); },
         },
 
@@ -240,7 +240,7 @@ public static class RunItems
         {
             name = "사냥꾼의 이빨",
             description = "적을 쓰러뜨릴 때마다\n체력 5 회복",
-            icon = IconPainter.ItemWhetstone,
+            icon = IconPainter.ItemFang,
             onEnemyKilled = (bm, enemy) =>
             {
                 int healed = bm.PlayerUnit.Heal(5);
@@ -251,7 +251,7 @@ public static class RunItems
         {
             name = "전리품 주머니",
             description = "적을 쓰러뜨릴 때마다\n다음 라운드 기력 +1",
-            icon = IconPainter.ItemBarrel,
+            icon = IconPainter.ItemPouch,
             onEnemyKilled = (bm, enemy) =>
             {
                 bm.GainKiNextRound(1);
@@ -264,14 +264,14 @@ public static class RunItems
         {
             name = "휴대용 태엽 열쇠",
             description = "즉발 태엽판을 쓸 때마다\n체력 2 회복",
-            icon = IconPainter.ItemSpring,
+            icon = IconPainter.ItemKey,
             onInstantUsed = (bm, card) => bm.PlayerUnit.Heal(2),
         },
         new RunItem
         {
             name = "번개 축전기",
             description = "즉발 태엽판을 쓸 때마다\n지정한 적에게 피해 2",
-            icon = IconPainter.ItemBoiler,
+            icon = IconPainter.ItemCapacitor,
             onInstantUsed = (bm, card) =>
             {
                 Unit target = bm.FocusTarget != null && bm.FocusTarget.IsAlive ? bm.FocusTarget : null;
@@ -285,21 +285,21 @@ public static class RunItems
         {
             name = "종지기의 망치",
             description = "정각(3·6·9·12시)에 굴리는\n내 칸 위력 +1",
-            icon = IconPainter.ItemRooster,
+            icon = IconPainter.ItemHammer,
             rollBonus = (hour, die) => hour % 3 == 0 ? 1 : 0,
         },
         new RunItem
         {
             name = "묵직한 추",
             description = "내 공격 칸 위력 +1\n내 수비 칸 위력 -1",
-            icon = IconPainter.ItemCog,
+            icon = IconPainter.ItemWeight,
             rollBonus = (hour, die) => die.diceType == DiceType.Attack ? 1 : -1,
         },
         new RunItem
         {
             name = "은 방울",
             description = "전투 첫 라운드\n모든 적 허약 1",
-            icon = IconPainter.ItemLamp,
+            icon = IconPainter.ItemSilverBell,
             onBattleStart = bm =>
             {
                 foreach (Unit e in bm.Enemies) if (e != null) e.AddStatus(StatusType.Feeble, 1, true);
@@ -314,6 +314,89 @@ public static class RunItems
             onBattleStart = bm =>
             {
                 foreach (Unit e in bm.Enemies) if (e != null) e.AddBurn(3);
+            },
+        },
+
+        // ── 새 부품 ──
+        new RunItem
+        {
+            name = "산성 녹물",
+            description = "적을 쓰러뜨릴 때마다\n남은 적 모두에게 녹 2",
+            icon = IconPainter.ItemAcid,
+            onEnemyKilled = (bm, enemy) =>
+            {
+                bool any = false;
+                foreach (Unit e in bm.Enemies) if (e != null && e.IsAlive && e != enemy) { e.AddRust(2, false); any = true; }
+                if (any) bm.ItemPopup(bm.PlayerUnit, "산성 녹물!", "부품 [산성 녹물]: 남은 적 모두 녹 +2");
+            },
+        },
+        new RunItem
+        {
+            name = "증기 밸브",
+            description = "라운드가 시작될 때마다\n모든 적에게 과열 1",
+            icon = IconPainter.ItemValve,
+            onRoundStart = bm =>
+            {
+                foreach (Unit e in bm.Enemies) if (e != null && e.IsAlive) e.AddBurn(1);
+            },
+        },
+        new RunItem
+        {
+            name = "진자 시계추",
+            description = "1시와 7시에 굴리는\n내 칸 위력 +2",
+            icon = IconPainter.ItemPendulum,
+            rollBonus = (hour, die) => hour == 1 || hour == 7 ? 2 : 0,
+        },
+        new RunItem
+        {
+            name = "피뢰침",
+            description = "즉발 태엽판을 쓸 때마다\n장력 1칸",
+            icon = IconPainter.ItemLightningRod,
+            onInstantUsed = (bm, card) => bm.GrantTension(1),
+        },
+        new RunItem
+        {
+            name = "응급 리벳",
+            description = "라운드가 시작될 때 체력이 절반 이하면\n그 라운드 철갑 3",
+            icon = IconPainter.ItemRivet,
+            onRoundStart = bm =>
+            {
+                Unit p = bm.PlayerUnit;
+                if (p.Hp * 2 > p.MaxHp) return;
+                p.AddStatus(StatusType.Plating, 3, false);
+                bm.ItemPopup(p, "응급 리벳! 철갑 3", "부품 [응급 리벳]: 체력이 절반 이하 → 철갑 3");
+            },
+        },
+        new RunItem
+        {
+            name = "태엽 손잡이",
+            description = "최대 체력 +8\n전투 첫 라운드에 태엽판 1장 더 뽑기",
+            icon = IconPainter.ItemCrank,
+            onGain = gm => gm.playerUnit.ChangeMaxHp(8),
+            onRoundStart = bm => { if (bm.Round == 1) bm.DrawCards(1); },
+        },
+        new RunItem
+        {
+            name = "태엽 거미",
+            description = "라운드가 시작될 때마다\n지정한 적에게 피해 3",
+            icon = IconPainter.ItemSpider,
+            onRoundStart = bm =>
+            {
+                Unit target = bm.FocusTarget != null && bm.FocusTarget.IsAlive ? bm.FocusTarget : null;
+                if (target == null) foreach (Unit e in bm.Enemies) if (e != null && e.IsAlive) { target = e; break; }
+                if (target != null) bm.ItemDamage(target, 3, "태엽 거미");
+            },
+        },
+        new RunItem
+        {
+            name = "고장 난 자명종",
+            description = "3라운드가 시작될 때\n모든 적 마비 2",
+            icon = IconPainter.ItemAlarm,
+            onRoundStart = bm =>
+            {
+                if (bm.Round != 3) return;
+                foreach (Unit e in bm.Enemies) if (e != null && e.IsAlive) e.AddStatus(StatusType.Paralysis, 2, false);
+                bm.ItemPopup(bm.PlayerUnit, "따르릉! 적 마비 2", "부품 [고장 난 자명종]: 모든 적 마비 2");
             },
         },
     };

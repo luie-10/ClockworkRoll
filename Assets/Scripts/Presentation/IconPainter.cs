@@ -37,12 +37,22 @@ public class IconPainter
                         ItemCoil = "item-coil", ItemRustOil = "item-rustoil",
                         ItemSun = "item-sun", ItemMoon = "item-moon", ItemLens = "item-lens", ItemLamp = "item-lamp",
                         ItemDew = "item-dew", ItemRooster = "item-rooster", ItemOwl = "item-owl", ItemNecklace = "item-necklace",
-                        ItemCrackedLens = "item-cracked-lens", ItemGlove = "item-glove", ItemBoiler = "item-boiler";
+                        ItemCrackedLens = "item-cracked-lens", ItemGlove = "item-glove", ItemBoiler = "item-boiler",
+                        // 같은 그림을 나눠 쓰던 부품들의 전용 그림
+                        ItemPocketWatch = "item-pocket-watch", ItemHeart = "item-heart", ItemShield = "item-shield",
+                        ItemHourglass = "item-hourglass", ItemCards = "item-cards", ItemFang = "item-fang", ItemPouch = "item-pouch",
+                        ItemKey = "item-key", ItemCapacitor = "item-capacitor", ItemHammer = "item-hammer", ItemWeight = "item-weight",
+                        ItemSilverBell = "item-silver-bell",
+                        // 새 부품
+                        ItemAcid = "item-acid", ItemValve = "item-valve", ItemPendulum = "item-pendulum", ItemLightningRod = "item-lightning-rod",
+                        ItemRivet = "item-rivet", ItemCrank = "item-crank", ItemSpider = "item-spider", ItemAlarm = "item-alarm";
 
     public static readonly string[] ItemIcons =
     {
         ItemSpring, ItemBarrel, ItemCog, ItemPlate, ItemOilCan, ItemMedkit, ItemWhetstone, ItemCoil, ItemRustOil,
         ItemSun, ItemMoon, ItemLens, ItemLamp, ItemDew, ItemRooster, ItemOwl, ItemNecklace, ItemCrackedLens, ItemGlove, ItemBoiler,
+        ItemPocketWatch, ItemHeart, ItemShield, ItemHourglass, ItemCards, ItemFang, ItemPouch, ItemKey, ItemCapacitor, ItemHammer,
+        ItemWeight, ItemSilverBell, ItemAcid, ItemValve, ItemPendulum, ItemLightningRod, ItemRivet, ItemCrank, ItemSpider, ItemAlarm,
     };
 
     public static float[] Draw(string kind, int size)
@@ -82,6 +92,27 @@ public class IconPainter
             case ItemCrackedLens: p.CrackedLens(); break;
             case ItemGlove:     p.OilGlove(); break;
             case ItemBoiler:    p.Boiler(); break;
+
+            case ItemPocketWatch:  p.PocketWatch(); break;
+            case ItemHeart:        p.ClockHeart(); break;
+            case ItemShield:       p.RustyShield(); break;
+            case ItemHourglass:    p.Hourglass(); break;
+            case ItemCards:        p.CardFan(); break;
+            case ItemFang:         p.Fang(); break;
+            case ItemPouch:        p.Pouch(); break;
+            case ItemKey:          p.WindingKey(); break;
+            case ItemCapacitor:    p.Capacitor(); break;
+            case ItemHammer:       p.BellHammer(); break;
+            case ItemWeight:       p.Weight(); break;
+            case ItemSilverBell:   p.SleighBell(); break;
+            case ItemAcid:         p.AcidFlask(); break;
+            case ItemValve:        p.SteamValve(); break;
+            case ItemPendulum:     p.Pendulum(); break;
+            case ItemLightningRod: p.LightningRod(); break;
+            case ItemRivet:        p.PatchRivet(); break;
+            case ItemCrank:        p.Crank(); break;
+            case ItemSpider:       p.ClockSpider(); break;
+            case ItemAlarm:        p.AlarmClock(); break;
         }
         return p.Alpha;
     }
@@ -261,6 +292,298 @@ public class IconPainter
         Fill(Ring(-0.14f, 0.14f, 0.5f, 0.08f));
         Fill(Seg(0.24f, -0.24f, 0.78f, -0.78f, 0.1f));
         Fill(Seg(-0.4f, 0.3f, -0.26f, 0.46f, 0.045f));
+    }
+
+    // ─────────────────────────── 부품 그림 (2) ───────────────────────────
+
+    // ── 녹슨 회중시계: 용두 · 고리 달린 시계 + 눈금 · 바늘 + 녹으로 이 빠진 테 ──
+    private void PocketWatch()
+    {
+        Fill(Ring(0f, 0.86f, 0.12f, 0.045f));
+        Fill(Box(0f, 0.66f, 0.1f, 0.1f, 0.02f));
+        Fill(Circle(0f, -0.1f, 0.66f));
+        Cut(Circle(0f, -0.1f, 0.53f));
+        for (int i = 0; i < 4; i++)
+        {
+            Transform(0f, -0.1f, i * 90f);
+            Fill(Box(0f, 0.42f, 0.03f, 0.07f, 0f));
+        }
+        Reset();
+        Fill(Seg(0f, -0.1f, 0f, 0.28f, 0.045f));
+        Fill(Seg(0f, -0.1f, 0.24f, -0.26f, 0.045f));
+        Fill(Circle(0f, -0.1f, 0.07f));
+        Cut(Circle(0.5f, -0.52f, 0.09f));
+        Cut(Circle(-0.6f, 0.16f, 0.06f));
+    }
+
+    // ── 태엽 심장: 하트 + 가운데 톱니 + 옆에 꽂힌 태엽 열쇠 ──
+    private void ClockHeart()
+    {
+        Fill(Seg(0.46f, 0.2f, 0.78f, 0.5f, 0.05f));
+        Fill(Ring(0.84f, 0.58f, 0.11f, 0.045f));
+        Fill(Circle(-0.3f, 0.2f, 0.36f));
+        Fill(Circle(0.3f, 0.2f, 0.36f));
+        Fill(Poly(-0.64f, 0.08f, 0.64f, 0.08f, 0f, -0.78f));
+        for (int i = 0; i < 6; i++)
+        {
+            Transform(0f, 0.02f, i * 60f);
+            Cut(Box(0f, 0.24f, 0.045f, 0.06f, 0f));
+        }
+        Reset();
+        Cut(Ring(0f, 0.02f, 0.17f, 0.035f));
+        Cut(Circle(0f, 0.02f, 0.05f));
+    }
+
+    // ── 녹슨 방패: 둥근 방패 + 가운데 징 + 녹으로 뚫린 구멍 ──
+    private void RustyShield()
+    {
+        Fill(Circle(0f, 0f, 0.8f));
+        Cut(Ring(0f, 0f, 0.62f, 0.03f));
+        Cut(Circle(0f, 0f, 0.27f));
+        Fill(Circle(0f, 0f, 0.19f));
+        Cut(Circle(0.44f, 0.46f, 0.1f));
+        Cut(Circle(-0.5f, -0.38f, 0.08f));
+        Cut(Circle(0.2f, -0.62f, 0.06f));
+        Cut(Circle(-0.34f, 0.3f, 0.05f));
+    }
+
+    // ── 깨진 모래시계: 위아래 받침 + 기둥 + 모래 + 유리의 금 ──
+    private void Hourglass()
+    {
+        Fill(Box(0f, 0.84f, 0.62f, 0.08f, 0.03f));
+        Fill(Box(0f, -0.84f, 0.62f, 0.08f, 0.03f));
+        Fill(Seg(-0.56f, -0.8f, -0.56f, 0.8f, 0.04f));
+        Fill(Seg(0.56f, -0.8f, 0.56f, 0.8f, 0.04f));
+        Fill(Poly(-0.44f, 0.74f, 0.44f, 0.74f, 0.08f, 0f, 0.44f, -0.74f, -0.44f, -0.74f, -0.08f, 0f));
+        Cut(Poly(-0.35f, 0.66f, 0.35f, 0.66f, 0.03f, 0.03f, 0.35f, -0.66f, -0.35f, -0.66f, -0.03f, 0.03f));
+        Fill(Poly(-0.35f, -0.66f, 0.35f, -0.66f, 0f, -0.3f));               // 아래에 쌓인 모래
+        Fill(Poly(-0.2f, 0.3f, 0.2f, 0.3f, 0.02f, 0.05f, -0.02f, 0.05f));    // 위에 남은 모래
+        Fill(Seg(0f, 0.04f, 0f, -0.3f, 0.015f));
+        Cut(Seg(0.22f, 0.74f, 0.32f, 0.5f, 0.03f));                         // 금
+        Cut(Seg(0.32f, 0.5f, 0.24f, 0.4f, 0.03f));
+    }
+
+    // ── 선발 장갑: 부채꼴로 펼친 태엽판 세 장 ──
+    private void CardFan()
+    {
+        float[] angles = { 24f, 0f, -24f };
+        foreach (float a in angles)
+        {
+            Transform(0f, -0.72f, a);
+            Cut(Box(0f, 0.92f, 0.3f, 0.46f, 0.06f), 0.06f);
+            Fill(Box(0f, 0.92f, 0.3f, 0.46f, 0.06f));
+            Cut(Box(0f, 0.92f, 0.22f, 0.38f, 0.04f));
+            Fill(Circle(0f, 0.98f, 0.11f));
+        }
+        Reset();
+    }
+
+    // ── 사냥꾼의 이빨: 끈에 꿴 휘어진 송곳니 ──
+    private void Fang()
+    {
+        Fill(Seg(-0.8f, 0.9f, -0.14f, 0.7f, 0.035f));                 // 끈
+        Fill(Seg(0.8f, 0.9f, 0.14f, 0.7f, 0.035f));
+        Fill(Ring(0f, 0.66f, 0.13f, 0.045f));                          // 꿰는 고리
+        Fill(Poly(-0.36f, 0.48f, 0.36f, 0.48f, 0.4f, 0.02f, 0.24f, -0.44f, -0.04f, -0.9f, -0.14f, -0.38f, -0.34f, 0.0f));
+        Cut(Seg(-0.18f, 0.32f, -0.1f, -0.3f, 0.035f));                // 반짝임
+    }
+
+    // ── 전리품 주머니: 끈으로 묶은 자루 + 동전 무늬 ──
+    private void Pouch()
+    {
+        Fill(Circle(0f, -0.3f, 0.62f));
+        Fill(Poly(-0.28f, 0.16f, 0.28f, 0.16f, 0.5f, 0.56f, 0.2f, 0.44f, 0f, 0.6f, -0.2f, 0.44f, -0.5f, 0.56f));
+        Cut(Seg(-0.32f, 0.2f, 0.32f, 0.2f, 0.04f));
+        Fill(Seg(0.18f, 0.2f, 0.42f, -0.04f, 0.03f));
+        Cut(Circle(0f, -0.38f, 0.22f));
+        Fill(Circle(0f, -0.38f, 0.14f));
+        Cut(Seg(0f, -0.48f, 0f, -0.28f, 0.025f));
+    }
+
+    // ── 휴대용 태엽 열쇠: 나비 날개 손잡이의 감개 (비스듬히) ──
+    private void WindingKey()
+    {
+        Transform(0f, 0f, -30f);
+        Fill(Ring(-0.3f, 0.48f, 0.24f, 0.07f));
+        Fill(Ring(0.3f, 0.48f, 0.24f, 0.07f));
+        Fill(Box(0f, 0.16f, 0.16f, 0.07f, 0.02f));
+        Fill(Box(0f, -0.26f, 0.07f, 0.44f, 0.02f));
+        Fill(Box(0f, -0.76f, 0.15f, 0.08f, 0.02f));
+        Reset();
+    }
+
+    // ── 번개 축전기: 금속박을 두른 유리병 + 꼭대기 쇠구슬 + 튀는 불꽃 ──
+    private void Capacitor()
+    {
+        Fill(Box(0f, -0.32f, 0.46f, 0.56f, 0.12f));
+        Cut(Box(0f, -0.32f, 0.35f, 0.45f, 0.08f));
+        Fill(Box(0f, -0.56f, 0.35f, 0.21f, 0.04f));
+        Fill(Box(0f, 0.28f, 0.52f, 0.07f, 0.03f));
+        Fill(Seg(0f, 0.3f, 0f, 0.66f, 0.04f));
+        Fill(Circle(0f, 0.74f, 0.13f));
+        Fill(Seg(0.2f, 0.84f, 0.4f, 0.7f, 0.03f));
+        Fill(Seg(0.4f, 0.7f, 0.32f, 0.58f, 0.03f));
+        Fill(Seg(0.32f, 0.58f, 0.56f, 0.44f, 0.03f));
+    }
+
+    // ── 종지기의 망치: 비스듬한 망치 + 울리는 소리 ──
+    private void BellHammer()
+    {
+        Transform(-0.12f, 0.04f, 35f);
+        Fill(Box(0f, 0.5f, 0.44f, 0.19f, 0.05f));
+        Fill(Box(0f, -0.24f, 0.075f, 0.6f, 0.03f));
+        Cut(Seg(-0.44f, 0.36f, 0.44f, 0.36f, 0.022f));
+        Reset();
+        Fill(Seg(0.56f, -0.28f, 0.74f, -0.12f, 0.035f));
+        Fill(Seg(0.6f, -0.52f, 0.86f, -0.46f, 0.035f));
+        Fill(Seg(0.42f, -0.62f, 0.52f, -0.86f, 0.035f));
+    }
+
+    // ── 묵직한 추: 사다리꼴 쇳덩이 + 고리 ──
+    private void Weight()
+    {
+        Fill(Ring(0f, 0.5f, 0.22f, 0.07f));
+        Fill(Poly(-0.64f, -0.82f, 0.64f, -0.82f, 0.42f, 0.3f, -0.42f, 0.3f));
+        Cut(Seg(-0.46f, -0.3f, 0.46f, -0.3f, 0.03f));
+        Cut(Seg(-0.54f, -0.62f, 0.54f, -0.62f, 0.025f));
+        Cut(Circle(0f, -0.04f, 0.1f));
+    }
+
+    // ── 은 방울: 둥근 방울 + 이음매 + 소리 구멍 + 고리 ──
+    private void SleighBell()
+    {
+        Fill(Ring(0f, 0.62f, 0.14f, 0.05f));
+        Fill(Circle(0f, -0.1f, 0.62f));
+        Cut(Seg(-0.62f, -0.06f, 0.62f, -0.06f, 0.035f));
+        Cut(Circle(0f, -0.4f, 0.1f));
+        Cut(Seg(0f, -0.46f, 0f, -0.74f, 0.035f));
+        Cut(Circle(-0.26f, 0.2f, 0.08f));
+        Fill(Seg(0.7f, 0.3f, 0.84f, 0.42f, 0.03f));
+        Fill(Seg(-0.7f, 0.3f, -0.84f, 0.42f, 0.03f));
+    }
+
+    // ── 산성 녹물: 끓어오르는 삼각 플라스크 + 흘러내린 방울 ──
+    private void AcidFlask()
+    {
+        Fill(Box(0f, 0.66f, 0.25f, 0.08f, 0.03f));
+        Fill(Poly(-0.18f, 0.6f, 0.18f, 0.6f, 0.18f, 0.36f, 0.62f, -0.78f, -0.62f, -0.78f, -0.18f, 0.36f));
+        Cut(Poly(-0.1f, 0.56f, 0.1f, 0.56f, 0.1f, 0.34f, 0.5f, -0.68f, -0.5f, -0.68f, -0.1f, 0.34f));
+        Fill(Poly(-0.32f, -0.2f, 0.32f, -0.2f, 0.5f, -0.68f, -0.5f, -0.68f));
+        Cut(Circle(0.12f, -0.44f, 0.07f));
+        Cut(Circle(-0.16f, -0.36f, 0.05f));
+        Fill(Circle(-0.02f, 0.02f, 0.06f));
+        Fill(Circle(0.06f, 0.2f, 0.045f));
+        Drop(0.76f, -0.5f, 0.09f);
+    }
+
+    // ── 증기 밸브: 손잡이 바퀴 + 관 + 새는 증기 ──
+    private void SteamValve()
+    {
+        Fill(Ring(0f, 0.22f, 0.5f, 0.08f));
+        for (int i = 0; i < 4; i++)
+        {
+            Transform(0f, 0.22f, 45f + i * 90f);
+            Fill(Box(0f, 0.25f, 0.05f, 0.25f, 0f));
+        }
+        Reset();
+        Fill(Circle(0f, 0.22f, 0.14f));
+        Fill(Box(0f, -0.4f, 0.08f, 0.2f, 0f));
+        Fill(Box(0f, -0.66f, 0.8f, 0.14f, 0.04f));
+        Cut(Seg(-0.46f, -0.82f, -0.46f, -0.5f, 0.025f));
+        Cut(Seg(0.46f, -0.82f, 0.46f, -0.5f, 0.025f));
+        Fill(Circle(0.72f, -0.24f, 0.12f));
+        Fill(Circle(0.84f, 0.0f, 0.09f));
+    }
+
+    // ── 진자 시계추: 매달린 추 + 흔들린 자리의 잔상 ──
+    private void Pendulum()
+    {
+        Fill(Box(0f, 0.84f, 0.32f, 0.06f, 0.02f));
+        Fill(Seg(0f, 0.8f, -0.38f, -0.3f, 0.015f));
+        Fill(Ring(-0.44f, -0.48f, 0.2f, 0.025f));
+        Fill(Seg(0f, 0.8f, 0.36f, -0.3f, 0.04f));
+        Fill(Circle(0.42f, -0.5f, 0.27f));
+        Cut(Ring(0.42f, -0.5f, 0.16f, 0.025f));
+        Fill(Circle(-0.14f, -0.76f, 0.035f));
+        Fill(Circle(0.06f, -0.84f, 0.035f));
+    }
+
+    // ── 피뢰침: 뾰족한 쇠막대 + 받침 + 내리꽂히는 번개 ──
+    private void LightningRod()
+    {
+        Fill(Poly(-0.07f, 0.72f, 0.07f, 0.72f, 0f, 0.96f));
+        Fill(Seg(0f, 0.74f, 0f, -0.56f, 0.045f));
+        Fill(Seg(-0.2f, 0.3f, 0.2f, 0.3f, 0.03f));
+        Fill(Box(0f, -0.62f, 0.36f, 0.1f, 0.03f));
+        Fill(Box(0f, -0.82f, 0.58f, 0.08f, 0.03f));
+        Fill(Poly(-0.86f, 0.9f, -0.56f, 0.9f, -0.62f, 0.62f, -0.3f, 0.66f, -0.66f, 0.12f, -0.62f, 0.42f, -0.9f, 0.4f));
+    }
+
+    // ── 응급 리벳: 겹쳐 댄 철판 두 장을 박은 큰 리벳 + 구급 십자 ──
+    private void PatchRivet()
+    {
+        Fill(Box(-0.14f, 0.04f, 0.58f, 0.4f, 0.06f));
+        Cut(Box(0.22f, -0.28f, 0.58f, 0.4f, 0.06f), 0.06f);
+        Fill(Box(0.22f, -0.28f, 0.58f, 0.4f, 0.06f));
+        Cut(Circle(0.18f, -0.24f, 0.21f));
+        Fill(Circle(0.18f, -0.24f, 0.14f));
+        Cut(Circle(-0.58f, 0.3f, 0.05f));
+        Cut(Circle(0.66f, -0.54f, 0.05f));
+        Fill(Box(-0.56f, 0.72f, 0.22f, 0.07f, 0f));
+        Fill(Box(-0.56f, 0.72f, 0.07f, 0.22f, 0f));
+    }
+
+    // ── 태엽 손잡이: 톱니 축에 달린 굽은 감개 손잡이 + 도는 방향 화살 ──
+    private void Crank()
+    {
+        Teeth(8, 0.32f, 0.14f, 0.07f);
+        Fill(Circle(0f, 0f, 0.34f));
+        Cut(Circle(0f, 0f, 0.14f));
+        Fill(Seg(0f, 0f, 0.56f, 0.5f, 0.08f));
+        Fill(Seg(0.56f, 0.5f, 0.56f, 0.9f, 0.12f));
+        Fill(Circle(0f, 0f, 0.09f));
+        Fill(Seg(-0.7f, -0.2f, -0.54f, -0.62f, 0.035f));
+        Fill(Poly(-0.62f, -0.76f, -0.38f, -0.6f, -0.62f, -0.5f));
+    }
+
+    // ── 태엽 거미: 몸통 + 머리 + 여덟 다리 + 등의 톱니 무늬 ──
+    private void ClockSpider()
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            float y = 0.16f - i * 0.18f, s = i < 2 ? 1f : -1f;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Fill(Seg(side * 0.28f, y, side * 0.62f, y + 0.24f * s + 0.06f, 0.035f));
+                Fill(Seg(side * 0.62f, y + 0.24f * s + 0.06f, side * 0.88f, y - 0.26f, 0.035f));
+            }
+        }
+        Fill(Circle(0f, -0.12f, 0.38f));
+        Fill(Circle(0f, 0.36f, 0.2f));
+        Cut(Circle(-0.07f, 0.4f, 0.045f));
+        Cut(Circle(0.07f, 0.4f, 0.045f));
+        Cut(Ring(0f, -0.14f, 0.2f, 0.025f));
+        Cut(Circle(0f, -0.14f, 0.06f));
+    }
+
+    // ── 고장 난 자명종: 종 둘 달린 시계 (비뚤게) + 금 간 유리 ──
+    private void AlarmClock()
+    {
+        Transform(0f, 0f, -12f);
+        Fill(Circle(-0.46f, 0.58f, 0.2f));
+        Fill(Circle(0.46f, 0.58f, 0.2f));
+        Fill(Seg(0f, 0.5f, 0f, 0.74f, 0.04f));
+        Fill(Box(0f, 0.78f, 0.14f, 0.05f, 0.02f));
+        Fill(Seg(-0.34f, -0.5f, -0.52f, -0.86f, 0.05f));
+        Fill(Seg(0.34f, -0.5f, 0.52f, -0.86f, 0.05f));
+        Fill(Circle(0f, -0.06f, 0.58f));
+        Cut(Circle(0f, -0.06f, 0.46f));
+        Fill(Seg(0f, -0.06f, 0f, 0.26f, 0.04f));
+        Fill(Seg(0f, -0.06f, 0.22f, -0.2f, 0.04f));
+        Fill(Circle(0f, -0.06f, 0.06f));
+        Reset();
+        Fill(Seg(-0.2f, 0.2f, -0.3f, 0.04f, 0.02f));   // 유리의 금
+        Fill(Seg(-0.3f, 0.04f, -0.18f, -0.08f, 0.02f));
     }
 
     // ─────────────────────────── 부품 그림 ───────────────────────────

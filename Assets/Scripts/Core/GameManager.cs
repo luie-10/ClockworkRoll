@@ -459,7 +459,7 @@ public class GameManager : MonoBehaviour
     {
         if (item == null || OwnedItems.Contains(item)) return;
         OwnedItems.Add(item);
-        item.onGain(this);
+        if (item.onGain != null) item.onGain(this);   // 얻는 순간 효과가 없는 부품도 많다 (숫돌 · 용수철 등)
         Debug.Log($"부품 획득: [{item.name}]");
     }
 

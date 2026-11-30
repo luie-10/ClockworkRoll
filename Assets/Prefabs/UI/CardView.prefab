@@ -66,7 +66,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_FontData:
-    m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
+    m_Font: {fileID: 12800000, guid: 98f9a0cb5a3d6624ab4f6c6126e965e1, type: 3}
     m_FontSize: 17
     m_FontStyle: 0
     m_BestFit: 0
@@ -342,7 +342,6 @@ MonoBehaviour:
   costText: {fileID: 6701756019121194807}
   diceText: {fileID: 6422865171436455825}
   backgroundImage: {fileID: 8758598551883965953}
-  selectedColor: {r: 1, g: 0.9, b: 0.4, a: 1}
   hoverScale: 1.15
   selectedScale: 1.08
   unusableAlpha: 0.55
@@ -412,7 +411,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_FontData:
-    m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
+    m_Font: {fileID: 12800000, guid: 98f9a0cb5a3d6624ab4f6c6126e965e1, type: 3}
     m_FontSize: 24
     m_FontStyle: 0
     m_BestFit: 0
@@ -491,7 +490,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_FontData:
-    m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
+    m_Font: {fileID: 12800000, guid: 98f9a0cb5a3d6624ab4f6c6126e965e1, type: 3}
     m_FontSize: 20
     m_FontStyle: 0
     m_BestFit: 0

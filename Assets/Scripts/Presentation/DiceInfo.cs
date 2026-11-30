@@ -139,24 +139,42 @@ public static class DiceInfo
     public static string StatusLine(Unit u)
     {
         StringBuilder sb = new StringBuilder();
-        if (u.Rust > 0 || u.PendingRust > 0)
-            AppendStatus(sb, "녹", "#d98040", u.Rust, u.PendingRust);
-        if (u.Burn > 0) AppendStatus(sb, "과열", "#ff8033", u.Burn, 0);
-
-        foreach (StatusType t in (StatusType[])System.Enum.GetValues(typeof(StatusType)))
+        foreach (StatusEntry e in StatusEntries(u))
         {
-            int now = u.GetStatus(t), next = u.GetPendingStatus(t);
-            if (now > 0 || next > 0) AppendStatus(sb, StatusName(t), StatusColorHex(t), now, next);
+            if (sb.Length > 0) sb.Append("  ");
+            // 지금 0이고 다음 턴에만 들어오는 건 "힘 0 (+1)"이 아니라 "힘 (다음 턴 +1)"
+            sb.Append(e.now > 0 ? $"<color={e.hex}>{e.name} {e.now}" : $"<color={e.hex}>{e.name}");
+            if (e.next > 0) sb.Append(e.now > 0 ? $" (+{e.next})" : $" (다음 턴 +{e.next})");
+            sb.Append("</color>");
         }
         return sb.ToString();
     }
 
-    private static void AppendStatus(StringBuilder sb, string name, string hex, int now, int next)
+    /// <summary>상태이상 하나 (이름표 아이콘 · 정보창 글자 공용)</summary>
+    public struct StatusEntry
     {
-        if (sb.Length > 0) sb.Append("  ");
-        sb.Append($"<color={hex}>{name} {now}");
-        if (next > 0) sb.Append($" (+{next})");
-        sb.Append("</color>");
+        public StatusIcons.Kind kind;
+        public string name, hex;
+        public int now, next;   // next = 다음 턴에 들어올 수치
+    }
+
+    /// <summary>걸려 있는 상태이상 목록 (녹 → 과열 → 힘 · 인내 · 허약 · 취약 · 마비 · 철갑 순)</summary>
+    public static List<StatusEntry> StatusEntries(Unit u)
+    {
+        List<StatusEntry> list = new List<StatusEntry>();
+        if (u == null) return list;
+        if (u.Rust > 0 || u.PendingRust > 0)
+            list.Add(new StatusEntry { kind = StatusIcons.Kind.Rust, name = "녹", hex = "#d98040", now = u.Rust, next = u.PendingRust });
+        if (u.Burn > 0)
+            list.Add(new StatusEntry { kind = StatusIcons.Kind.Burn, name = "과열", hex = "#ff8033", now = u.Burn });
+
+        foreach (StatusType t in (StatusType[])System.Enum.GetValues(typeof(StatusType)))
+        {
+            int now = u.GetStatus(t), next = u.GetPendingStatus(t);
+            if (now > 0 || next > 0)
+                list.Add(new StatusEntry { kind = StatusIcons.FromStatus(t), name = StatusName(t), hex = StatusColorHex(t), now = now, next = next });
+        }
+        return list;
     }
 
     // ─────────────────────────── 용어 설명 ───────────────────────────
