@@ -34,6 +34,8 @@ public class CharacterData : ScriptableObject
     public List<CardData> startingDeck = new List<CardData>();
     [Tooltip("이 캐릭터로 할 때만 갈림길 보상에 섞이는 태엽판")]
     public List<CardData> rewardCards = new List<CardData>();
+    [Tooltip("체크: 갈림길 보상에 스토리 보상 풀(이안의 태엽판)이 나오지 않고, 위 Reward Cards만 나온다")]
+    public bool exclusivePool;
 
     [Header("고유 규칙")]
     [Tooltip("물: 라운드가 끝날 때 쓰지 않은 기력이 물로 고이고, 기력이 모자라면 물로 대신 낸다")]

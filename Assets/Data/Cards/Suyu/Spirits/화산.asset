@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
+  m_Name: "\uD654\uC0B0"
+  m_EditorClassIdentifier: Assembly-CSharp::CardData
+  cardName: "\uD654\uC0B0"
+  cardArt: {fileID: 0}
+  rarity: 3
+  cost: 3
+  requireTension: 2
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
+  cardDescription: 
+  diceList:
+  - diceName: 
+    diceType: 0
+    diceDetail: 2
+    minRoll: 7
+    maxRoll: 11
+    diceEffectDescription: "[\uC801\uC911\uC2DC] \uACFC\uC5F4 6"
+    effects:
+    - trigger: 0
+      effect: 23
+      amount: 6
+      nextTurn: 0
+  - diceName: 
+    diceType: 0
+    diceDetail: 2
+    minRoll: 6
+    maxRoll: 10
+    diceEffectDescription: 
+    effects: []

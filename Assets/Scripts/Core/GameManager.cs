@@ -470,6 +470,12 @@ public class GameManager : MonoBehaviour
     public List<CardData> RouteCardPool()
     {
         List<CardData> pool = new List<CardData>();
+        // 제 태엽판만 쓰는 캐릭터 (수유): 이안의 태엽판 대신, 희귀도 · 장수를 맞춰 둔 제 짝 태엽판만
+        if (Character != null && Character.exclusivePool && Character.rewardCards != null && Character.rewardCards.Count > 0)
+        {
+            foreach (CardData c in Character.rewardCards) if (c != null && !pool.Contains(c)) pool.Add(c);
+            return pool;
+        }
         if (story != null && story.rewardPool != null)
         {
             foreach (CardData c in story.rewardPool)
@@ -496,7 +502,6 @@ public class GameManager : MonoBehaviour
         if (Character != null)
         {
             foreach (CardData c in Character.rewardCards) if (c != null && !pool.Contains(c)) pool.Add(c);
-            foreach (CardData c in Character.startingDeck) if (c != null && !pool.Contains(c) && c.rarity > CardRarity.Scrap) pool.Add(c);
         }
         return pool;
     }
