@@ -21,6 +21,9 @@ public class DebugWindow : MonoBehaviour
     private bool visible = true;
     private bool showDetail;   // 카드마다 주사위 요약까지 보기
     private Rect windowRect = new Rect(10f, 10f, 400f, 640f);
+    private const float ExpandedHeight = 640f, CollapsedHeight = 22f;
+    private bool collapsed;          // 접으면 제목줄만 남아 게임 버튼을 가리지 않는다
+    private bool? wasInBattle;       // 전투에 들어가면 펼치고, 나오면 접는다 (그 사이엔 손으로 바꿀 수 있음)
     private bool demoFold = true;
     private int backdropPick = -1;   // -1 = 무대 기본 배경
     private Vector2 scroll;
@@ -52,11 +55,29 @@ public class DebugWindow : MonoBehaviour
             headerStyle = new GUIStyle(GUI.skin.label) { richText = true, fontSize = 14, fontStyle = FontStyle.Bold };
         }
 
-        windowRect = GUI.Window(WindowId, windowRect, DrawWindow, "디버그 (F1)");
+        bool inBattle = GameManager.Instance != null && GameManager.Instance.State == GameManager.GameState.Battle;
+        if (wasInBattle != inBattle)
+        {
+            wasInBattle = inBattle;
+            collapsed = !inBattle;
+        }
+
+        windowRect.height = collapsed ? CollapsedHeight : ExpandedHeight;
+        windowRect = GUI.Window(WindowId, windowRect, DrawWindow, collapsed ? "" : "디버그 (F1)");   // 접힌 창은 제목을 안에서 직접 그린다 (낮은 창에선 기본 제목이 잘림)
     }
 
     private void DrawWindow(int id)
     {
+        if (GUI.Button(new Rect(windowRect.width - 24f, 2f, 20f, 16f), collapsed ? "+" : "–"))
+            collapsed = !collapsed;
+
+        if (collapsed)
+        {
+            GUI.Label(new Rect(8f, 1f, windowRect.width - 40f, 20f), "디버그 (F1) · 펼치기 →");
+            GUI.DragWindow(new Rect(0f, 0f, 10000f, 20f));
+            return;
+        }
+
         scroll = GUILayout.BeginScrollView(scroll);
 
         DrawDemo();
