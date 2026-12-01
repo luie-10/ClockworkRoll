@@ -28,7 +28,7 @@ MonoBehaviour:
     diceDetail: 3
     minRoll: 3
     maxRoll: 6
-    diceEffectDescription: "[\uD569 \uC2B9\uB9AC\uC2DC] \uB9C8\uBE44 1"
+    diceEffectDescription: "[맞물림 승리시] 정지 1"
     effects:
     - trigger: 1
       effect: 8

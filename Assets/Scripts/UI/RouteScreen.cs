@@ -842,7 +842,7 @@ public class RouteScreen : MonoBehaviour
         };
         bench.options.Add(new EventOption
         {
-            label = "❖ 흡수한 태엽판 1장을 정화한다  →  침식이 사라진다",
+            label = "❖ 흡수한 태엽판 1장을 정화한다  →  뒤틀림이 사라진다",
             available = () => Deck.Exists(e => e.absorbed),
             run = Purify,
         });
@@ -1119,7 +1119,7 @@ public class RouteScreen : MonoBehaviour
     private IEnumerator Purify()
     {
         DeckEntry picked = null;
-        yield return PickDeckEntry(titleText.text, "정화할 ❖ 태엽판을 고른다. 다시는 침식이 일어나지 않는다.",
+        yield return PickDeckEntry(titleText.text, "정화할 ❖ 태엽판을 고른다. 다시는 뒤틀림이 일어나지 않는다.",
             e => e.absorbed, "이 태엽판을 정화한다", null, e => picked = e);
 
         picked.absorbed = false;
@@ -1516,7 +1516,7 @@ public class RouteScreen : MonoBehaviour
         band.raycastTarget = false;
         UIBuilder.Place(band.rectTransform, Vector2.zero, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(6f, 0f), new Vector2(5f, -14f));
 
-        string name = e.absorbed ? $"<color={UITheme.HexAbsorb}>❖ {e.data.cardName}</color>  <size=14><color={UITheme.HexAbsorb}>침식 {e.corruption}</color></size>" : e.data.cardName;
+        string name = e.absorbed ? $"<color={UITheme.HexAbsorb}>❖ {e.data.cardName}</color>  <size=14><color={UITheme.HexAbsorb}>뒤틀림 {e.corruption}</color></size>" : e.data.cardName;
         Text t = UIBuilder.Label("Text", tile.transform,
             $"<b>{name}</b>\n<size=15><color={UITheme.HexKi}>기력 {e.data.cost}</color>  {DiceInfo.Summary(e.data)}</size>",
             19, UITheme.TextMain, TextAnchor.MiddleLeft);

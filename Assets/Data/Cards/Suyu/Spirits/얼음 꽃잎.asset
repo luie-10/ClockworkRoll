@@ -28,7 +28,7 @@ MonoBehaviour:
     diceDetail: 1
     minRoll: 4
     maxRoll: 7
-    diceEffectDescription: "[\uC801\uC911\uC2DC] \uB9C8\uBE44 1"
+    diceEffectDescription: "[적중시] 정지 1"
     effects:
     - trigger: 0
       effect: 8
@@ -39,7 +39,7 @@ MonoBehaviour:
     diceDetail: 1
     minRoll: 4
     maxRoll: 7
-    diceEffectDescription: "[\uC801\uC911\uC2DC] \uD5C8\uC57D 2"
+    diceEffectDescription: "[적중시] 풀림 2"
     effects:
     - trigger: 0
       effect: 6
@@ -50,7 +50,7 @@ MonoBehaviour:
     diceDetail: 1
     minRoll: 4
     maxRoll: 7
-    diceEffectDescription: "[\uC801\uC911\uC2DC] \uCDE8\uC57D 2"
+    diceEffectDescription: "[적중시] 균열 2"
     effects:
     - trigger: 0
       effect: 7

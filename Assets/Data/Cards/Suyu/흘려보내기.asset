@@ -28,7 +28,7 @@ MonoBehaviour:
     diceDetail: 4
     minRoll: 2
     maxRoll: 6
-    diceEffectDescription: "[\uD569 \uC2B9\uB9AC\uC2DC] \uBB3C +1"
+    diceEffectDescription: "[맞물림 승리시] 물 +1"
     effects:
     - trigger: 1
       effect: 34

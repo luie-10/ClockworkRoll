@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c432b655cc2ee62408eb86f1bf1d0dbc, type: 3}
+  m_Name: "\uC6A9\uC0AC\uC758 \uAC80"
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  enemyName: "\uC6A9\uC0AC\uC758 \uAC80"
+  nicknames:
+  - "\uC8FC\uC778 \uC5C6\uB294 \uB300\uAC80"
+  - "\uB9C8\uC9C0\uB9C9 \uC6A9\uC0AC\uC758 \uCE7C"
+  - "\uBA48\uCD98 \uC2DC\uAC01\uC758 \uAC80"
+  maxHp: 74
+  resistance:
+    slash: 0
+    thrust: 1
+    blunt: 0
+  sprite: {fileID: 21300000, guid: 86c4ea62889f9e946b7edc7548c0d23c, type: 3}
+  spriteHeight: 3.2
+  poses:
+    slash: {fileID: 0}
+    thrust: {fileID: 0}
+    blunt: {fileID: 0}
+    guard: {fileID: 0}
+    evade: {fileID: 0}
+    hit: {fileID: 0}
+    down: {fileID: 0}
+  modelPrefab: {fileID: 4545880477795882113, guid: b54e4aedc4e6b1f4eb5033e20b1c7bb8, type: 3}
+  tintColor: {r: 0.55, g: 0.8, b: 1, a: 1}
+  actionsPerRound: 1
+  behavior: 2
+  trait: 11
+  traitAmount: 3
+  extraTraits:
+  - trait: 1
+    amount: 3
+  deck:
+  - {fileID: 11400000, guid: 73caa73045924897ac87035bee2a0758, type: 2}
+  - {fileID: 11400000, guid: b48b11a81450446dba52e0bc2c7f5fa8, type: 2}
+  - {fileID: 11400000, guid: f64807cf60c54091afd4070d61398468, type: 2}
+  - {fileID: 11400000, guid: 149b1d3bbc0d48559b2a9a9bc868ac95, type: 2}
+  - {fileID: 11400000, guid: b66dd942cd8d4518953e030251d03c2f, type: 2}
+  barks:
+  - ...
+  - "\uC8FC\uC778 \uC5C6\uB294 \uCE7C\uB05D\uC774 \uB108\uB97C \uAC00\uB9AC\uD0A8\uB2E4."
+  - "\uAC80\uC774 \uB178\uB798\uD55C\uB2E4. \uC544\uC8FC \uC624\uB798\uB41C \uB178\uB798\uB97C."
+  attackBarks:
+  - "\uD55C \uBC88\uC774\uBA74 \uB41C\uB2E4."
+  - "\uBCA0\uC5B4\uB77C."
+  - "\uC6A9\uC0AC\uC758 \uC774\uB984\uC73C\uB85C."
+  hurtBarks:
+  - "\uCE7C\uB0A0\uC774 \uC6B4\uB2E4."
+  - "\uC544\uC9C1 \uAEBE\uC774\uC9C0 \uC54A\uC558\uB2E4."
+  deathBarks:
+  - "\uB2E4\uC74C \uC6A9\uC0AC\uB97C... \uAE30\uB2E4\uB9B0\uB2E4..."
+  - "\uCE7C\uC9D1\uC73C\uB85C... \uB3CC\uC544\uAC04\uB2E4..."
+  highlightCards:
+  - {fileID: 11400000, guid: 73caa73045924897ac87035bee2a0758, type: 2}
+  - {fileID: 11400000, guid: b48b11a81450446dba52e0bc2c7f5fa8, type: 2}

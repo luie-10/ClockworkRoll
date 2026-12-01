@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 ///   - 비네트: 화면 가장자리를 살짝 어둡게 해 시선을 무대 가운데로 모은다
 ///   - 색 보정: 밝은 빛이 하얗게 뭉개지지 않게 눌러 주고(톤 매핑), 대비와 채도를 조금 올린다
 ///   - 필름 입자: 아주 옅은 입자로 단색 면(안개 · 벽)의 밋밋함과 색 띠를 가린다
-///   - 타격 펄스: 큰 타격이 들어가는 순간 색이 살짝 갈라지고(색수차) 가장자리가 조여든다 — StagePostFX.Punch()
+///   - 충격 펄스: 큰 충격이 들어가는 순간 색이 살짝 갈라지고(색수차) 가장자리가 조여든다 — StagePostFX.Punch()
 ///   - 계단 현상 제거(FXAA): 3D 배경의 모서리를 부드럽게
 ///
 /// 씬에 따로 넣을 필요 없다 — 씬이 열릴 때마다 Main Camera에 자동으로 붙는다.
@@ -39,12 +39,12 @@ public class StagePostFX : MonoBehaviour
     [Header("필름 입자")]
     [Range(0f, 0.5f)] public float grainIntensity = 0.1f;
 
-    [Header("타격 펄스 (큰 타격 순간)")]
+    [Header("충격 펄스 (큰 충격 순간)")]
     [Tooltip("평소 색수차 (화면 가장자리의 색 갈라짐). 0 = 없음")]
     [Range(0f, 0.5f)] public float chromaticBase = 0.04f;
-    [Tooltip("가장 센 타격에서 더해지는 색수차")]
+    [Tooltip("가장 센 충격에서 더해지는 색수차")]
     [Range(0f, 1.5f)] public float chromaticPunch = 0.75f;
-    [Tooltip("가장 센 타격에서 더해지는 비네트")]
+    [Tooltip("가장 센 충격에서 더해지는 비네트")]
     [Range(0f, 0.3f)] public float vignettePunch = 0.1f;
     [Tooltip("펄스가 가라앉는 데 걸리는 시간(초)")]
     public float punchTime = 0.35f;
@@ -61,10 +61,10 @@ public class StagePostFX : MonoBehaviour
     private PostProcessingProfile profile;
 
     private static StagePostFX instance;
-    private float punch;          // 지금 남아 있는 타격 펄스 (0~1)
+    private float punch;          // 지금 남아 있는 충격 펄스 (0~1)
     private float appliedPunch = -1f;
 
-    /// <summary>큰 타격 순간 화면을 한 번 울린다 (0~1). 더 센 펄스가 남아 있으면 무시된다.</summary>
+    /// <summary>큰 충격 순간 화면을 한 번 울린다 (0~1). 더 센 펄스가 남아 있으면 무시된다.</summary>
     public static void Punch(float strength)
     {
         if (instance != null) instance.punch = Mathf.Max(instance.punch, Mathf.Clamp01(strength));
@@ -137,7 +137,7 @@ public class StagePostFX : MonoBehaviour
         if (toggleKey != KeyCode.None && Input.GetKeyDown(toggleKey) && behaviour != null)
             GraphicsOptions.SetPostFX(!behaviour.enabled);   // 단축키로 바꿔도 설정 창과 같은 값
 
-        // 타격 펄스: 히트스톱(시간 정지) 중에도 가라앉도록 unscaled
+        // 충격 펄스: 히트스톱(시간 정지) 중에도 가라앉도록 unscaled
         if (punch > 0f) punch = Mathf.Max(0f, punch - Time.unscaledDeltaTime / Mathf.Max(0.05f, punchTime));
         if (profile != null && !Mathf.Approximately(punch, appliedPunch)) ApplyPunch();
     }

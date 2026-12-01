@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c432b655cc2ee62408eb86f1bf1d0dbc, type: 3}
+  m_Name: "시간 영감"
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  enemyName: "시간 영감"
+  nicknames:
+  - "괘종 영감"
+  - "거꾸로 영감"
+  - "백 년 묵은 시계"
+  maxHp: 92
+  resistance:
+    slash: 1
+    thrust: 0
+    blunt: 0
+  sprite: {fileID: 0}
+  spriteHeight: 3.2
+  poses:
+    slash: {fileID: 0}
+    thrust: {fileID: 0}
+    blunt: {fileID: 0}
+    guard: {fileID: 0}
+    evade: {fileID: 0}
+    hit: {fileID: 0}
+    down: {fileID: 0}
+  modelPrefab: {fileID: 0}
+  tintColor: {r: 0.45, g: 0.28, b: 0.16, a: 1}
+  actionsPerRound: 2
+  behavior: 2
+  trait: 18
+  traitAmount: 1
+  extraTraits:
+  - trait: 2
+    amount: 3
+  deck:
+  - {fileID: 11400000, guid: 46611fc120224ecf84c338fef2852255, type: 2}
+  - {fileID: 11400000, guid: 76cfb0a6a8f943d7bf7c83798fed877f, type: 2}
+  - {fileID: 11400000, guid: 52c88495eaad40bc8c79eaf6e08e8208, type: 2}
+  - {fileID: 11400000, guid: 640460da03a541ca898d178b78bfb6a1, type: 2}
+  - {fileID: 11400000, guid: f6c7eda6eb92490895eb13a212170e31, type: 2}
+  - {fileID: 11400000, guid: b5afcd83cfb44d1da9029ea0cfe29cbf, type: 2}
+  barks:
+  - "허허, 시간이란 거꾸로 흘러야 제맛이지."
+  - "째깍... 깍째..."
+  - "젊은이, 아까 그 시각으로 돌아가 볼까?"
+  attackBarks:
+  - "되감아라!"
+  - "지난 시각이다!"
+  - "허허, 늦었구먼!"
+  hurtBarks:
+  - "에구구, 허리야."
+  - "시간이... 엉키는군."
+  deathBarks:
+  - "이제야... 제 시각이구나..."
+  - "종이... 마지막으로... 울린다..."
+  highlightCards:
+  - {fileID: 11400000, guid: 52c88495eaad40bc8c79eaf6e08e8208, type: 2}
+  - {fileID: 11400000, guid: b5afcd83cfb44d1da9029ea0cfe29cbf, type: 2}

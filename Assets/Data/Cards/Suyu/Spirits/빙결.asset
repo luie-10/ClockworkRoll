@@ -28,7 +28,7 @@ MonoBehaviour:
     diceDetail: 1
     minRoll: 4
     maxRoll: 7
-    diceEffectDescription: "[\uC801\uC911\uC2DC] \uB9C8\uBE44 2"
+    diceEffectDescription: "[적중시] 정지 2"
     effects:
     - trigger: 0
       effect: 8

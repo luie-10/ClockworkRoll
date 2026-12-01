@@ -28,7 +28,7 @@ MonoBehaviour:
     diceDetail: 3
     minRoll: 5
     maxRoll: 9
-    diceEffectDescription: "[\uD569 \uC2B9\uB9AC\uC2DC] \uC778\uB0B4 2 \uC5BB\uC74C"
+    diceEffectDescription: "[맞물림 승리시] 견고 2 얻음"
     effects:
     - trigger: 1
       effect: 5

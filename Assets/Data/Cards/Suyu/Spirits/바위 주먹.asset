@@ -28,7 +28,7 @@ MonoBehaviour:
     diceDetail: 2
     minRoll: 4
     maxRoll: 7
-    diceEffectDescription: "[\uC801\uC911\uC2DC] \uD5C8\uC57D 1"
+    diceEffectDescription: "[적중시] 풀림 1"
     effects:
     - trigger: 0
       effect: 6

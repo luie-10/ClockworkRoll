@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c432b655cc2ee62408eb86f1bf1d0dbc, type: 3}
+  m_Name: "해와 달의 파수꾼"
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  enemyName: "해와 달의 파수꾼"
+  nicknames:
+  - "새벽의 파수꾼"
+  - "황혼의 파수꾼"
+  - "두 얼굴의 시계지기"
+  maxHp: 56
+  resistance:
+    slash: 0
+    thrust: 0
+    blunt: 0
+  sprite: {fileID: 0}
+  spriteHeight: 2.4
+  poses:
+    slash: {fileID: 0}
+    thrust: {fileID: 0}
+    blunt: {fileID: 0}
+    guard: {fileID: 0}
+    evade: {fileID: 0}
+    hit: {fileID: 0}
+    down: {fileID: 0}
+  modelPrefab: {fileID: 0}
+  tintColor: {r: 0.79, g: 0.64, b: 0.42, a: 1}
+  actionsPerRound: 2
+  behavior: 7
+  trait: 0
+  traitAmount: 0
+  extraTraits: []
+  deck:
+  - {fileID: 11400000, guid: d640f4abc45c4978a85c3370e44ab593, type: 2}
+  - {fileID: 11400000, guid: 1859616d2ed64213b0abed1e85d0e802, type: 2}
+  - {fileID: 11400000, guid: 15c999662a7c469f9818067ec00f7b2c, type: 2}
+  - {fileID: 11400000, guid: 06ca2cb86f8941d8a129498142c942f7, type: 2}
+  - {fileID: 11400000, guid: 3f63ffa61ee743c1845fe80a32ab807f, type: 2}
+  - {fileID: 11400000, guid: b12185f22543499299bfed29996b7494, type: 2}
+  barks:
+  - "해가 지면, 나는 바뀐다."
+  - "아침엔 칼, 밤엔 방패."
+  - "시계는 거짓말을 하지 않는다."
+  attackBarks:
+  - "해가 떠 있는 동안은!"
+  - "정오다!"
+  hurtBarks:
+  - "달이 가려 준다."
+  - "아직 밤은 멀었다."
+  deathBarks:
+  - "해도... 달도... 지는구나..."
+  - "이제... 영원한 밤..."

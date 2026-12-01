@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// 덱에서 꺼내진 카드 1장의 런타임 인스턴스.
-/// DeckEntry(덱 단위 정보: 흡수 여부, 침식)와 CardData(원본 에셋)를 함께 들고 있다.
+/// DeckEntry(덱 단위 정보: 흡수 여부, 뒤틀림)와 CardData(원본 에셋)를 함께 들고 있다.
 /// </summary>
 public class CardInstance
 {

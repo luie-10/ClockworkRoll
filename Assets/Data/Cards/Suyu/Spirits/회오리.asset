@@ -28,7 +28,7 @@ MonoBehaviour:
     diceDetail: 4
     minRoll: 4
     maxRoll: 7
-    diceEffectDescription: "[\uD569 \uC2B9\uB9AC\uC2DC] \uC0C1\uB300\uC758 \uB2E4\uC74C
+    diceEffectDescription: "[맞물림 승리시] 상대의 다음
       \uCE78 \uD30C\uAD34"
     effects:
     - trigger: 1

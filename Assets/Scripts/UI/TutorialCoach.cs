@@ -6,9 +6,11 @@ using UnityEngine.UI;
 /// <summary>
 /// 튜토리얼 — 처음 하는 사람에게 규칙을 "그 일이 처음 일어나는 순간"에 하나씩 알려 준다.
 ///
-/// 한꺼번에 설명하지 않는다: 시계판 → 시각 고르기와 합 → 기력 → 시계 진행 → 장력 → 아침 · 밤 → 기억 삼키기 → 지도 …
-/// 순서로, 그 장면이 처음 나왔을 때만 화면 위쪽에 설명 상자가 뜬다.
-/// 상자가 떠 있는 동안은 게임이 멈추고(timeScale 0) 화면이 회색으로 덮인다 — [알겠어](또는 Enter · Space · F1)를 눌러야 이어진다.
+/// 첫 전투는 "해 보기"로 배운다: 태엽판 누르기 → 적 누르기 → (시계판과 맞물림 설명) → 시계 진행 누르기.
+///   해 보기 단계는 게임을 멈추지 않는다. 누를 곳에 황동 테두리가 깜빡이고, 위쪽 상자에 한 줄로 할 일만 알려 준다.
+///   그 행동을 하면 저절로 다음 단계로 넘어간다 (이미 해 버렸으면 조용히 건너뛴다). [건너뛰기]로 넘길 수도 있다.
+/// 그 뒤 장력 · 아침 · 밤 · 기억 삼키기 · 지도 같은 개념은 그 장면이 처음 나왔을 때 짧은 설명 상자로 알려 준다.
+///   설명 상자가 떠 있는 동안은 게임이 멈추고(timeScale 0) 화면이 회색으로 덮인다 — [알겠어](또는 Enter · Space · F1)를 눌러야 이어진다.
 /// 한 번 본 설명은 다시 뜨지 않는다 (PlayerPrefs). 상자의 [튜토리얼 끄기] 또는 멈춤 메뉴에서 끄고 켠다.
 /// 앞 단계를 보기 전에는 뒤 단계가 뜨지 않는다 — 정말로 한 번에 하나씩.
 ///
@@ -48,6 +50,9 @@ public class TutorialCoach : MonoBehaviour
         public string id, title, body;
         public Func<bool> when;     // 이 장면이 지금 일어나고 있는가
         public bool ordered = true; // 앞 단계를 다 본 뒤에만 (false = 순서와 상관없이 그 장면에서)
+        public Func<bool> done;     // 해 보기 단계: 이 행동을 했는가 (null = 읽고 넘기는 설명 상자)
+        public Func<Rect?> target;  // 해 보기 단계: 눌러야 할 곳 (화면 좌표). null이면 테두리 없음
+        public bool Guided { get { return done != null; } }
     }
 
     // ─────────────────────────── 단계 ───────────────────────────
@@ -63,33 +68,44 @@ public class TutorialCoach : MonoBehaviour
     {
         new Step
         {
-            id = "dial", title = "시계판과 태엽판",
-            body = "아래 손패의 <b>태엽판</b>(카드)을 고르고 <b>노릴 적</b>을 누른다. <b>놓은 순서대로</b> 1시부터 이어 붙는다.\n" +
-                   "같은 시각에 <b>노린 그 적</b>이 움직이면 <b>합</b>이 된다 (이때는 적이 먼저 친다).\n" +
-                   "<b>시계판</b>에는 적이 움직이는 시각이 늘 보인다. <b>정밀 이상</b>의 태엽판은 그 시각을 골라 직접 놓을 수 있다.",
+            id = "pick", title = "태엽판 고르기",
+            body = "손패에서 <b>테두리가 깜빡이는 태엽판</b>(카드)을 눌러 보세요.\n태엽판은 이번 라운드에 할 행동입니다.",
             when = () => PlayerTurn,
+            done = () => InBattle && (Bm.PendingCard != null || Bm.PlayerActions.Count > 0),
+            target = () => HandCardRect(),
         },
         new Step
         {
-            id = "clash", title = "시각 고르기 · 합", ordered = false,
-            body = "정밀 이상의 태엽판을 골랐다. 시계판에서 <b>놓을 시각</b>을 직접 고를 수 있다.\n" +
-                   "적의 칸과 <b>같은 시각</b>에 겹치면 <b>합</b>이 된다. 서로 주사위를 굴려 위력이 높은 쪽만 효과를 낸다.\n" +
-                   "빈 시각에 놓으면 막히지 않고 <b>일방 공격</b>. 다시 누르면 선택 취소.",
-            when = () => PlayerTurn && Bm.PendingChoosesTime,
+            id = "target", title = "노릴 적 누르기",
+            body = "이제 <b>노릴 적</b>을 눌러 보세요 (숫자 키도 됩니다).\n태엽판이 그 적이 움직이는 시각에 <b>맞부딪히게</b> 놓입니다. 적에 마우스를 올리면 <b>예상 승률</b>이 보여요.",
+            when = () => PlayerTurn && Bm.PendingCard != null && !Bm.PendingChoosesTime,
+            done = () => InBattle && Bm.PlayerActions.Count > 0,
+            target = () => EnemyRect(),
         },
         new Step
         {
-            id = "ki", title = "기력",
-            body = "태엽판을 놓을 때마다 왼쪽 아래 <b>구슬(기력)</b>이 빠진다. 구슬이 모자라면 그 태엽판은 어둡게 잠긴다.\n" +
-                   "기력은 라운드마다 다시 차고, 남은 기력은 넘어가지 않으니 아끼지 말고 쓰자.",
-            when = () => PlayerTurn && Bm.CurrentKi < Bm.MaxKi,
+            id = "dial", title = "시계판과 맞물림",
+            body = "방금 놓은 태엽판이 <b>시계판</b>에 올라갔습니다. 적이 움직이는 시각도 시계판에 늘 보입니다.\n" +
+                   "같은 시각에 적의 <b>칸</b>(주사위)이 있으면 <b>맞물림</b>(주사위 대결): 서로 굴려 높은 쪽만 효과를 냅니다. <b>빨간 테</b> = 적의 공격.",
+            when = () => PlayerTurn && Bm.PlayerActions.Count > 0,
         },
         new Step
         {
             id = "advance", title = "시계 진행",
-            body = "다 놓았으면 <b>시계 진행 ▶</b>(또는 Space). 바늘이 1시부터 돌며 놓인 칸들이 차례로 굴러간다.\n" +
-                   "낼 수 있는 태엽판이 없으면 버튼 둘레가 빛난다.",
-            when = () => PlayerTurn && Bm.CurrentKi < Bm.MaxKi,
+            body = "남은 <b>구슬(기력)</b>으로 태엽판을 더 놓거나, 다 놓았으면 <b>시계 진행 ▶</b>(Space)을 눌러 보세요.\n" +
+                   "기력은 라운드마다 다시 찹니다. 남겨 봐야 넘어가지 않아요.",
+            when = () => PlayerTurn && Bm.PlayerActions.Count > 0,
+            done = () => InBattle && Bm.Phase != BattleManager.BattlePhase.PlayerTurn,
+            target = () => Bm.endTurnButton != null ? ScreenRect(Bm.endTurnButton.transform as RectTransform) : null,
+        },
+        new Step
+        {
+            id = "clash", title = "시각 고르기", ordered = false,
+            body = "<b>정밀 이상</b> 태엽판은 시각을 직접 고릅니다. 시계판에서 <b>적의 칸과 같은 시각</b>을 누르면 맞물림,\n" +
+                   "빈 시각을 누르면 막히지 않는 <b>일방 공격</b>. 적을 누르면 그 적의 칸에 맞춰 줍니다.",
+            when = () => PlayerTurn && Bm.PendingChoosesTime,
+            done = () => !PlayerTurn || Bm.PendingCard == null,
+            target = () => DialRect(),
         },
         new Step
         {
@@ -100,9 +116,9 @@ public class TutorialCoach : MonoBehaviour
         },
         new Step
         {
-            id = "victory", title = "기억 삼키기 · 침식",
-            body = "이긴 뒤엔 쓰러진 적의 태엽판(기억)을 골라 덱에 삼킬 수 있다. 강하지만 <b>침식</b>이 붙는다.\n" +
-                   "같은 기억을 또 삼키면 침식이 깊어지고, 침식된 태엽판은 가끔 뜻대로 움직이지 않는다.",
+            id = "victory", title = "기억 삼키기 · 뒤틀림",
+            body = "이긴 뒤엔 쓰러진 적의 태엽판(기억)을 골라 덱에 삼킬 수 있다. 강하지만 <b>뒤틀림</b>이 붙는다.\n" +
+                   "같은 기억을 또 삼키면 뒤틀림이 깊어지고, 뒤틀린 태엽판은 가끔 뜻대로 움직이지 않는다.",
             when = () => VictoryScreen.IsOpen,
         },
         new Step
@@ -128,9 +144,86 @@ public class TutorialCoach : MonoBehaviour
         },
     };
 
+    // ─────────────────────────── 누를 곳 찾기 (화면 좌표) ───────────────────────────
+
+    private static CardView[] cardCache;
+    private static float cardCacheAt = -1f;
+
+    /// <summary>지금 낼 수 있는 손패 카드 중 가장 왼쪽 것</summary>
+    private static Rect? HandCardRect()
+    {
+        if (cardCache == null || Time.unscaledTime - cardCacheAt > 0.25f)
+        {
+            cardCache = UnityEngine.Object.FindObjectsByType<CardView>(FindObjectsSortMode.None);
+            cardCacheAt = Time.unscaledTime;
+        }
+        Rect? best = null;
+        foreach (CardView v in cardCache)
+        {
+            if (v == null || !v.isActiveAndEnabled || v.BoundCard == null || v.BoundCard.data == null) continue;
+            CardData d = v.BoundCard.data;
+            if (!Bm.CanAfford(d.cost) || !Bm.HasTensionFor(d) || d.instant) continue;
+            Rect? r = ScreenRect(v.transform as RectTransform);
+            if (r.HasValue && (!best.HasValue || r.Value.xMin < best.Value.xMin)) best = r;
+        }
+        return best;
+    }
+
+    /// <summary>지정한 적 (없으면 살아 있는 첫 적)</summary>
+    private static Rect? EnemyRect()
+    {
+        Unit u = Bm.FocusTarget;
+        if (u == null || !u.IsAlive)
+            foreach (Unit e in Bm.Enemies) if (e != null && e.IsAlive) { u = e; break; }
+        if (u == null) return null;
+        Camera cam = Camera.main;
+        if (cam == null) return null;
+
+        Bounds b;
+        Collider col = u.GetComponent<Collider>();
+        Renderer ren = u.GetComponentInChildren<Renderer>();
+        if (col != null && col.enabled) b = col.bounds;
+        else if (ren != null) b = ren.bounds;
+        else return null;
+
+        Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = new Vector2(float.MinValue, float.MinValue);
+        for (int i = 0; i < 8; i++)
+        {
+            Vector3 c = new Vector3(i % 2 == 0 ? b.min.x : b.max.x, (i / 2) % 2 == 0 ? b.min.y : b.max.y, i < 4 ? b.min.z : b.max.z);
+            Vector3 p = cam.WorldToScreenPoint(c);
+            if (p.z < 0f) return null;
+            min = Vector2.Min(min, p); max = Vector2.Max(max, p);
+        }
+        return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+    }
+
+    private static Rect? DialRect()
+    {
+        ClockDial dial = UnityEngine.Object.FindFirstObjectByType<ClockDial>();
+        return dial != null ? ScreenRect(dial.transform as RectTransform) : null;
+    }
+
+    private static readonly Vector3[] corners = new Vector3[4];
+
+    private static Rect? ScreenRect(RectTransform rt)
+    {
+        if (rt == null || !rt.gameObject.activeInHierarchy) return null;
+        Canvas canvas = rt.GetComponentInParent<Canvas>();
+        if (canvas == null) return null;
+        canvas = canvas.rootCanvas;
+        Camera cam = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        rt.GetWorldCorners(corners);
+        Vector2 a = RectTransformUtility.WorldToScreenPoint(cam, corners[0]);
+        Vector2 c = RectTransformUtility.WorldToScreenPoint(cam, corners[2]);
+        return Rect.MinMaxRect(Mathf.Min(a.x, c.x), Mathf.Min(a.y, c.y), Mathf.Max(a.x, c.x), Mathf.Max(a.y, c.y));
+    }
+
     // ─────────────────────────── 화면 ───────────────────────────
 
-    private GameObject root, box;
+    private GameObject root, box, shadeGo;
+    private RectTransform rootRect, ring, arrow;
+    private CanvasGroup ringGroup;
+    private Text okLabel;
     private Button okButton;
     private bool holding;          // 이 상자가 시간을 멈춰 두고 있는가
     private int closedFrame = -1;
@@ -138,7 +231,7 @@ public class TutorialCoach : MonoBehaviour
     /// <summary>설명 상자가 떠 있는가 (닫은 그 프레임도 포함 — 알겠어를 누른 클릭이 뒤 화면까지 넘기지 않게)</summary>
     public static bool IsOpen
     {
-        get { return instance != null && ((instance.showing != null && instance.root.activeSelf) || Time.frameCount == instance.closedFrame); }
+        get { return instance != null && ((instance.showing != null && !instance.showing.Guided && instance.root.activeSelf) || Time.frameCount == instance.closedFrame); }
     }
     private Text titleText, bodyText, stepText;
     private Step showing;
@@ -163,15 +256,34 @@ public class TutorialCoach : MonoBehaviour
     private void Build(Transform canvas)
     {
         Vector2 top = new Vector2(0.5f, 1f);
-        // 회색 막: 게임 화면을 흐리게 덮고, 뒤를 누르지 못하게 막는다
-        Image shade = UIBuilder.Panel("Shade", canvas, new Color(0.16f, 0.16f, 0.18f, 0.62f), false);
+        rootRect = UIBuilder.Rect("Coach", canvas);
+        UIBuilder.Stretch(rootRect);
+        root = rootRect.gameObject;
+
+        // 회색 막: 설명 상자일 때만 — 게임 화면을 흐리게 덮고, 뒤를 누르지 못하게 막는다
+        Image shade = UIBuilder.Panel("Shade", root.transform, new Color(0.16f, 0.16f, 0.18f, 0.62f), false);
         shade.sprite = null;
         UIBuilder.Stretch(shade.rectTransform);
         shade.raycastTarget = true;
         UIPop.Ensure(shade.gameObject, 1f, 0.16f);
-        root = shade.gameObject;
+        shadeGo = shade.gameObject;
 
-        Image bg = UIBuilder.Panel("Box", shade.transform, UITheme.Window);
+        // 해 보기: 누를 곳을 감싸는 깜빡이는 황동 테두리 + 화살표 (클릭은 그대로 통과)
+        ring = UIBuilder.Rect("Ring", root.transform);
+        ring.anchorMin = ring.anchorMax = new Vector2(0.5f, 0.5f);
+        ringGroup = ring.gameObject.AddComponent<CanvasGroup>();
+        ringGroup.blocksRaycasts = false;
+        ringGroup.interactable = false;
+        RingSide(new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 5f));
+        RingSide(new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 5f));
+        RingSide(new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(5f, 0f));
+        RingSide(new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f), new Vector2(5f, 0f));
+        Text arrowText = UIBuilder.Label("Arrow", ring, "▼", 44, UITheme.Gold, TextAnchor.LowerCenter);
+        arrowText.raycastTarget = false;
+        arrow = arrowText.rectTransform;
+        UIBuilder.Place(arrow, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(80f, 56f));
+
+        Image bg = UIBuilder.Panel("Box", root.transform, UITheme.Window);
         UIBuilder.Place(bg.rectTransform, top, top, top, new Vector2(0f, -86f), new Vector2(760f, 196f));
         UITheme.Elevate(bg, 0.7f);
         UIPop.Ensure(bg.gameObject, 0.95f, 0.14f);
@@ -198,6 +310,7 @@ public class TutorialCoach : MonoBehaviour
 
         Button ok = UIBuilder.Button("Ok", bg.transform, "알겠어", UITheme.BrassFill, 20);
         UITheme.StyleButton(ok, true, 20);
+        okLabel = ok.GetComponentInChildren<Text>();
         UIBuilder.Place((RectTransform)ok.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-18f, 14f), new Vector2(150f, 40f));
         ok.onClick.AddListener(Dismiss);
         okButton = ok;
@@ -208,6 +321,37 @@ public class TutorialCoach : MonoBehaviour
         off.onClick.AddListener(() => Enabled = false);
 
         root.SetActive(false);
+    }
+
+    private void RingSide(Vector2 min, Vector2 max, Vector2 pivot, Vector2 size)
+    {
+        Image side = UIBuilder.Panel("Side", ring, UITheme.Gold, false);
+        side.sprite = null;
+        side.raycastTarget = false;
+        UIBuilder.Place(side.rectTransform, min, max, pivot, Vector2.zero, size);
+    }
+
+    /// <summary>해 보기 테두리를 누를 곳에 맞춘다 (못 찾으면 숨김)</summary>
+    private void PlaceRing(Rect? screen)
+    {
+        if (!screen.HasValue) { ring.gameObject.SetActive(false); return; }
+        Vector2 a, b;
+        Rect r = screen.Value;
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(rootRect, r.min, null, out a);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(rootRect, r.max, null, out b);
+        const float pad = 10f, edge = 6f;
+        // 화면 밖으로 나간 부분은 잘라 낸다 (부채꼴 손패의 아래쪽 등) — 테두리 네 변이 늘 보이게
+        Rect area = rootRect.rect;
+        float inset = edge + pad;
+        Vector2 lo = new Vector2(Mathf.Max(Mathf.Min(a.x, b.x), area.xMin + inset), Mathf.Max(Mathf.Min(a.y, b.y), area.yMin + inset));
+        Vector2 hi = new Vector2(Mathf.Min(Mathf.Max(a.x, b.x), area.xMax - inset), Mathf.Min(Mathf.Max(a.y, b.y), area.yMax - inset));
+        a = lo; b = Vector2.Max(lo, hi);
+        ring.gameObject.SetActive(true);
+        ring.anchoredPosition = (a + b) * 0.5f;
+        ring.sizeDelta = new Vector2(Mathf.Abs(b.x - a.x) + pad * 2f, Mathf.Abs(b.y - a.y) + pad * 2f);
+        float t = Time.unscaledTime;
+        ringGroup.alpha = 0.55f + 0.45f * (0.5f + 0.5f * Mathf.Sin(t * 6f));
+        arrow.anchoredPosition = new Vector2(0f, 8f + 8f * Mathf.Abs(Mathf.Sin(t * 4f)));
     }
 
     private void Hide()
@@ -262,6 +406,18 @@ public class TutorialCoach : MonoBehaviour
             return;
         }
 
+        if (showing != null && showing.Guided)
+        {
+            if (SafeDone(showing)) { Complete(); return; }
+            if (!SafeWhen(showing)) { Hide(); return; }   // 장면이 지나갔다 (취소 등) — 다음에 다시
+            if (!root.activeSelf) root.SetActive(true);
+            Rect? target = null;
+            try { target = showing.target != null ? showing.target() : null; } catch { }
+            PlaceRing(target);
+            if (Time.unscaledTime - shownAt > 0.6f && Input.GetKeyDown(KeyCode.F1)) Dismiss();
+            return;
+        }
+
         if (showing != null)
         {
             if (!root.activeSelf) root.SetActive(true);
@@ -284,7 +440,10 @@ public class TutorialCoach : MonoBehaviour
         {
             Step s = Steps[i];
             bool seen = Seen(s);
-            if (!seen && (!s.ordered || !earlierUnseen) && SafeWhen(s)) { Show(s, i); return; }
+            bool turn = !s.ordered || !earlierUnseen;
+            // 해 보기 단계를 알려 주기 전에 이미 해 버렸다 → 조용히 넘긴다
+            if (!seen && turn && s.ordered && s.Guided && SafeDone(s)) { MarkSeen(s); continue; }
+            if (!seen && turn && SafeWhen(s)) { Show(s, i); return; }
             if (!seen && s.ordered) earlierUnseen = true;
         }
     }
@@ -294,6 +453,20 @@ public class TutorialCoach : MonoBehaviour
         try { return s.when(); } catch { return false; }
     }
 
+    private static bool SafeDone(Step s)
+    {
+        try { return s.done(); } catch { return false; }
+    }
+
+    /// <summary>해 보기 단계를 해냈다</summary>
+    private void Complete()
+    {
+        MarkSeen(showing);
+        Hide();
+        cooldown = 0.35f;
+        Sfx.Play(SfxId.Tock);
+    }
+
     private void Show(Step s, int index)
     {
         showing = s;
@@ -301,9 +474,14 @@ public class TutorialCoach : MonoBehaviour
         titleText.text = s.title;
         bodyText.text = s.body;
         int total = Steps.FindAll(x => x.ordered).Count;
-        stepText.text = s.ordered ? $"배우기 {Steps.FindAll(x => x.ordered).IndexOf(s) + 1} / {total}  ·  F1 넘기기" : "알아 두기  ·  F1 넘기기";
+        string kind = s.Guided ? "해 보기" : (s.ordered ? "배우기" : "알아 두기");
+        stepText.text = s.ordered ? $"{kind} {Steps.FindAll(x => x.ordered).IndexOf(s) + 1} / {total}  ·  F1 넘기기" : $"{kind}  ·  F1 넘기기";
+        shadeGo.SetActive(!s.Guided);
+        ((RectTransform)box.transform).sizeDelta = new Vector2(760f, s.Guided ? 178f : 196f);
+        if (okLabel != null) okLabel.text = s.Guided ? "건너뛰기" : "알겠어";
+        ring.gameObject.SetActive(false);
         root.SetActive(true);
-        Hold();
+        if (!s.Guided) Hold();
         Sfx.Play(SfxId.Tock);
     }
 

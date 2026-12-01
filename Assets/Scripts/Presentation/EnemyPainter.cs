@@ -22,6 +22,11 @@ public static class EnemyPainter
             c = SuyuPainter.Draw(pose);
             if (name != "수유") Wash(c, tint, 0.4f);
         }
+        else if (name.Contains("삼킴이"))   // 포식 보스 — 이름 끝의 ·반 / ·홀쭉이 배 모양 (BellyName)
+            c = Glutton(tint, pose, name.EndsWith("·홀쭉") ? 0f : name.EndsWith("·반") ? 0.5f : 1f);
+        else if (name.Contains("파수꾼")) c = SunMoonWarden(tint, pose, name.EndsWith("·밤"));   // 해와 달의 파수꾼 (낮밤형)
+        else if (name.Contains("만들어진")) c = MadeGod(tint, pose);         // 만들어진 신 (엘리트)
+        else if (name.Contains("신도")) c = Figure(pose, Cultist(tint));     // 그 신을 섬기는 신도
         else if (name.Contains("박쥐")) c = Bat(tint, pose);
         else if (name.Contains("사냥개")) c = Hound(tint, pose);
         else if (name.Contains("거인")) c = Figure(pose, Giant(tint));
@@ -228,6 +233,91 @@ public static class EnemyPainter
         l.weapon = Arm.Censer;
         l.robe = true;
         l.bulk = 1.08f; l.torso = 31f;
+        return l;
+    }
+
+    // ─────────────────────────── 해와 달의 파수꾼 (낮밤형) ───────────────────────────
+
+    /// <summary>[낮밤형] 밤 모습의 이름 — Illustrator 캐시 열쇠</summary>
+    public static string NightName(string name, bool night) { return night ? name + "·밤" : name; }
+
+    /// <summary>
+    /// 아침: 황금 갑옷 · 투구 · 칼, 뒤에 이글거리는 해 (공격형).
+    /// 밤: 남색 두건 로브, 뒤에 초승달, 앞에 별이 박힌 달 방패 (수비형).
+    /// </summary>
+    private static PixelCanvas SunMoonWarden(Color tint, Pose pose, bool night)
+    {
+        Look l = Base(night ? Color.Lerp(tint, new Color(0.16f, 0.2f, 0.42f), 0.75f) : Color.Lerp(tint, new Color(0.95f, 0.62f, 0.22f), 0.7f));
+        if (night)
+        {
+            l.accent = new Color(0.78f, 0.84f, 0.95f);
+            l.head = HeadKind.Hood;
+            l.weapon = Arm.None;
+            l.robe = true;
+            l.skin = new Color(0.82f, 0.84f, 0.92f);
+        }
+        else
+        {
+            l.accent = new Color(1f, 0.84f, 0.35f);
+            l.metal = new Color(1f, 0.85f, 0.5f);
+            l.head = HeadKind.GreatHelm;
+            l.weapon = Arm.Blade;
+            l.armor = true;
+            l.bulk = 1.08f;
+        }
+        PixelCanvas fig = Figure(pose, l);
+
+        // 뒤: 해 / 초승달
+        PixelCanvas c = new PixelCanvas(W, H);
+        Vector2 sky = new Vector2(44f, 100f);
+        if (night)
+        {
+            Color moon = new Color(0.86f, 0.9f, 1f);
+            c.Ellipse(sky.x, sky.y, 15f, 15f, moon);
+            c.EraseEllipse(sky.x + 7f, sky.y + 3f, 13f, 13f);
+            for (int k = 0; k < 4; k++) { Vector2 s = sky + Dir(200f + k * 40f) * 22f; c.Set(R_(s.x), R_(s.y), Color.white); c.Set(R_(s.x) + 1, R_(s.y), moon); }
+        }
+        else
+        {
+            Color sun = new Color(1f, 0.78f, 0.3f), sunCore = new Color(1f, 0.95f, 0.7f);
+            for (int k = 0; k < 12; k++)
+            {
+                float a = k * 30f + (pose == Pose.Idle ? 0f : 15f);
+                c.Polygon(new[] { sky + Dir(a - 7f) * 13f, sky + Dir(a) * (k % 2 == 0 ? 23f : 19f), sky + Dir(a + 7f) * 13f }, sun);
+            }
+            c.Ellipse(sky.x, sky.y, 14f, 14f, sun);
+            c.Ellipse(sky.x, sky.y, 10f, 10f, sunCore);
+        }
+        c.Layer(fig);
+
+        // 앞: 밤에는 별이 박힌 달 방패
+        if (night)
+        {
+            Vector2 sh = pose == Pose.Guard ? new Vector2(66f, 56f) : pose == Pose.Evade ? new Vector2(56f, 52f) : new Vector2(62f, 48f);
+            Color rim = new Color(0.78f, 0.84f, 0.95f), face = new Color(0.2f, 0.25f, 0.5f);
+            c.Ellipse(sh.x, sh.y, 13f, 19f, rim);
+            c.Ellipse(sh.x, sh.y, 10.5f, 16.5f, face);
+            c.Ellipse(sh.x - 1f, sh.y + 2f, 6f, 6f, rim);
+            c.EraseEllipse(sh.x + 2f, sh.y + 3.5f, 5f, 5f);
+            c.Ellipse(sh.x + 2f, sh.y + 3.5f, 5f, 5f, face);
+            c.Set(R_(sh.x + 3f), R_(sh.y - 7f), Color.white);
+            c.Set(R_(sh.x - 4f), R_(sh.y - 10f), Color.white);
+            c.Arc(sh.x, sh.y, 13.6f, 1f, 0f, 360f, Ink);
+            if (pose == Pose.Guard) c.Arc(sh.x + 4f, sh.y, 22f, 1.5f, -55f, 55f, new Color(0.7f, 0.8f, 1f, 0.6f));
+        }
+        return c;
+    }
+
+    /// <summary>신도: 만들어진 신을 섬기는 광신도 — 핏빛 두건 로브 · 금실 장식 · 향로</summary>
+    private static Look Cultist(Color tint)
+    {
+        Look l = Base(Color.Lerp(tint, new Color(0.45f, 0.08f, 0.1f), 0.45f));
+        l.accent = new Color(0.95f, 0.75f, 0.35f);
+        l.skin = new Color(0.86f, 0.8f, 0.74f);
+        l.head = HeadKind.Hood;
+        l.weapon = Arm.Censer;
+        l.robe = true;
+        l.bulk = 0.95f; l.torso = 30f;
         return l;
     }
 
@@ -1272,6 +1362,334 @@ public static class EnemyPainter
         c.Ellipse(mouth.x + 2f, mouth.y - 17f * gape, 1.6f, 2f, slime);
         if (pose == Pose.Guard) c.Arc(baseX, 34f, 34f, 1.5f, 110f, 250f, new Color(0.7f, 0.95f, 0.75f, 0.5f));
         if (pose == Pose.Slash) Trail(c, mouth + new Vector2(-12f, -4f), 22f, -60f, 55f);
+        return c;
+    }
+
+    // ─────────────────────────── 태엽 삼킴이 (포식 보스) ───────────────────────────
+
+    /// <summary>[포식] 배 모양 단계별 이름 — 0 = 빵빵(원래 이름) · 1 = 덜 빵빵 · 2 = 홀쭉. Illustrator 캐시 열쇠로도 쓴다</summary>
+    public static string BellyName(string name, int stage)
+    {
+        return stage <= 0 ? name : stage == 1 ? name + "·반" : name + "·홀쭉";
+    }
+
+    /// <summary>
+    /// 태엽을 배 터지게 삼킨 먹보. fill = 뱃속이 찬 정도 (1 빵빵 · 0.5 덜 빵빵 · 0 홀쭉).
+    /// 둥근 배에 유리 창이 있어 삼킨 태엽이 비치고, 꿰맨 자리마다 태엽이 삐져나온다. 등에는 큰 태엽 열쇠.
+    /// 다 뱉으면 배가 홀쭉하게 꺼져 갈비뼈가 드러나고 빈 창만 남는다.
+    /// </summary>
+    private static PixelCanvas Glutton(Color tint, Pose pose, float fill)
+    {
+        PixelCanvas c = new PixelCanvas(W, H);
+        tint = Color.Lerp(tint, new Color(0.62f, 0.5f, 0.42f), 0.25f);
+        tint.a = 1f;
+        Color skin = tint, skinDark = Cool(tint, 0.6f), skinLit = Color.Lerp(tint, new Color(1f, 0.95f, 0.85f), 0.3f);
+        Color belly = Color.Lerp(tint, new Color(0.95f, 0.88f, 0.72f), 0.5f);
+        Color glass = new Color(0.12f, 0.11f, 0.16f), glassLit = new Color(0.55f, 0.7f, 0.8f);
+        Color mouthDark = new Color(0.3f, 0.05f, 0.08f), tongue = new Color(0.85f, 0.35f, 0.4f);
+        Color spring = new Color(0.85f, 0.86f, 0.9f);
+        skinLit.a = belly.a = 1f;
+        bool thin = fill < 0.25f;
+        System.Random rng = new System.Random(11);
+
+        float dx = pose == Pose.Thrust ? 5f : pose == Pose.Slash ? 3f : pose == Pose.Evade ? -7f : pose == Pose.Hit ? -5f : pose == Pose.Guard ? -2f : 0f;
+        float squash = pose == Pose.Blunt ? 1.08f : 1f;                          // 배로 짓누를 때 옆으로 퍼진다
+        float gape = pose == Pose.Thrust ? 1f : pose == Pose.Slash ? 0.8f : pose == Pose.Blunt ? 0.6f : pose == Pose.Hit ? 0.5f : pose == Pose.Guard ? 0f : 0.18f;
+        float rx = Mathf.Lerp(14f, 31f, fill) * squash, ry = Mathf.Lerp(24f, 32f, fill) / squash;
+        float cx = 48f + dx, by = 10f + ry;
+
+        // 등의 큰 태엽 열쇠 (몸 뒤, 왼쪽)
+        float keyTilt = pose == Pose.Hit ? 25f : pose == Pose.Evade ? -15f : 0f;
+        Vector2 keyRoot = new Vector2(cx - rx * 0.92f, by + ry * 0.2f);
+        Vector2 keyEnd = keyRoot + Dir(180f + keyTilt) * 8f;
+        c.Line(keyRoot.x, keyRoot.y, keyEnd.x, keyEnd.y, 3f, BrassDark);
+        Vector2 kperp = Dir(90f + keyTilt);
+        c.Ellipse(keyEnd.x + kperp.x * 6f, keyEnd.y + kperp.y * 6f, 5f, 6f, Brass);
+        c.Ellipse(keyEnd.x - kperp.x * 6f, keyEnd.y - kperp.y * 6f, 5f, 6f, Brass);
+        c.EraseEllipse(keyEnd.x + kperp.x * 6f, keyEnd.y + kperp.y * 6f, 2f, 2.5f);
+        c.EraseEllipse(keyEnd.x - kperp.x * 6f, keyEnd.y - kperp.y * 6f, 2f, 2.5f);
+
+        // 뭉툭한 다리
+        float legSpread = thin ? 6f : rx * 0.45f;
+        for (int s = -1; s <= 1; s += 2)
+        {
+            float lx = cx + s * legSpread;
+            c.Ellipse(lx, 11f, thin ? 4.5f : 7f, 9f, skinDark);
+            c.Ellipse(lx + 3f, 3.5f, thin ? 6f : 8.5f, 3.5f, BrassDark);
+        }
+
+        // 배 (몸통 전체)
+        c.Ellipse(cx, by, rx, ry, skin);
+        c.Clip = true;
+        c.Ellipse(cx - rx * 0.55f, by + ry * 0.1f, rx * 0.55f, ry * 0.95f, skinDark);                 // 등 쪽 그늘
+        c.Ellipse(cx + rx * 0.22f, by - ry * 0.12f, rx * 0.72f, ry * 0.74f, belly);                   // 앞배
+        c.Ellipse(cx + rx * 0.1f, by + ry * 0.62f, rx * 0.5f, ry * 0.22f, skinLit);                   // 위쪽 빛
+
+        if (thin)
+        {
+            // 쭈글쭈글한 가죽 + 드러난 갈비뼈
+            for (int i = 0; i < 4; i++) c.Arc(cx + 3f, by + 6f - i * 6f, rx * 0.8f, 1.2f, 200f, 330f, skinDark);
+            for (int i = 0; i < 3; i++) c.Arc(cx + 4f, by - ry * 0.55f - i * 3f, rx * 0.6f, 1f, 190f, 350f, Cool(belly, 0.75f));
+        }
+        else
+        {
+            // 터질 듯 꿰맨 자리 (가로 실밥)
+            for (int i = 0; i < 2; i++)
+            {
+                float sy = by + ry * (0.35f - i * 0.75f);
+                c.Line(cx - rx * 0.5f, sy, cx + rx * 0.8f, sy + 2f, 1.2f, skinDark);
+                for (float sx = cx - rx * 0.45f; sx < cx + rx * 0.75f; sx += 5f)
+                    c.Line(sx, sy - 2.5f, sx + 1f, sy + 3f, 1f, new Color(0.9f, 0.85f, 0.75f));
+            }
+        }
+
+        // 유리 창 — 삼킨 태엽이 비친다
+        Vector2 win = new Vector2(cx + rx * 0.25f, by - ry * 0.05f);
+        float R = Mathf.Lerp(6.5f, 13f, fill);
+        c.Ellipse(win.x, win.y, R + 2.5f, R + 2.5f, Brass);
+        c.Ellipse(win.x, win.y, R, R, glass);
+        int coils = thin ? 1 : Mathf.RoundToInt(Mathf.Lerp(2f, 6f, fill));
+        for (int i = 0; i < coils; i++)
+        {
+            float a = (float)rng.NextDouble() * 360f, d = (float)rng.NextDouble() * R * 0.55f;
+            Vector2 p = win + Dir(a) * d + (thin ? new Vector2(0f, -R * 0.45f) : Vector2.zero);
+            float r = thin ? 2.2f : 2.5f + (float)rng.NextDouble() * 2f;
+            Color col = i % 2 == 0 ? spring : Brass;
+            c.Arc(p.x, p.y, r, 1f, 0f, 300f, col);
+            c.Arc(p.x + 0.6f, p.y, r * 0.55f, 1f, 30f, 330f, col);
+        }
+        c.Arc(win.x - R * 0.3f, win.y + R * 0.3f, R * 0.55f, 1.2f, 100f, 170f, glassLit);               // 유리 반사
+        for (int i = 0; i < 6; i++)                                                                     // 창 테두리 리벳
+        {
+            Vector2 rv = win + Dir(i * 60f + 15f) * (R + 1.2f);
+            c.Set(R_(rv.x), R_(rv.y), BrassDark);
+        }
+        c.Clip = false;
+
+        // 꿰맨 틈으로 삐져나온 태엽 (뱃속이 찰수록 많다)
+        int poke = thin ? 0 : Mathf.RoundToInt(fill * 6f);
+        for (int i = 0; i < poke; i++)
+        {
+            float a = Mathf.Lerp(-35f, 215f, (i + 0.5f) / Mathf.Max(1, poke)) + (float)rng.NextDouble() * 12f;
+            Vector2 on = new Vector2(cx, by) + new Vector2(Mathf.Cos(a * Mathf.Deg2Rad) * rx, Mathf.Sin(a * Mathf.Deg2Rad) * ry) * 0.96f;
+            Vector2 outer = on + Dir(a) * (6f + (float)rng.NextDouble() * 4f);
+            c.Line(on.x, on.y, outer.x, outer.y, 1.4f, spring);
+            c.Arc(outer.x, outer.y, 2.6f, 1.1f, 0f, 320f, i % 2 == 0 ? spring : Brass);
+        }
+
+        // 작은 팔 (막을 때는 배를 감싸고, 내려찍을 때는 번쩍 든다)
+        Vector2 shoulder = new Vector2(cx + rx * 0.7f, by + ry * 0.25f);
+        Vector2 paw = pose == Pose.Guard ? new Vector2(cx + rx * 0.55f, by - ry * 0.2f)
+                    : pose == Pose.Blunt ? shoulder + new Vector2(4f, 12f)
+                    : pose == Pose.Hit ? shoulder + new Vector2(-2f, 9f)
+                    : shoulder + new Vector2(6f, -5f);
+        c.Line(shoulder.x, shoulder.y, paw.x, paw.y, thin ? 3f : 4f, skin);
+        c.Ellipse(paw.x, paw.y, 3.5f, 3f, skinLit);
+
+        // 머리: 빵빵할수록 몸에 파묻힌다
+        float hx = cx + rx * 0.3f + (thin ? 3f : 0f) + (pose == Pose.Thrust ? 3f : 0f);
+        float hy = by + ry + Mathf.Lerp(10f, 5f, fill) + (pose == Pose.Blunt ? -3f : 0f);
+        float hr = thin ? 11f : 12.5f;
+        c.Ellipse(hx, hy, hr + 1f, hr, skin);
+        c.Clip = true;
+        c.Ellipse(hx - 4f, hy + 4f, hr * 0.6f, hr * 0.4f, skinLit);
+        c.Clip = false;
+        // 머리 위 작은 태엽 손잡이
+        c.Line(hx - 1f, hy + hr - 1f, hx - 1f, hy + hr + 5f, 2f, BrassDark);
+        c.Ellipse(hx - 1f, hy + hr + 6f, 3f, 2f, Brass);
+
+        // 입 — 얼굴 앞쪽을 가르는 큰 아가리 (톱니 이빨)
+        Vector2 m = new Vector2(hx + 6f, hy - 3.5f);
+        float open = 1.2f + gape * 6.5f;
+        float mw = thin ? 6.5f : 8.5f;
+        if (thin && gape < 0.3f)
+            c.Arc(m.x, m.y - 4f, 5f, 1.4f, 40f, 140f, mouthDark);   // 축 처진 입
+        else
+        {
+            c.Ellipse(m.x, m.y, mw, open, mouthDark);
+            c.Ellipse(m.x - 1f, m.y - open * 0.45f, mw * 0.55f, open * 0.35f, tongue);
+            for (int i = -2; i <= 2; i++)   // 위 · 아래 톱니 이빨
+            {
+                float tx = m.x + i * mw * 0.36f;
+                c.Polygon(new[] { new Vector2(tx - 1.6f, m.y + open), new Vector2(tx + 1.6f, m.y + open), new Vector2(tx, m.y + open - 2.6f) }, Color.white);
+                if (gape > 0.3f) c.Polygon(new[] { new Vector2(tx - 1.6f, m.y - open), new Vector2(tx + 1.6f, m.y - open), new Vector2(tx, m.y - open + 2.6f) }, Color.white);
+            }
+        }
+
+        // 눈: 작은 구슬눈 (홀쭉하면 커다란 배고픈 눈, 맞으면 질끈)
+        Vector2 eye = new Vector2(hx + 2f, hy + 4.5f);
+        if (pose == Pose.Hit)
+        {
+            c.Line(eye.x - 3f, eye.y + 1.5f, eye.x + 2f, eye.y, 1.4f, Ink);
+            c.Line(eye.x - 3f, eye.y - 1.5f, eye.x + 2f, eye.y, 1.4f, Ink);
+        }
+        else
+        {
+            float er = thin ? 3.6f : 2.6f;
+            c.Ellipse(eye.x, eye.y, er, er, Color.white);
+            c.Ellipse(eye.x + 0.8f, eye.y - (thin ? 0.8f : 0f), er * 0.5f, er * 0.55f, Ink);
+            if (thin) c.Line(eye.x - 4f, eye.y + 5f, eye.x + 3f, eye.y + 3f, 1.2f, skinDark);   // 처진 눈썹
+            else c.Line(eye.x - 3.5f, eye.y + 3.5f, eye.x + 3f, eye.y + 4.5f, 1.2f, skinDark);
+        }
+
+        Finish(c);
+
+        // 뱉는 순간: 입에서 튀어나오는 태엽 가시 + 속도선
+        if (gape >= 0.6f && !thin)
+        {
+            Vector2 tip = m + new Vector2(mw + 9f, 0f);
+            c.Line(m.x + mw - 1f, m.y, tip.x, tip.y, 1.6f, spring);
+            c.Arc(tip.x - 3f, tip.y, 3f, 1.2f, 0f, 320f, spring);
+            c.Polygon(new[] { tip + new Vector2(0f, 2f), tip + new Vector2(6f, 0f), tip + new Vector2(0f, -2f) }, Brass);
+            for (int i = -1; i <= 1; i++) c.Line(m.x + mw + 2f, m.y + i * 4f, m.x + mw + 7f, m.y + i * 5.5f, 1f, new Color(1f, 1f, 1f, 0.6f));
+        }
+        if (pose == Pose.Guard) c.Arc(cx, by, rx + 6f, 1.5f, -60f, 60f, new Color(1f, 0.9f, 0.6f, 0.55f));
+        return c;
+    }
+
+    private static int R_(float v) { return Mathf.RoundToInt(v); }
+
+    // ─────────────────────────── 만들어진 신 (엘리트) ───────────────────────────
+
+    /// <summary>
+    /// 신도들이 고철과 살덩이를 꿰매 만든 '신'. 이성이 없다.
+    /// 굽은 등 · 작게 파묻힌 머리(못 박힌 왕관 + 부서진 톱니 후광) · 철 가면에 빛나는 눈구멍 · 꿰매 막은 입,
+    /// 가슴에 박힌 빛나는 심장 톱니, 그리고 몸보다 큰 쇠주먹 두 개 (끊어진 족쇄가 매달려 있다).
+    /// </summary>
+    private static PixelCanvas MadeGod(Color tint, Pose pose)
+    {
+        PixelCanvas c = new PixelCanvas(W, H);
+        Color flesh = Color.Lerp(tint, new Color(0.78f, 0.72f, 0.66f), 0.35f);
+        Color fleshDark = Cool(flesh, 0.58f), fleshLit = Color.Lerp(flesh, new Color(1f, 0.96f, 0.9f), 0.3f);
+        Color plate = new Color(0.72f, 0.55f, 0.3f);
+        Color iron = new Color(0.33f, 0.32f, 0.36f), ironLit = new Color(0.58f, 0.58f, 0.63f), ironDark = new Color(0.17f, 0.16f, 0.19f);
+        Color glow = new Color(1f, 0.88f, 0.5f), wound = new Color(0.45f, 0.08f, 0.1f);
+        flesh.a = fleshLit.a = 1f;
+
+        float lean = pose == Pose.Thrust ? 7f : pose == Pose.Evade ? -7f : pose == Pose.Hit ? -6f : pose == Pose.Blunt ? -3f : pose == Pose.Slash ? 4f : 2f;
+        float crouch = pose == Pose.Blunt ? 5f : pose == Pose.Guard ? 4f : pose == Pose.Thrust ? 2f : 0f;
+        Vector2 hip = new Vector2(33f + lean * 0.3f, 32f - crouch);
+        Vector2 chest = new Vector2(35f + lean, 58f - crouch);
+
+        // 주먹 위치 (앞팔 / 뒷팔)
+        Vector2 shF = chest + new Vector2(15f, 10f), shB = chest + new Vector2(-10f, 13f);
+        Vector2 elF, fistF, elB, fistB;
+        switch (pose)
+        {
+            case Pose.Thrust: elF = shF + new Vector2(16f, -3f); fistF = shF + new Vector2(32f, -3f); elB = shB + new Vector2(-6f, -14f); fistB = new Vector2(shB.x - 4f, 16f); break;
+            case Pose.Blunt:  elF = shF + new Vector2(6f, 18f); fistF = shF + new Vector2(12f, 36f); elB = shB + new Vector2(6f, 18f); fistB = shB + new Vector2(16f, 37f); break;
+            case Pose.Slash:  elF = shF + new Vector2(17f, 6f); fistF = shF + new Vector2(30f, 18f); elB = shB + new Vector2(-8f, -10f); fistB = new Vector2(shB.x - 10f, 22f); break;
+            case Pose.Guard:  elF = shF + new Vector2(12f, -12f); fistF = chest + new Vector2(22f, 2f); elB = shB + new Vector2(14f, -10f); fistB = chest + new Vector2(10f, 16f); break;
+            case Pose.Evade:  elF = shF + new Vector2(4f, -14f); fistF = shF + new Vector2(2f, -30f); elB = shB + new Vector2(-10f, -8f); fistB = new Vector2(shB.x - 16f, 20f); break;
+            case Pose.Hit:    elF = shF + new Vector2(-2f, -14f); fistF = shF + new Vector2(-8f, -28f); elB = shB + new Vector2(-12f, -4f); fistB = new Vector2(shB.x - 18f, 26f); break;
+            default:          elF = shF + new Vector2(14f, -12f); fistF = new Vector2(shF.x + 24f, 16f); elB = shB + new Vector2(-5f, -16f); fistB = new Vector2(shB.x - 7f, 14f); break;   // 너클 워킹: 주먹이 땅을 짚는다
+        }
+
+        void ArmAndFist(Vector2 sh, Vector2 el, Vector2 fist, bool back)
+        {
+            Color f = back ? fleshDark : flesh;
+            c.Line(sh.x, sh.y, el.x, el.y, back ? 8f : 9.5f, f);
+            c.Line(el.x, el.y, fist.x, fist.y, back ? 9f : 10.5f, back ? ironDark : iron);       // 쇠 팔뚝 덮개
+            c.Line(el.x, el.y, Vector2.Lerp(el, fist, 0.25f).x, Vector2.Lerp(el, fist, 0.25f).y, back ? 9.5f : 11f, back ? Cool(plate, 0.6f) : plate);   // 팔꿈치 띠
+            float r = back ? 12f : 15.5f;
+            c.Ellipse(fist.x, fist.y, r, r * 0.92f, back ? ironDark : iron);                       // 쇠주먹
+            c.Clip = true;
+            c.Ellipse(fist.x - r * 0.25f, fist.y + r * 0.35f, r * 0.6f, r * 0.4f, back ? iron : ironLit);
+            c.Clip = false;
+            Vector2 dir = (fist - el).normalized, side = new Vector2(-dir.y, dir.x);
+            for (int k = -1; k <= 1; k++)                                                          // 놋쇠 너클 판
+            {
+                Vector2 kp = fist + dir * r * 0.62f + side * k * r * 0.45f;
+                c.Ellipse(kp.x, kp.y, 2.8f, 2.8f, back ? Cool(plate, 0.6f) : plate);
+            }
+            // 끊어진 족쇄 + 늘어진 사슬
+            Vector2 cuff = Vector2.Lerp(el, fist, 0.62f);
+            c.Ellipse(cuff.x, cuff.y, 6.5f, 6.5f, back ? ironDark : ironLit);
+            if (!back)
+                for (int k = 1; k <= 3; k++)
+                    c.Arc(cuff.x - 2f, cuff.y - 4f - k * 4f, 2.2f, 1.1f, 0f, 360f, ironLit);
+        }
+
+        // 뒷팔 → 다리 → 몸통 → 앞팔 순서 (겹침)
+        ArmAndFist(shB, elB, fistB, true);
+        for (int s = -1; s <= 1; s += 2)
+        {
+            Vector2 hp = hip + new Vector2(s * 9f, 0f), knee = hp + new Vector2(s * 5f + 3f, -14f), foot = new Vector2(hp.x + s * 5f + 2f, 6f);
+            c.Line(hp.x, hp.y, knee.x, knee.y, 11f, s < 0 ? fleshDark : flesh);
+            c.Line(knee.x, knee.y, foot.x, foot.y, 10f, s < 0 ? ironDark : iron);
+            c.Ellipse(foot.x + 3f, 4f, 9f, 4f, s < 0 ? ironDark : iron);
+        }
+
+        // 몸통: 배 + 크게 솟은 등 혹 + 가슴
+        c.Ellipse(hip.x, hip.y + 6f, 18f, 15f, flesh);
+        c.Ellipse(chest.x - 9f, chest.y + 8f, 19f, 17f, flesh);         // 굽은 등 혹
+        c.Ellipse(chest.x, chest.y, 24f, 20f, flesh);
+        c.Clip = true;
+        c.Ellipse(chest.x - 14f, chest.y - 2f, 14f, 24f, fleshDark);    // 등 그늘
+        c.Ellipse(chest.x + 4f, chest.y + 12f, 16f, 6f, fleshLit);
+        // 덧댄 놋쇠 판 + 리벳 + 꿰맨 자국
+        c.Polygon(new[] { chest + new Vector2(-2f, 10f), chest + new Vector2(16f, 8f), chest + new Vector2(18f, -6f), chest + new Vector2(0f, -8f) }, plate);
+        for (int k = 0; k < 4; k++) c.Set(R_(chest.x + 1f + k * 5f), R_(chest.y + 7f - k * 0.5f), BrassDark);
+        for (int k = 0; k < 5; k++)
+        {
+            float sx = chest.x - 16f + k * 4f, sy = chest.y - 6f - k * 2.2f;
+            c.Line(sx, sy - 2f, sx + 1f, sy + 2f, 1f, wound);
+        }
+        c.Line(chest.x - 18f, chest.y - 4f, chest.x - 2f, chest.y - 14f, 1.2f, wound);
+        // 배에 박힌 '심장 톱니' — 신도들이 넣은 동력
+        Vector2 core = new Vector2(hip.x + 6f, hip.y + 8f);
+        c.Ellipse(core.x, core.y, 8f, 8f, ironDark);
+        for (int k = 0; k < 8; k++) { Vector2 t = core + Dir(k * 45f) * 7.5f; c.Ellipse(t.x, t.y, 2f, 2f, plate); }
+        c.Ellipse(core.x, core.y, 4.5f, 4.5f, glow);
+        c.Clip = false;
+
+        // 어깨 위 공물 초 두 자루
+        for (int k = 0; k < 2; k++)
+        {
+            Vector2 cb = chest + new Vector2(-14f + k * 7f, 22f + k * 2f);
+            c.Rect(R_(cb.x - 1.5f), R_(cb.y), R_(cb.x + 1.5f), R_(cb.y + 6f - k * 2f), new Color(0.93f, 0.9f, 0.8f));
+            c.Ellipse(cb.x, cb.y + 8.5f - k * 2f, 1.4f, 2.2f, glow);
+        }
+
+        // 머리: 작고 낮게 앞으로 파묻힌다 (뒤에 부서진 톱니 후광)
+        Vector2 head = chest + new Vector2(17f + lean * 0.5f, 15f) + (pose == Pose.Hit ? new Vector2(-4f, 4f) : Vector2.zero);
+        Vector2 hc = head + new Vector2(-4f, 4f);
+        c.Arc(hc.x, hc.y, 14f, 3.2f, 125f, 395f, plate);                // 한쪽이 깨져 나간 톱니 고리 (뒤 위쪽)
+        for (int k = 0; k < 11; k++)
+        {
+            float a = 130f + k * 25f;
+            Vector2 t = hc + Dir(a) * 17f;
+            c.Polygon(new[] { hc + Dir(a - 5f) * 15f, t, hc + Dir(a + 5f) * 15f }, plate);
+        }
+        c.Ellipse(head.x, head.y, 9f, 8.5f, flesh);
+        for (int k = 0; k < 5; k++)                                   // 못 박힌 왕관
+        {
+            Vector2 b = head + Dir(55f + k * 18f) * 7.5f;
+            Vector2 t = head + Dir(55f + k * 18f) * (13f + (k % 2) * 3f);
+            c.Line(b.x, b.y, t.x, t.y, 1.6f, ironLit);
+        }
+        // 철 가면 + 빛나는 눈구멍 + 꿰맨 입
+        c.Polygon(new[] { head + new Vector2(0f, 6f), head + new Vector2(10f, 4f), head + new Vector2(10f, -6f), head + new Vector2(2f, -7f) }, iron);
+
+        Finish(c);
+
+        // 마무리 위에: 빛 (테두리에 묻히지 않게)
+        bool rage = pose == Pose.Slash || pose == Pose.Thrust || pose == Pose.Blunt;
+        Color eye = rage ? new Color(1f, 0.45f, 0.25f) : glow;
+        c.Line(head.x + 3f, head.y + 1.5f, head.x + 6f, head.y + 1f, 1.6f, eye);
+        c.Line(head.x + 7.5f, head.y + 1f, head.x + 9.5f, head.y + 0.6f, 1.6f, eye);
+        c.Line(head.x + 3f, head.y - 3.5f, head.x + 9.5f, head.y - 4f, 1f, ironDark);
+        for (int k = 0; k < 4; k++) c.Line(head.x + 3.5f + k * 1.8f, head.y - 5f, head.x + 3.8f + k * 1.8f, head.y - 2.5f, 0.8f, ironLit);
+        c.Line(head.x + 8f, head.y - 6f, head.x + 8.5f, head.y - 11f, 0.8f, new Color(0.75f, 0.85f, 0.7f, 0.6f));   // 침
+        c.Ellipse(core.x, core.y, 2f, 2f, Color.white);
+
+        ArmAndFist(shF, elF, fistF, false);
+        // 앞팔은 마무리 뒤에 그렸으니 테두리를 따로 (주먹이 몸을 가려야 한다)
+        c.Arc(fistF.x, fistF.y, 15.8f, 1f, 0f, 360f, Ink);
+
+        if (pose == Pose.Slash) Trail(c, shF + new Vector2(10f, 4f), 24f, -50f, 70f);
+        if (pose == Pose.Thrust) for (int k = -1; k <= 1; k++) c.Line(fistF.x - 26f, fistF.y + k * 6f, fistF.x - 14f, fistF.y + k * 6f, 1f, new Color(1f, 1f, 1f, 0.6f));
+        if (pose == Pose.Blunt) for (int k = 0; k < 3; k++) c.Line(fistF.x - 6f + k * 6f, fistF.y + 16f, fistF.x - 6f + k * 6f, fistF.y + 24f, 1f, new Color(1f, 1f, 1f, 0.55f));
         return c;
     }
 

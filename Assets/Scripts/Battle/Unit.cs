@@ -6,11 +6,11 @@ using UnityEngine;
 /// <summary>라운드 단위 상태이상 (녹은 따로 — 누적되고 주사위를 굴릴 때마다 벗겨지는 방식이라)</summary>
 public enum StatusType
 {
-    Strength,   // 힘: 공격 주사위 위력 +n
-    Endurance,  // 인내: 수비 주사위 위력 +n
-    Feeble,     // 허약: 공격 주사위 위력 -n
-    Fragile,    // 취약: 공격 주사위에 맞을 때 피해 +n
-    Paralysis,  // 마비: 주사위 n개가 최솟값으로 굴러감 (굴릴 때마다 1씩 줄어듦)
+    Strength,   // 탄력: 공격 주사위 위력 +n
+    Endurance,  // 견고: 수비 주사위 위력 +n
+    Feeble,     // 풀림: 공격 주사위 위력 -n
+    Fragile,    // 균열: 공격 주사위에 맞을 때 피해 +n
+    Paralysis,  // 정지: 주사위 n개가 최솟값으로 굴러감 (굴릴 때마다 1씩 줄어듦)
     Plating     // 철갑: 공격에 맞을 때 받는 피해 -n
 }
 
@@ -40,7 +40,7 @@ public class Unit : MonoBehaviour
     [Header("애니메이션 (선택 — 캐릭터 모델용, 비워두면 자식에서 자동 탐색)")]
     public Animator animator;
 
-    [Header("내성 (참격/관통/타격 공격을 맞을 때 피해 배율: 보통 x1.0 / 약점 x1.5 / 취약 x2.0)")]
+    [Header("내성 (절단/천공/충격 공격을 맞을 때 피해 배율: 보통 x1.0 / 허점 x1.5 / 급소 x2.0)")]
     public ResistanceSet resistance = new ResistanceSet();
 
     public int MaxHp { get { return maxHp; } }
@@ -60,7 +60,14 @@ public class Unit : MonoBehaviour
     /// <summary>추가 특성 (에셋의 extraTraits + 무한 모드에서 덧붙는 특성)</summary>
     [NonSerialized] public List<EnemyTraitEntry> extraTraits = new List<EnemyTraitEntry>();
 
-    /// <summary>그 특성의 수치 합 (없으면 0)</summary>
+    /// <summary>[포식] 전투를 시작할 때 삼키고 있던 태엽판 수 (뱃속이 얼마나 비었는지 재는 기준)</summary>
+    [NonSerialized] public int deckStart;
+    /// <summary>[포식] 배 모양 단계: 0 = 빵빵 · 1 = 덜 빵빵 · 2 = 홀쭉 (그림이 바뀐다)</summary>
+    [NonSerialized] public int bellyStage;
+    /// <summary>[낮밤형] 지금 밤의 모습인가 (7시에 밤, 라운드가 시작되면 아침)</summary>
+    [NonSerialized] public bool nightForm;
+
+    /// <summary>그 특성의 수치 맞물림 (없으면 0)</summary>
     public int TraitN(EnemyTrait t)
     {
         if (t == EnemyTrait.None) return 0;
@@ -106,6 +113,9 @@ public class Unit : MonoBehaviour
         maxHp = newMaxHp;
         Hp = newMaxHp;
         personalDeck = deck != null ? new List<CardData>(deck) : new List<CardData>();
+        deckStart = personalDeck.Count;
+        bellyStage = 0;
+        nightForm = false;
         if (newResistance != null) resistance = newResistance.Clone();
         patternStep = 0;
         powerBonus = 0;
@@ -217,7 +227,7 @@ public class Unit : MonoBehaviour
         if (Rust > 0) Rust--;
     }
 
-    /// <summary>새 라운드 시작 — 지난 라운드의 힘/허약 등은 사라지고, 대기 중이던 녹·상태이상이 들어온다.</summary>
+    /// <summary>새 라운드 시작 — 지난 라운드의 탄력/풀림 등은 사라지고, 대기 중이던 녹·상태이상이 들어온다.</summary>
     public void ActivatePendingStatus()
     {
         Rust += PendingRust;
@@ -239,7 +249,7 @@ public class Unit : MonoBehaviour
         Array.Clear(pendingStatus, 0, pendingStatus.Length);
     }
 
-    // ─────────────────────────── 상태이상 (힘 · 인내 · 허약 · 취약 · 마비) ───────────────────────────
+    // ─────────────────────────── 상태이상 (탄력 · 견고 · 풀림 · 균열 · 정지) ───────────────────────────
     // 이번 턴 동안만 유지된다 (다음 턴이 시작되면 사라짐). "다음 턴 n"은 pending에 쌓였다가 다음 턴에 들어온다.
 
     private readonly int[] status = new int[Enum.GetValues(typeof(StatusType)).Length];
@@ -256,7 +266,7 @@ public class Unit : MonoBehaviour
         else status[(int)type] += amount;
     }
 
-    /// <summary>주사위를 굴릴 때 호출. 마비가 있으면 1 소모하고 true (= 이 주사위는 최솟값).</summary>
+    /// <summary>주사위를 굴릴 때 호출. 정지가 있으면 1 소모하고 true (= 이 주사위는 최솟값).</summary>
     public bool ConsumeParalysis()
     {
         if (status[(int)StatusType.Paralysis] <= 0) return false;
@@ -275,7 +285,7 @@ public class Unit : MonoBehaviour
 
     // ─────────────────────────── 이동 연출 ───────────────────────────
 
-    /// <summary>전투 시작 시 기본 위치를 기록 (합이 끝나면 이 자리로 복귀)</summary>
+    /// <summary>전투 시작 시 기본 위치를 기록 (맞물림이 끝나면 이 자리로 복귀)</summary>
     public void CaptureHome()
     {
         HomePosition = transform.position;
@@ -305,7 +315,7 @@ public class Unit : MonoBehaviour
         transform.position = target;
     }
 
-    // ─────────────────────────── 합 연출 ───────────────────────────
+    // ─────────────────────────── 맞물림 연출 ───────────────────────────
 
     /// <summary>toward 방향으로 짧게 돌진했다가 제자리로 돌아온다 (주사위가 부딪히는 순간).</summary>
     public IEnumerator LungeRoutine(Vector3 toward, float distance, float duration)
@@ -339,7 +349,7 @@ public class Unit : MonoBehaviour
         }
     }
 
-    /// <summary>from 반대쪽으로 밀려났다가 제자리로 돌아온다 (합에서 졌을 때).</summary>
+    /// <summary>from 반대쪽으로 밀려났다가 제자리로 돌아온다 (맞물림에서 졌을 때).</summary>
     public IEnumerator KnockbackRoutine(Vector3 from, float distance, float duration)
     {
         Vector3 dir = transform.position - from;

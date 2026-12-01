@@ -21,9 +21,9 @@ public enum DiceType
 
 public enum DiceDetail
 {
-    Slash,      // 참격
-    Thrust,     // 관통
-    Blunt,      // 타격
+    Slash,      // 절단
+    Thrust,     // 천공
+    Blunt,      // 충격
     Guard,      // 방어
     Evade       // 회피
 }
@@ -35,13 +35,13 @@ public class DiceData
 {
     public string diceName;             // 주사위 설명 (생략 가능)
     public DiceType diceType;           // 공격 / 수비
-    public DiceDetail diceDetail;       // 참격, 관통, 타격, 가드, 회피
+    public DiceDetail diceDetail;       // 절단, 천공, 충격, 가드, 회피
 
     public int minRoll;                 // 최솟값
     public int maxRoll;                 // 최댓값
 
     [TextArea(2, 4)]
-    public string diceEffectDescription; // [적중시], [합 승리시] 효과 텍스트 (설명용 — 실제 효과는 아래 effects)
+    public string diceEffectDescription; // [적중시], [맞물림 승리시] 효과 텍스트 (설명용 — 실제 효과는 아래 effects)
 
     [Tooltip("실제로 발동하는 효과 목록 (+ 버튼으로 추가)")]
     public List<DiceEffect> effects = new List<DiceEffect>();
@@ -52,10 +52,10 @@ public class DiceData
 /// <summary>효과가 발동하는 시점</summary>
 public enum DiceTrigger
 {
-    OnHit,          // [적중시]   공격 주사위가 합을 이겨 피해를 줬을 때
-    OnClashWin,     // [합 승리시] 합에서 이겼을 때 (수비 주사위 포함)
-    OnClashLose,    // [합 패배시] 합에서 졌을 때
-    OnUse           // [사용시]   태엽판을 써서 합이 시작될 때 (주사위 순서와 상관없이 맨 처음)
+    OnHit,          // [적중시]   공격 주사위가 맞물림을 이겨 피해를 줬을 때
+    OnClashWin,     // [맞물림 승리시] 맞물림에서 이겼을 때 (수비 주사위 포함)
+    OnClashLose,    // [맞물림 패배시] 맞물림에서 졌을 때
+    OnUse           // [사용시]   태엽판을 써서 맞물림이 시작될 때 (주사위 순서와 상관없이 맨 처음)
 }
 
 /// <summary>
@@ -68,11 +68,11 @@ public enum DiceEffectType
     RecoverKi,      // 자신의 기력 회복 (플레이어만)
     DrawCard,       // 태엽판 뽑기 (플레이어만)
     Heal,           // 자신의 체력 회복
-    Strength,       // 자신에게 힘 (공격 주사위 위력 +n)
-    Endurance,      // 자신에게 인내 (수비 주사위 위력 +n)
-    Feeble,         // 상대에게 허약 (공격 주사위 위력 -n)
-    Fragile,        // 상대에게 취약 (공격받을 때 피해 +n)
-    Paralysis,      // 상대에게 마비 (주사위 n개가 최솟값으로 굴러감)
+    Strength,       // 자신에게 탄력 (공격 주사위 위력 +n)
+    Endurance,      // 자신에게 견고 (수비 주사위 위력 +n)
+    Feeble,         // 상대에게 풀림 (공격 주사위 위력 -n)
+    Fragile,        // 상대에게 균열 (공격받을 때 피해 +n)
+    Paralysis,      // 상대에게 정지 (주사위 n개가 최솟값으로 굴러감)
     PowerNextDie,   // 이 태엽판의 다음 주사위 위력 +n
     DestroyNextDie, // 상대 태엽판의 다음 주사위 파괴
     Overwind,       // 과감기: 체력 n을 태워 이 태엽판의 모든 주사위 위력 +n ([사용시]에 쓴다)
@@ -95,10 +95,10 @@ public enum DiceEffectType
     Jackpot,        // 대박: 굴린 눈이 최댓값이면 위력 +n (굴릴 때 적용)
     DoubleOrNothing,// 모 아니면 도: 굴릴 때 반반 — 굴린 눈이 두 배 또는 0 (굴릴 때 적용)
     CoinFlip,       // 동전 던지기: 앞면이면 상대에게 피해 n, 뒷면이면 자신에게 피해 n/2 (체력 1은 남는다)
-    Roulette,       // 룰렛: 여섯 칸 중 하나 — 기력 · 뽑기 · 힘 · 회복 (좋음) / 녹 · 마비 (나쁨). 수치 n
+    Roulette,       // 룰렛: 여섯 칸 중 하나 — 기력 · 뽑기 · 탄력 · 회복 (좋음) / 녹 · 정지 (나쁨). 수치 n
     AllIn,          // 올인: [사용시] 남은 기력을 모두 태워 기력 1당 이 태엽판 모든 칸 위력 +n (플레이어만)
     // ── 즉발 태엽판용 ──
-    Damage,         // 피해: 상대에게 피해 n (취약 · 철갑 적용)
+    Damage,         // 피해: 상대에게 피해 n (균열 · 철갑 적용)
     DamageAll,      // 광역 피해: 모든 적에게 피해 n
     // ── 물 (수유) ──
     Water,          // 물 긷기: 물 +n (플레이어만 — 물은 기력이 모자랄 때 대신 낼 수 있다)
@@ -112,7 +112,7 @@ public class DiceEffect
     public DiceTrigger trigger;
     public DiceEffectType effect;
     public int amount = 1;
-    [Tooltip("체크: 다음 턴에 부여 (녹·힘·마비 같은 상태이상용)")]
+    [Tooltip("체크: 다음 턴에 부여 (녹·탄력·정지 같은 상태이상용)")]
     public bool nextTurn;
 
     /// <summary>카드/로그 표시용 짧은 문구 (예: "[적중시] 다음 턴 녹 1")</summary>
@@ -122,9 +122,9 @@ public class DiceEffect
         switch (trigger)
         {
             case DiceTrigger.OnHit:      when = "[적중시]"; break;
-            case DiceTrigger.OnClashWin: when = "[합 승리시]"; break;
+            case DiceTrigger.OnClashWin: when = "[맞물림 승리시]"; break;
             case DiceTrigger.OnUse:      when = "[사용시]"; break;
-            default:                     when = "[합 패배시]"; break;
+            default:                     when = "[맞물림 패배시]"; break;
         }
 
         string what;
@@ -135,11 +135,11 @@ public class DiceEffect
             case DiceEffectType.MaxKi:          what = $"이번 전투 최대 기력 +{amount}"; break;
             case DiceEffectType.DrawCard:       what = $"태엽판 {amount}장 뽑기"; break;
             case DiceEffectType.Heal:           what = $"체력 {amount} 회복"; break;
-            case DiceEffectType.Strength:       what = $"힘 {amount} 얻음"; break;
-            case DiceEffectType.Endurance:      what = $"인내 {amount} 얻음"; break;
-            case DiceEffectType.Feeble:         what = $"허약 {amount}"; break;
-            case DiceEffectType.Fragile:        what = $"취약 {amount}"; break;
-            case DiceEffectType.Paralysis:      what = $"마비 {amount}"; break;
+            case DiceEffectType.Strength:       what = $"탄력 {amount} 얻음"; break;
+            case DiceEffectType.Endurance:      what = $"견고 {amount} 얻음"; break;
+            case DiceEffectType.Feeble:         what = $"풀림 {amount}"; break;
+            case DiceEffectType.Fragile:        what = $"균열 {amount}"; break;
+            case DiceEffectType.Paralysis:      what = $"정지 {amount}"; break;
             case DiceEffectType.PowerNextDie:   what = $"다음 칸 위력 +{amount}"; break;
             case DiceEffectType.Overwind:       what = $"과감기 {amount}"; break;
             case DiceEffectType.Resonance:      what = $"울림 {amount}"; break;

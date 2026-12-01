@@ -7,7 +7,7 @@ using UnityEngine.UI;
 ///   바탕   : Backdrop(화면 전체) · Ink(패널) · InkSolid(카드 · 버튼) · Window(창 · 정보창) · Raised(목록 칸)
 ///   메인   : Brass 한 색의 밝기 단계 (BrassBright > Brass > BrassButton > BrassFill > BrassDeep) + 테두리 BrassLine
 ///   글자   : TextMain · TextMuted · TextDim (검정 · 순백은 쓰지 않는다)
-///   뜻의 색: Ki/Player(나 · 기력 = 파랑) · Enemy(적 = 주홍) · Good/Bad · Tension(장력 = 주황) · Absorb(흡수 · 침식 = 보라)
+///   뜻의 색: Ki/Player(나 · 기력 = 파랑) · Enemy(적 = 주홍) · Good/Bad · Tension(장력 = 주황) · Absorb(흡수 · 뒤틀림 = 보라)
 ///            Gold(꼭 봐야 하는 숫자 · 선택) — 뜻이 있는 곳에만 쓰고 장식에는 쓰지 않는다
 ///
 /// 화면마다 색을 새로 적지 말고 여기 이름을 쓴다. 글 안의 색(<color=...>)은 Hex* 를 쓴다.
@@ -38,7 +38,7 @@ public static class UITheme
     public static readonly Color BrassFill = new Color(0.72f, 0.54f, 0.26f);            // 눌린 황동 · 채움
     public static readonly Color BrassDeep = new Color(0.2f, 0.15f, 0.065f, 0.98f);     // 고른 것의 바탕 (어두운 황동 — 그 위의 글자가 4.5:1 이상 나오게 어둡게)
     public static readonly Color BrassLine = new Color(0.86f, 0.69f, 0.42f, 0.42f);     // 패널 테두리
-    public static readonly Color Gold = new Color(1f, 0.82f, 0.35f);                    // 꼭 봐야 하는 것: 고른 카드 · 합이 일어나는 칸 · 숫자
+    public static readonly Color Gold = new Color(1f, 0.82f, 0.35f);                    // 꼭 봐야 하는 것: 고른 카드 · 맞물림이 일어나는 칸 · 숫자
 
     // ── 글자 ──
     public static readonly Color TextMain = new Color(0.94f, 0.92f, 0.88f);
@@ -54,8 +54,8 @@ public static class UITheme
     public static readonly Color Bad = new Color(1f, 0.38f, 0.32f);                     // 불가 · 손해
     public static readonly Color Danger = new Color(0.62f, 0.2f, 0.18f);                // 위험한 버튼의 면
     public static readonly Color Tension = new Color(1f, 0.6f, 0.32f);                  // 장력
-    public static readonly Color Absorb = new Color(0.72f, 0.45f, 0.95f);               // 흡수 · 침식 (테두리 · 띠)
-    public static readonly Color AbsorbText = new Color(0.85f, 0.65f, 1f);              // 흡수 · 침식 (글자)
+    public static readonly Color Absorb = new Color(0.72f, 0.45f, 0.95f);               // 흡수 · 뒤틀림 (테두리 · 띠)
+    public static readonly Color AbsorbText = new Color(0.85f, 0.65f, 1f);              // 흡수 · 뒤틀림 (글자)
     public static readonly Color AbsorbFill = new Color(0.15f, 0.09f, 0.2f, 1f);        // 흡수한 카드의 바탕
     public static readonly Color Spent = new Color(0.45f, 0.45f, 0.48f, 0.6f);          // 지나간 것 · 못 쓰는 것
 

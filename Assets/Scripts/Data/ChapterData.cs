@@ -40,4 +40,8 @@ public class ChapterData : ScriptableObject
 
     [Tooltip("이 챕터 지도의 전투에서 쓸 3D 배경들 (전 · 강 칸마다 하나씩, 되도록 겹치지 않게). 비워 두면 적 무리 무대의 배경을 그대로 쓴다")]
     public List<BackdropType> routeBackdrops = new List<BackdropType>();
+
+    [Header("무한 모드에서만 나오는 추가 보스 무대 (스토리에는 나오지 않는다)")]
+    [Tooltip("무한 모드 회차 꼭대기의 ??? 보스 후보에 챕터 본 전투와 함께 들어간다")]
+    public List<BattleStageData> endlessBosses = new List<BattleStageData>();
 }

@@ -1,9 +1,9 @@
 using UnityEngine;
 
 /// <summary>
-/// 타격 이펙트 모음 — 에셋 없이 코드로 그린 빛 조각(텍스처)을 잠깐 띄웠다가 지운다.
+/// 충격 이펙트 모음 — 에셋 없이 코드로 그린 빛 조각(텍스처)을 잠깐 띄웠다가 지운다.
 ///   Clash  : 주사위가 맞부딪히는 순간 (충격파 고리 + 십자 섬광 + 번쩍이는 조명)
-///   Hit    : 공격이 들어간 순간 — 종류마다 자국이 다르다 (참격 = 초승달 베기, 관통 = 긴 직선, 타격 = 터지는 고리)
+///   Hit    : 공격이 들어간 순간 — 종류마다 자국이 다르다 (절단 = 초승달 베기, 천공 = 긴 직선, 충격 = 터지는 고리)
 ///   Guard  : 막거나 피한 순간 (푸른 고리)
 ///   Dust   : 발밑 먼지 (돌진 · 밀려남)
 /// 직접 붙일 필요 없음 — BattleManager가 부른다. (연출 전용 — 없어도 게임은 정상 동작)
@@ -388,7 +388,7 @@ public class FxQuad : MonoBehaviour
     }
 }
 
-/// <summary>타격 순간 주변(바닥 · 벽 · 캐릭터)을 잠깐 물들이는 조명. 금방 꺼지고 스스로 사라진다.</summary>
+/// <summary>충격 순간 주변(바닥 · 벽 · 캐릭터)을 잠깐 물들이는 조명. 금방 꺼지고 스스로 사라진다.</summary>
 public class FxLight : MonoBehaviour
 {
     private Light flash;
@@ -396,7 +396,7 @@ public class FxLight : MonoBehaviour
 
     public static void Spawn(Vector3 pos, Color color, float intensity, float range, float life)
     {
-        if (GraphicsOptions.Effects == 0) return;   // '타격 이펙트: 적게'면 번쩍이는 조명은 생략 (점광원은 비싸다)
+        if (GraphicsOptions.Effects == 0) return;   // '충격 이펙트: 적게'면 번쩍이는 조명은 생략 (점광원은 비싸다)
         GameObject go = new GameObject("FxLight");
         go.transform.position = pos;
 

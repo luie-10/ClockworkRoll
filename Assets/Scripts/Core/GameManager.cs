@@ -9,8 +9,8 @@ using UnityEngine;
 ///
 /// 덱 성장 시스템:
 /// - 전투에서 이기면 쓰러뜨린 적의 태엽판 한 장을 골라 내 덱으로 '흡수'한다 (◈ 표시, 전투마다 확정).
-/// - 흡수 카드는 강력하지만, 사용할 때 확률적으로 '침식'이 발동해 사용자가 피해를 입는다.
-/// - 같은 태엽판을 중복 흡수하면 침식 수치가 누적되어 발동 확률과 피해가 커진다.
+/// - 흡수 카드는 강력하지만, 사용할 때 확률적으로 '뒤틀림'이 발동해 사용자가 피해를 입는다.
+/// - 같은 태엽판을 중복 흡수하면 뒤틀림 수치가 누적되어 발동 확률과 피해가 커진다.
 /// </summary>
 public class GameManager : MonoBehaviour
 {
@@ -60,10 +60,10 @@ public class GameManager : MonoBehaviour
     [Tooltip("시작 화면 제목 아래 한 줄 소개")]
     public string titleTagline = "종탑이 멈추자 마을이 물에 잠겼다. 떠다니는 기억을 삼키며 종탑으로 올라가자";
 
-    [Header("침식(흡수 카드 부작용) 설정")]
-    [Tooltip("침식 1인 흡수 카드를 사용할 때 발동 확률")]
+    [Header("뒤틀림(흡수 카드 부작용) 설정")]
+    [Tooltip("뒤틀림 1인 흡수 카드를 사용할 때 발동 확률")]
     public float corruptionBaseChance = 0.20f;
-    [Tooltip("침식 1pt당 추가되는 발동 확률")]
+    [Tooltip("뒤틀림 1pt당 추가되는 발동 확률")]
     public float corruptionChancePerPoint = 0.05f;
 
     /// <summary>현재 보유 덱 (적 태엽판 흡수 + 챕터 보상으로 계속 불어난다)</summary>
@@ -217,6 +217,7 @@ public class GameManager : MonoBehaviour
         SaveData save = resume;
         resume = null;
         ApplyCharacter();
+        if (TestStage != null) { EnterBattle(TestStage, "시험 전투 (디버그)"); return; }
         if (IsEndless) { StartEndless(); return; }
         if (save != null && Restore(save)) return;
         NextChapter();
@@ -344,6 +345,7 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void OnBattleWon(List<CardData> absorbed = null)
     {
+        if (IsTestBattle) { Debug.Log("시험 전투 승리 — 시작 화면으로"); QuitToTitle(); return; }
         if (IsEndless) { OnEndlessWon(absorbed); return; }
         ChapterData chapter = chapters[ChapterIndex];
 
@@ -376,7 +378,7 @@ public class GameManager : MonoBehaviour
             if (healed > 0) Debug.Log($"챕터 클리어! 체력 +{healed}");
         }
 
-        // 2) 기존 보상 카드 지급 (침식 없는 순수 획득)
+        // 2) 기존 보상 카드 지급 (뒤틀림 없는 순수 획득)
         if (chapter.rewardCards != null)
         {
             foreach (CardData reward in chapter.rewardCards)
@@ -441,7 +443,7 @@ public class GameManager : MonoBehaviour
         EnterBattle(stage, "갈래길");
     }
 
-    /// <summary>침식 없는 태엽판 1장을 덱에 넣는다</summary>
+    /// <summary>뒤틀림 없는 태엽판 1장을 덱에 넣는다</summary>
     public void AddCard(CardData card)
     {
         if (card == null) return;
@@ -510,6 +512,11 @@ public class GameManager : MonoBehaviour
     public void OnBattleLost()
     {
         SetState(GameState.GameOver);
+        if (IsTestBattle)
+        {
+            Debug.Log("시험 전투 패배 — '다시 시작'은 같은 적과 다시, [메뉴] → 나가기는 시작 화면으로 (저장은 그대로)");
+            return;
+        }
         if (IsEndless)
         {
             Debug.Log($"무한 모드 {EndlessLoop}회차에서 쓰러졌다 (최고 기록 {EndlessBest}회차)");
@@ -525,7 +532,7 @@ public class GameManager : MonoBehaviour
     /// <summary>
     /// 적의 태엽판을 내 덱으로 흡수한다.
     /// 원본 에셋은 절대 건드리지 않고 런타임 클론에 ◈ 표식을 남긴다.
-    /// 중복 흡수 시 침식 수치만 +1 (같은 태엽판을 또 삼키면 원한이 깊어진다).
+    /// 중복 흡수 시 뒤틀림 수치만 +1 (같은 태엽판을 또 삼키면 원한이 깊어진다).
     /// </summary>
     public void AbsorbCards(List<CardData> cards)
     {
@@ -541,7 +548,7 @@ public class GameManager : MonoBehaviour
             if (existing != null)
             {
                 existing.corruption++;
-                Debug.Log($"태엽판 [{card.cardName}] 재흡수. 침식이 깊어진다 ({existing.corruption})");
+                Debug.Log($"태엽판 [{card.cardName}] 재흡수. 뒤틀림이 깊어진다 ({existing.corruption})");
             }
             else
             {
@@ -550,12 +557,12 @@ public class GameManager : MonoBehaviour
                 // ◈ 표식은 CardView가 붙이므로 cardName은 원본 그대로 둔다 (◈◈ 중복 방지)
 
                 OwnedDeck.Add(new DeckEntry(clone, true, 1, card.cardName));
-                Debug.Log($"적의 태엽판 흡수: [{card.cardName}] ❖ (침식 1)");
+                Debug.Log($"적의 태엽판 흡수: [{card.cardName}] ❖ (뒤틀림 1)");
             }
         }
     }
 
-    /// <summary>이미 흡수한 태엽판의 원본 이름들 (승리 화면에서 "침식 +1" 경고용)</summary>
+    /// <summary>이미 흡수한 태엽판의 원본 이름들 (승리 화면에서 "뒤틀림 +1" 경고용)</summary>
     public HashSet<string> AbsorbedSourceNames()
     {
         HashSet<string> names = new HashSet<string>();
@@ -566,7 +573,7 @@ public class GameManager : MonoBehaviour
         return names;
     }
 
-    /// <summary>침식 수치에 대응하는 '침식 발동' 확률 (0~0.8로 제한).</summary>
+    /// <summary>뒤틀림 수치에 대응하는 '뒤틀림 발동' 확률 (0~0.8로 제한).</summary>
     public float CorruptionChance(int corruption)
     {
         return Mathf.Min(0.8f, corruptionBaseChance + corruptionChancePerPoint * Mathf.Max(0, corruption - 1));
@@ -718,6 +725,7 @@ public class GameManager : MonoBehaviour
     /// <summary>[저장하고 나가기] — 시작 화면으로 돌아간다. 진행은 이미 저장돼 있다 (챕터 시작 · 갈래길 칸마다)</summary>
     public void QuitToTitle()
     {
+        TestStage = null;
         Time.timeScale = 1f;
         skipTitleOnce = false;
         UnityEngine.SceneManagement.SceneManager.LoadScene(
@@ -821,7 +829,12 @@ public class GameManager : MonoBehaviour
     private BattleStageData PickEndlessBoss(bool remember)
     {
         List<BattleStageData> bosses = new List<BattleStageData>();
-        foreach (ChapterData ch in chapters) if (ch != null && ch.battle != null && !bosses.Contains(ch.battle)) bosses.Add(ch.battle);
+        foreach (ChapterData ch in chapters)
+        {
+            if (ch == null) continue;
+            if (ch.battle != null && !bosses.Contains(ch.battle)) bosses.Add(ch.battle);
+            if (ch.endlessBosses != null) foreach (BattleStageData st in ch.endlessBosses) if (st != null && !bosses.Contains(st)) bosses.Add(st);
+        }
         if (bosses.Count == 0) return null;
         if (bosses.Count > 1 && lastEndlessBoss != null) bosses.Remove(lastEndlessBoss);
         BattleStageData pick = bosses[UnityEngine.Random.Range(0, bosses.Count)];
@@ -906,6 +919,29 @@ public class GameManager : MonoBehaviour
         if (offer.Count == 0) { NextEndlessLoop(); return; }
         SetState(GameState.Route);
         RouteScreen.ChooseConstraint(EndlessLoop, offer, c => { AddConstraint(c); NextEndlessLoop(); });
+    }
+
+    // ─────────────────────────── 시험 전투 (디버그) ───────────────────────────
+    // 사전에서 고른 적 하나와 바로 싸운다. 씬을 다시 불러 깨끗한 상태(시작 덱 · 기본 캐릭터)로 들어가고,
+    // 이기면 시작 화면으로, 지면 '다시 시작'으로 같은 적과 다시. 스토리 저장은 건드리지 않는다.
+
+    /// <summary>지금 판이 시험 전투면 그 무대 (씬을 다시 불러도 남는다)</summary>
+    public static BattleStageData TestStage { get; private set; }
+    public static bool IsTestBattle { get { return TestStage != null; } }
+
+    public void DebugTestFight(EnemyData enemy, BattleStageData source)
+    {
+        if (enemy == null) return;
+        BattleStageData st = ScriptableObject.CreateInstance<BattleStageData>();
+        st.hideFlags = HideFlags.DontUnloadUnusedAsset;   // 씬을 다시 불러도 사라지지 않게
+        st.name = st.stageName = $"시험 전투: {enemy.enemyName}";
+        st.backdrop = source != null ? source.backdrop : BackdropType.ClockTower;
+        st.backdropVariant = source != null ? source.backdropVariant : -1;
+        st.enemies.Add(new EnemySpawnInfo { enemy = enemy, spawnPosition = new Vector3(3.6f, 0f, 0.2f) });
+        TestStage = st;
+        Mode = RunMode.Story;   // 무한 모드 배율 없이 원래 수치로
+        Debug.Log($"시험 전투: {enemy.enemyName}");
+        RestartScene();
     }
 
     // ─────────────────────────── 기타 ───────────────────────────

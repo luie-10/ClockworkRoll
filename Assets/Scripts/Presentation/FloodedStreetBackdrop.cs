@@ -6,7 +6,7 @@ using UnityEngine;
 ///
 ///   - 거울처럼 번들거리는 물바닥 + 빗방울 파문, 반쯤 잠긴 보도 턱
 ///   - 양옆 석조 건물 (창 몇 개에만 불), 반쯤 잠긴 가로등 2개
-///   - 둥둥 떠다니는 나무상자 · 통 (천천히 출렁임, 타격 때 크게 흔들림)
+///   - 둥둥 떠다니는 나무상자 · 통 (천천히 출렁임, 충격 때 크게 흔들림)
 ///   - 길 끝 멀리 종탑 실루엣과 빛나는 시계판, 하늘의 달(해)
 ///
 /// 변형: 0 달밤의 비 / 1 새벽 안개 / 2 붉은 노을
@@ -247,7 +247,7 @@ public class FloodedStreetBackdrop : StageBackdrop
         }
     }
 
-    /// <summary>물 위 파문: 납작하게 누운 고리가 퍼지며 사라진다 (빗방울 / 타격)</summary>
+    /// <summary>물 위 파문: 납작하게 누운 고리가 퍼지며 사라진다 (빗방울 / 충격)</summary>
     private ParticleSystem BuildRipples(Transform root)
     {
         GameObject go = new GameObject("Ripples");

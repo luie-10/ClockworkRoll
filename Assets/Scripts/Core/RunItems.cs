@@ -94,7 +94,7 @@ public static class RunItems
         new RunItem
         {
             name = "숫돌",
-            description = "전투 첫 라운드 힘 2",
+            description = "전투 첫 라운드 탄력 2",
             icon = IconPainter.ItemWhetstone,
             onBattleStart = bm => bm.PlayerUnit.AddStatus(StatusType.Strength, 2, true),
         },
@@ -169,7 +169,7 @@ public static class RunItems
         new RunItem
         {
             name = "톱니 목걸이",
-            description = "최대 체력 +5\n전투 첫 라운드 인내 2",
+            description = "최대 체력 +5\n전투 첫 라운드 견고 2",
             icon = IconPainter.ItemNecklace,
             onGain = gm => gm.playerUnit.ChangeMaxHp(5),
             onBattleStart = bm => bm.PlayerUnit.AddStatus(StatusType.Endurance, 2, true),
@@ -177,7 +177,7 @@ public static class RunItems
         new RunItem
         {
             name = "금 간 돋보기",
-            description = "전투 첫 라운드\n모든 적 취약 1",
+            description = "전투 첫 라운드\n모든 적 균열 1",
             icon = IconPainter.ItemCrackedLens,
             onBattleStart = bm =>
             {
@@ -298,7 +298,7 @@ public static class RunItems
         new RunItem
         {
             name = "은 방울",
-            description = "전투 첫 라운드\n모든 적 허약 1",
+            description = "전투 첫 라운드\n모든 적 풀림 1",
             icon = IconPainter.ItemSilverBell,
             onBattleStart = bm =>
             {
@@ -390,13 +390,13 @@ public static class RunItems
         new RunItem
         {
             name = "고장 난 자명종",
-            description = "3라운드가 시작될 때\n모든 적 마비 2",
+            description = "3라운드가 시작될 때\n모든 적 정지 2",
             icon = IconPainter.ItemAlarm,
             onRoundStart = bm =>
             {
                 if (bm.Round != 3) return;
                 foreach (Unit e in bm.Enemies) if (e != null && e.IsAlive) e.AddStatus(StatusType.Paralysis, 2, false);
-                bm.ItemPopup(bm.PlayerUnit, "따르릉! 적 마비 2", "부품 [고장 난 자명종]: 모든 적 마비 2");
+                bm.ItemPopup(bm.PlayerUnit, "따르릉! 적 정지 2", "부품 [고장 난 자명종]: 모든 적 정지 2");
             },
         },
     };

@@ -7,11 +7,11 @@ using UnityEngine.UI;
 ///   톱니 물림            돌 · 기력 2
 ///   "맞물린 톱니는 놓아주지 않는다."
 ///   ─ 주사위 ─
-///     참격 3~6  [적중시] 다음 턴 마비 1
-///     타격 2~5  [적중시] 다음 턴 취약 1
+///     절단 3~6  [적중시] 다음 턴 정지 1
+///     충격 2~5  [적중시] 다음 턴 균열 1
 ///   ─ 용어 ─
-///   마비: 주사위 n개가 최솟값으로 굴러감
-///   취약: 이번 턴 동안 공격에 맞을 때 피해 +n
+///   정지: 주사위 n개가 최솟값으로 굴러감
+///   균열: 이번 턴 동안 공격에 맞을 때 피해 +n
 ///
 /// 직접 붙일 필요 없음 — CardView가 마우스 올림/내림 때 Show/Hide를 부르면 전용 Canvas를 알아서 만든다.
 /// </summary>
@@ -38,7 +38,7 @@ public class CardTooltip : MonoBehaviour
         if (instance != null && view != null && instance.current == (RectTransform)view.transform) instance.current = null;
     }
 
-    /// <summary>보상 화면의 카드 타일 위에 띄운다 (entry = 덱에 있는 카드면 침식 표시용)</summary>
+    /// <summary>보상 화면의 카드 타일 위에 띄운다 (entry = 덱에 있는 카드면 뒤틀림 표시용)</summary>
     public static void Show(RectTransform tile, CardData card, DeckEntry entry = null)
     {
         if (tile == null || card == null) return;
@@ -137,13 +137,16 @@ public class CardTooltip : MonoBehaviour
             s += $"\n<color={UITheme.HexMuted}><i>{d.cardDescription}</i></color>";
 
         string detail = DiceInfo.Detail(d);
-        if (detail.Length > 0) s += $"\n<color={UITheme.HexBrass}><b>칸</b></color>\n" + detail;
+        if (detail.Length > 0) s += $"\n<color={UITheme.HexBrass}><b>칸</b></color> <color={UITheme.HexDim}>(주사위 — 시계판 한 칸에 하나씩)</color>\n" + detail;
 
+        // 용어: 이 태엽판에 나오는 낱말마다 한 줄 설명 (등급 · 흡수 · 뒤틀림 → 효과)
+        string baseTerms = DiceInfo.BaseTerms(d, absorbed);
         string keywords = DiceInfo.Keywords(d);
-        if (keywords.Length > 0) s += $"\n<color={UITheme.HexBrass}><b>용어</b></color>\n<size=18>" + keywords + "</size>";
+        string terms = baseTerms.Length > 0 && keywords.Length > 0 ? baseTerms + "\n" + keywords : baseTerms + keywords;
+        if (terms.Length > 0) s += $"\n<color={UITheme.HexBrass}><b>용어</b></color>\n<size=18>" + terms + "</size>";
 
         if (absorbed)
-            s += $"\n<color={UITheme.HexAbsorb}>흡수한 기억 · 침식 {entry.corruption} — 쓸 때마다 기억이 새어 나와 나를 해칠 수 있다</color>";
+            s += $"\n<color={UITheme.HexAbsorb}>흡수한 기억 · 뒤틀림 {entry.corruption} — 쓸 때마다 기억이 새어 나와 나를 해칠 수 있다</color>";
         return s;
     }
 }

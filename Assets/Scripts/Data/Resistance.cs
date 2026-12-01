@@ -5,12 +5,12 @@ using UnityEngine;
 public enum Resistance
 {
     Normal,   // 보통 x1.0
-    Weak,     // 약점 x1.5
-    Fatal     // 취약 x2.0
+    Weak,     // 허점 x1.5
+    Fatal     // 급소 x2.0
 }
 
 /// <summary>
-/// 캐릭터 1명의 내성 — 참격 / 관통 / 타격 공격을 맞을 때 피해가 몇 배가 되는가.
+/// 캐릭터 1명의 내성 — 절단 / 천공 / 충격 공격을 맞을 때 피해가 몇 배가 되는가.
 /// 적은 EnemyData에서, 플레이어는 씬의 Player(Unit) 인스펙터에서 정한다.
 /// </summary>
 [Serializable]
@@ -60,13 +60,13 @@ public class ResistanceSet
     {
         switch (r)
         {
-            case Resistance.Weak:  return "약점";
-            case Resistance.Fatal: return "취약";
+            case Resistance.Weak:  return "허점";
+            case Resistance.Fatal: return "급소";
             default:               return "보통";
         }
     }
 
-    /// <summary>표시용 색 (보통 회색 / 약점 주황 / 취약 빨강)</summary>
+    /// <summary>표시용 색 (보통 회색 / 허점 주황 / 균열 빨강)</summary>
     public static string ColorHex(Resistance r)
     {
         switch (r)

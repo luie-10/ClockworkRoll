@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 설정 창 — 탭 셋: 그래픽 · 화면 · 소리. 시작 화면의 [설정]과 일시정지 메뉴의 [설정]에서 연다.
-///   그래픽 : UI 스타일(픽셀 · 기본) · 품질 단계 · 화면 효과 · 그림자 · 조명 수 · 타격 이펙트 · 계단 현상 제거
+///   그래픽 : UI 스타일(픽셀 · 기본) · 품질 단계 · 화면 효과 · 그림자 · 조명 수 · 충격 이펙트 · 계단 현상 제거
 ///   화면   : 화면 모드 · 해상도 · 프레임 제한 · 수직 동기 · UI 크기 · 화면 흔들림 · FPS 표시
 ///   소리   : 전체 · 효과음 · 배경음(음악 · 환경음) 크기 + 효과음 들어 보기
 /// 줄마다 왼쪽에 이름과 한 줄 설명, 오른쪽에 누를 때마다 다음 값으로 넘어가는 버튼 (크기는 [−] 값 [+]).
@@ -132,7 +132,7 @@ public class SettingsPanel : MonoBehaviour
             () => GraphicsOptions.SetShadows((GraphicsOptions.Shadows + 1) % 3));
         p.Row(g, "조명 수", "한 물체를 동시에 비추는 불빛 수", ref y,
             () => GraphicsOptions.LightCount + "개", () => GraphicsOptions.SetLightCount(Next(GraphicsOptions.LightCounts, GraphicsOptions.LightCount)));
-        p.Row(g, "타격 이펙트", "합 · 타격 때 튀는 불꽃과 번쩍임", ref y,
+        p.Row(g, "충격 이펙트", "맞물림 · 충격 때 튀는 불꽃과 번쩍임", ref y,
             () => GraphicsOptions.Effects == 0 ? "적게" : GraphicsOptions.Effects == 1 ? "보통" : "많이",
             () => GraphicsOptions.SetEffects((GraphicsOptions.Effects + 1) % 3));
         p.Row(g, "계단 현상 제거", "3D 배경 모서리를 매끄럽게 (MSAA)", ref y,
@@ -166,7 +166,7 @@ public class SettingsPanel : MonoBehaviour
         p.Stepper(s, "UI 크기", "모든 글자 · 판의 크기 (Ctrl + '+' / '-')", ref y,
             () => Mathf.RoundToInt(UIScale.Value * 100f) + "%",
             d => UIScale.Value = UIScale.Value + d * UIScale.Step);
-        p.Row(s, "화면 흔들림", "큰 타격 때 카메라가 흔들린다", ref y,
+        p.Row(s, "화면 흔들림", "큰 충격 때 카메라가 흔들린다", ref y,
             () => GraphicsOptions.CameraShake ? "켬" : "끔", () => GraphicsOptions.SetCameraShake(!GraphicsOptions.CameraShake));
         p.Row(s, "FPS 표시", "왼쪽 아래에 초당 프레임과 프레임 시간", ref y,
             () => GraphicsOptions.ShowFps ? "켬" : "끔", () => GraphicsOptions.SetShowFps(!GraphicsOptions.ShowFps));
@@ -177,7 +177,7 @@ public class SettingsPanel : MonoBehaviour
         p.Stepper(a, "전체", "모든 소리의 크기", ref y,
             () => Mathf.RoundToInt(AudioDirector.MasterVolume * 100f) + "%",
             d => AudioDirector.MasterVolume = Step10(AudioDirector.MasterVolume, d));
-        p.Stepper(a, "효과음", "합 · 타격 · 시계 · 버튼", ref y,
+        p.Stepper(a, "효과음", "맞물림 · 충격 · 시계 · 버튼", ref y,
             () => Mathf.RoundToInt(Sfx.Volume * 100f) + "%",
             d => { Sfx.Volume = Step10(Sfx.Volume, d); Sfx.Play(SfxId.Tock); });
         p.Stepper(a, "배경음", "음악과 비 · 바람 · 물 같은 환경음", ref y,
@@ -206,10 +206,10 @@ public class SettingsPanel : MonoBehaviour
     {
         switch (id)
         {
-            case SfxId.Clash: return "▶ 합 (쇠와 쇠)";
-            case SfxId.HitBlunt: return "▶ 둔기 타격";
+            case SfxId.Clash: return "▶ 맞물림 (쇠와 쇠)";
+            case SfxId.HitBlunt: return "▶ 둔기 충격";
             case SfxId.Guard: return "▶ 방어";
-            case SfxId.HitSlash: return "▶ 베기 타격";
+            case SfxId.HitSlash: return "▶ 베기 충격";
             case SfxId.ClockStart: return "▶ 시계 진행";
             case SfxId.Buff: return "▶ 강화";
             case SfxId.Debuff: return "▶ 약화";

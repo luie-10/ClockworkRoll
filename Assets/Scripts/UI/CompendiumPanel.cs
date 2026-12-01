@@ -37,6 +37,7 @@ public class CompendiumPanel : MonoBehaviour
         public EnemyData enemy;
         public int order;               // 처음 나오는 챕터 순서
         public bool elite, boss;
+        public BattleStageData stage;   // 처음 나오는 무대 (시험 전투의 배경)
         public readonly List<string> places = new List<string>();
     }
 
@@ -87,7 +88,7 @@ public class CompendiumPanel : MonoBehaviour
                 if (e == null) continue;
                 if (!enemyMap.TryGetValue(e, out EnemyInfo info))
                 {
-                    info = new EnemyInfo { enemy = e, order = order };
+                    info = new EnemyInfo { enemy = e, order = order, stage = stage };
                     enemyMap[e] = info;
                     enemies.Add(info);
                 }
@@ -116,6 +117,7 @@ public class CompendiumPanel : MonoBehaviour
             AddStage(ch.battle, i, $"{title} (본 전투)", false, true);
             foreach (BattleStageData s in ch.routeFights) AddStage(s, i, $"{title} (갈래길 전투)", false, false);
             foreach (BattleStageData s in ch.routeElites) AddStage(s, i, $"{title} (강적)", true, false);
+            if (ch.endlessBosses != null) foreach (BattleStageData s in ch.endlessBosses) AddStage(s, i, "무한 모드 보스", false, true);
         }
 
         cards.Sort((a, b) =>
@@ -471,6 +473,7 @@ public class CompendiumPanel : MonoBehaviour
     private void SelectCard(CardInfo info, Image row)
     {
         if (row != null) Highlight(row);
+        SetFightTarget(null);
         CardData c = info.card;
         Color rarity = DiceInfo.RarityColor(c.rarity);
         string rarityHex = "#" + ColorUtility.ToHtmlStringRGB(rarity);
@@ -491,9 +494,33 @@ public class CompendiumPanel : MonoBehaviour
         SetBody(sb.ToString());
     }
 
+    // ── 디버그: 보고 있는 적과 바로 싸우기 (에디터 / 개발 빌드에서 디버그 창(F1)이 켜져 있을 때만) ──
+    private Button fightButton;
+    private EnemyInfo fightTarget;
+
+    private void SetFightTarget(EnemyInfo info)
+    {
+        fightTarget = info;
+        if (fightButton == null) return;
+        bool on = info != null && GameManager.Instance != null;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        on &= DebugWindow.Visible;
+#else
+        on = false;
+#endif
+        fightButton.gameObject.SetActive(on);
+    }
+
+    private void FightSelected()
+    {
+        if (fightTarget == null || GameManager.Instance == null) return;
+        GameManager.Instance.DebugTestFight(fightTarget.enemy, fightTarget.stage);
+    }
+
     private void SelectEnemy(EnemyInfo info, Image row)
     {
         if (row != null) Highlight(row);
+        SetFightTarget(info);
         EnemyData e = info.enemy;
         SetArt(e.sprite != null ? e.sprite : Illustrator.Character(e.enemyName, e.tintColor).idle, e.tintColor);
         string tag = info.boss ? $"  <size=22><color={UITheme.HexEnemy}>보스</color></size>" : info.elite ? $"  <size=22><color={UITheme.HexTension}>강적</color></size>" : "";
@@ -542,6 +569,7 @@ public class CompendiumPanel : MonoBehaviour
     private void SelectEntry(EntryInfo info, Image row)
     {
         if (row != null) Highlight(row);
+        SetFightTarget(null);
         SetArt(!string.IsNullOrEmpty(info.icon) ? RouteIcons.Get(info.icon, 256) : null, info.color, info.color);
         detailTitle.text = $"<color=#{ColorUtility.ToHtmlStringRGB(info.color)}>{info.title}</color>";
         SetBody(info.body);
@@ -560,8 +588,8 @@ public class CompendiumPanel : MonoBehaviour
         string name = $"<color={DiceInfo.ColorHex(d)}>{DiceInfo.Name(d)}</color>";
         switch (r)
         {
-            case Resistance.Weak:  return $"{name} <color={UITheme.HexTension}>약점 x1.5</color>";
-            case Resistance.Fatal: return $"{name} <color={UITheme.HexEnemy}>취약 x2.0</color>";
+            case Resistance.Weak:  return $"{name} <color={UITheme.HexTension}>허점 x1.5</color>";
+            case Resistance.Fatal: return $"{name} <color={UITheme.HexEnemy}>급소 x2.0</color>";
             default:               return $"{name} <color={UITheme.HexMuted}>보통</color>";
         }
     }
@@ -730,6 +758,13 @@ public class CompendiumPanel : MonoBehaviour
         UITheme.StyleButton(close, true, 20);
         UIBuilder.Place((RectTransform)close.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-36f, 22f), new Vector2(200f, 48f));
         close.onClick.AddListener(Close);
+
+        // 디버그 전용: 보고 있는 적과 시험 전투 (SetFightTarget이 보이고 숨긴다)
+        Button fight = UIBuilder.Button("DebugFight", window.transform, "이 적과 싸우기 (디버그)", UITheme.InkSolid, 20);
+        UIBuilder.Place((RectTransform)fight.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-256f, 22f), new Vector2(300f, 48f));
+        fight.onClick.AddListener(panel.FightSelected);
+        fight.gameObject.SetActive(false);
+        panel.fightButton = fight;
 
         return panel;
     }

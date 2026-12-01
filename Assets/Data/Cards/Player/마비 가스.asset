@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
   m_Name: "\uB9C8\uBE44 \uAC00\uC2A4"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardName: "\uB9C8\uBE44 \uAC00\uC2A4"
+  cardName: "정지 가스"
   cardArt: {fileID: 21300000, guid: 8bcede9bf14c5034f9ef9557d8ccee26, type: 3}
   rarity: 2
   cost: 2

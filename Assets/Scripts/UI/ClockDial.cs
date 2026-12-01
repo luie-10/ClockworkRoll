@@ -9,8 +9,8 @@ using UnityEngine.UI;
 ///
 ///            12
 ///        11  ●  1         ● 칸 바깥쪽 패 = 그 칸의 적 주사위 / 안쪽 패 = 내 주사위 (하나뿐이면 가운데)
-///      10    │    2       점 색 = 주사위 종류, 글자 = 참/관/타/가/회
-///      9     ┼    3       금색 테두리 = 둘이 겹침 → 합이 일어나는 칸
+///      10    │    2       점 색 = 주사위 종류, 글자 = 절/천/충/가/회
+///      9     ┼    3       금색 테두리 = 둘이 겹침 → 맞물림이 일어나는 칸
 ///      8          4       바늘 = 진행 중인 시각
 ///        7   6  5
 ///   ┌──────────────────────┐
@@ -38,6 +38,7 @@ public class ClockDial : MonoBehaviour
     private Text centerText, infoText;
     private readonly Text[] timeLabels = new Text[2];   // 문자판의 "아침" / "밤" — 시간대 태엽판을 고를 때만 보인다
     private int hoveredHour;
+    private Text nowArrow;
     private int drawnVersion = -1, drawnHover = -1, drawnHour = -1;
     private CardData drawnPending;
 
@@ -59,6 +60,16 @@ public class ClockDial : MonoBehaviour
     private GameObject overlay;
     private RawImage blur;
     private RenderTexture rtFull, rtHalf, rtSmall;
+
+    private float rewindUntil, rewindLength = 1f;
+
+    /// <summary>[역행] 시작 연출: 바늘이 거꾸로 (반시계 방향으로) 두 바퀴쯤 휘감긴다</summary>
+    public static void PlayRewind(float seconds)
+    {
+        if (instance == null) return;
+        instance.rewindLength = seconds;
+        instance.rewindUntil = Time.unscaledTime + seconds;
+    }
 
     /// <summary>시계를 화면 가운데로 꺼낸다 (카드를 고르거나 시계를 누를 때)</summary>
     public static void Open() { if (instance != null) instance.SetOpen(true); }
@@ -193,11 +204,16 @@ public class ClockDial : MonoBehaviour
     private static readonly Color validColor = UITheme.Alpha(UITheme.Good, 0.95f);
     private static readonly Color invalidColor = UITheme.Alpha(UITheme.Danger, 0.95f);
 
+    // 칸 상태 표시: 적 공격 = 빨간 테 · "!" / 맞물림 = 금빛 · "맞물림" + 두 패를 잇는 선 / 내 일방 공격 = 파란 "→"
+    private static readonly Color enemyAttackRing = new Color(1f, 0.22f, 0.18f);
+    private static readonly Color enemyAttackGlow = new Color(1f, 0.2f, 0.15f, 0.42f);
+
     private class Cell
     {
         public Image bg, enemyDot, playerDot;
         public Image ring, glow, enemyRing, playerRing;   // 칸 테두리 / 빛무리 / 주사위 패의 편 가름 테
-        public Text hourText, enemyTag, playerTag;
+        public Image link;                                // 맞물림: 적 패와 내 패를 잇는 선
+        public Text hourText, enemyTag, playerTag, badge; // badge = 칸 바깥의 상태 표시 (맞물림 / ! / →)
         public Vector2 dir;   // 시계 중심에서 이 칸으로 향하는 방향 (패를 바깥 = 적 / 안쪽 = 나로 나눠 놓는다)
         public Color idleBg, idleRing, ink;   // 아침 칸 / 밤 칸의 평소 색
     }
@@ -281,9 +297,15 @@ public class ClockDial : MonoBehaviour
 
         for (int h = 1; h <= Hours; h++) cells[h] = BuildCell(face, h);
 
+        // 지금 시각 화살표: 시계가 도는 동안 지금 칸을 바깥에서 가리키며 까딱인다
+        nowArrow = UIBuilder.Label("NowArrow", face, "▼", 34, UITheme.BrassBright, TextAnchor.MiddleCenter);
+        nowArrow.rectTransform.sizeDelta = new Vector2(44f, 44f);
+        nowArrow.raycastTarget = false;
+        nowArrow.gameObject.SetActive(false);
+
         // 아래쪽 설명 줄
         infoText = UIBuilder.Label("Info", root, "", 18, UITheme.TextMain, TextAnchor.MiddleCenter);
-        UIBuilder.Place(infoText.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(-36f, 60f));
+        UIBuilder.Place(infoText.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 2f), new Vector2(-20f, 84f));
         infoText.raycastTarget = false;
         infoText.horizontalOverflow = HorizontalWrapMode.Wrap;
         infoText.resizeTextForBestFit = true;
@@ -308,7 +330,7 @@ public class ClockDial : MonoBehaviour
         c.idleBg = night ? nightCell : cellColor;
         c.idleRing = night ? nightRing : ringIdle;
         c.ink = night ? nightInk : hourInk;
-        // 칸 = 움푹 들어간 소켓 + 얇은 황동 테. 합이 일어나는 칸 / 지금 시각은 테가 밝아지고 둘레에 빛무리가 돈다
+        // 칸 = 움푹 들어간 소켓 + 얇은 황동 테. 맞물림이 일어나는 칸 / 지금 시각은 테가 밝아지고 둘레에 빛무리가 돈다
         c.bg = NewImage("Hour" + hour, face, ClockArt.Socket, cellColor);
         c.bg.raycastTarget = true;
         c.bg.rectTransform.sizeDelta = new Vector2(SocketSize, SocketSize);
@@ -328,6 +350,19 @@ public class ClockDial : MonoBehaviour
         c.hourText.fontStyle = FontStyle.Bold;
         UIBuilder.Stretch(c.hourText.rectTransform);
         c.hourText.raycastTarget = false;
+
+        // 맞물림 선: 두 패 사이 (패보다 아래에 깔린다)
+        c.link = NewImage("Link", t, null, clashColor);
+        c.link.rectTransform.sizeDelta = new Vector2(30f, 4f);
+        c.link.rectTransform.localEulerAngles = new Vector3(0f, 0f, Mathf.Atan2(c.dir.y, c.dir.x) * Mathf.Rad2Deg);
+        c.link.enabled = false;
+
+        // 칸 바깥(문자판 테 쪽)의 상태 표시
+        c.badge = UIBuilder.Label("Badge", face, "", 17, Color.white, TextAnchor.MiddleCenter);
+        c.badge.fontStyle = FontStyle.Bold;
+        c.badge.rectTransform.sizeDelta = new Vector2(34f, 24f);
+        c.badge.rectTransform.anchoredPosition = pos + c.dir * (SocketSize * 0.5f + 13f);
+        c.badge.raycastTarget = false;
 
         // 주사위 패: 둘레 색 = 누구의 주사위인가 (빨강 = 적, 파랑 = 나), 안쪽 색 = 주사위 종류
         c.enemyDot = BuildToken(t, "Enemy", 22f, enemyColor, out c.enemyRing, out c.enemyTag);
@@ -408,11 +443,16 @@ public class ClockDial : MonoBehaviour
         BattleManager bm = BattleManager.Instance;
         if (bm == null) return;
 
-        // 바늘: 진행 중이면 그 시각, 계획 중이면 12시
+        // 바늘: 진행 중이면 그 시각, 계획 중이면 12시. 역행 연출 중이면 거꾸로(반시계) 빠르게 휘감긴다
         float targetAngle = -(bm.CurrentHour % Hours) * 30f;
-        float z = Mathf.MoveTowardsAngle(hand.localEulerAngles.z, targetAngle, Time.unscaledDeltaTime * 110f);   // 바늘이 칸을 천천히 훑는다
+        float z;
+        if (Time.unscaledTime < rewindUntil)
+            z = hand.localEulerAngles.z + Time.unscaledDeltaTime * 720f / Mathf.Max(0.1f, rewindLength) * Mathf.Clamp01((rewindUntil - Time.unscaledTime) / rewindLength + 0.3f);
+        else
+            z = Mathf.MoveTowardsAngle(hand.localEulerAngles.z, targetAngle, Time.unscaledDeltaTime * 110f);   // 바늘이 칸을 천천히 훑는다
         hand.localEulerAngles = new Vector3(0f, 0f, z);
         handShadow.localEulerAngles = hand.localEulerAngles;
+        UpdateNowArrow(bm);
 
         // 바뀐 게 있을 때만 다시 칠한다
         if (bm.TimelineVersion == drawnVersion && hoveredHour == drawnHover &&
@@ -423,6 +463,45 @@ public class ClockDial : MonoBehaviour
         drawnPending = bm.PendingCard;
 
         Redraw(bm);
+    }
+
+    /// <summary>지금 시각 칸을 바깥에서 가리키는 화살표 (시계가 도는 동안만). 칸 쪽으로 까딱인다</summary>
+    private void UpdateNowArrow(BattleManager bm)
+    {
+        int h = bm.CurrentHour;
+        bool show = h >= 1 && h <= Hours && bm.Phase == BattleManager.BattlePhase.EnemyTurn;
+        if (nowArrow.gameObject.activeSelf != show) nowArrow.gameObject.SetActive(show);
+        if (!show) return;
+        Vector2 dir = cells[h].dir;
+        float bob = Mathf.Sin(Time.unscaledTime * 7f) * 5f;
+        nowArrow.rectTransform.anchoredPosition = dir * (Radius + SocketSize * 0.5f + 30f + bob);
+        nowArrow.rectTransform.localEulerAngles = new Vector3(0f, 0f, Vector2.SignedAngle(Vector2.down, -dir));   // ▼ 끝이 칸을 향하게
+    }
+
+    /// <summary>승률에 따른 색: 초록(유리) · 노랑(비등) · 빨강(불리)</summary>
+    public static string OddsHex(float win) { return win >= 0.6f ? UITheme.HexGood : win >= 0.4f ? UITheme.HexGold : UITheme.HexBad; }
+    private static Color OddsColor(float win) { return win >= 0.6f ? UITheme.Good : win >= 0.4f ? UITheme.Gold : UITheme.Bad; }
+
+    private static string DieRange(DiceData die, int min, int max)
+    {
+        return $"<color={DiceInfo.ColorHex(die.diceDetail)}>{DiceInfo.Name(die.diceDetail)} {min}~{max}</color>";
+    }
+
+    /// <summary>맞물림 예측 한 줄: "3시 내 천공 4~8 (상성 +2) vs 적 충격 3~5 → 승률 62%"</summary>
+    public static string ForecastLine(int hour, BattleManager.HourForecast f)
+    {
+        if (f.mine == null) return "";
+        string me = DieRange(f.mine, f.myMin, f.myMax) + (string.IsNullOrEmpty(f.myWhy) ? "" : $" <size=14>({f.myWhy})</size>");
+        if (f.theirs == null)
+            return f.mine.diceType == DiceType.Attack
+                ? $"<b>{hour}시</b> 내 {me} → <color={UITheme.HexGood}>일방 공격 (맞서는 칸 없음)</color>"
+                : $"<b>{hour}시</b> 내 {me} → <color={UITheme.HexMuted}>막을 공격이 없다</color>";
+        string foe = DieRange(f.theirs, f.foeMin, f.foeMax) + (string.IsNullOrEmpty(f.foeWhy) ? "" : $" <size=14>({f.foeWhy})</size>");
+        if (!f.Clash) return $"<b>{hour}시</b> 내 {me} vs 적 {foe} → <color={UITheme.HexMuted}>서로 막기만 한다</color>";
+        string word = f.mine.diceType == DiceType.Defense ? (f.mine.diceDetail == DiceDetail.Evade ? "피할 확률" : "막을 확률") : "승률";
+        string luck = f.luck ? " <size=14>(운 효과 제외)</size>" : "";
+        string tie = f.tie >= 0.05f ? $" <size=14>· 동점 {Mathf.RoundToInt(f.tie * 100)}%</size>" : "";
+        return $"<b>{hour}시</b> 내 {me} vs 적 {foe} → <color={OddsHex(f.win)}><b>{word} {Mathf.RoundToInt(f.win * 100)}%</b></color>{tie}{luck}";
     }
 
     private void Redraw(BattleManager bm)
@@ -443,9 +522,9 @@ public class ClockDial : MonoBehaviour
             Cell c = cells[h];
             TimedAction enemy = showEnemy ? FindCovering(bm.EnemyActions, h) : null;
             TimedAction mine = FindCovering(bm.PlayerActions, h);
-            bool past = bm.CurrentHour > 0 && h < bm.CurrentHour;   // 이미 지나간 칸
+            bool past = bm.CurrentHour > 0 && (bm.ClockReversed ? h > bm.CurrentHour : h < bm.CurrentHour);   // 이미 지나간 칸 (역행이면 큰 시각부터 지나간다)
 
-            // 칸마다 그 칸에 배정된 주사위 하나: 색 = 주사위 종류, 글자 = 참/관/타/가/회
+            // 칸마다 그 칸에 배정된 주사위 하나: 색 = 주사위 종류, 글자 = 절/천/충/가/회
             DrawDie(c.enemyDot, c.enemyRing, enemyColor, c.enemyTag, enemy != null ? enemy.DieAt(h) : null, enemy != null && (past || !enemy.owner.IsAlive), enemy != null && enemy.hour == h);
 
             bool inPreview = pending != null && hoveredHour > 0 && h >= hoveredHour && h < hoveredHour + previewLength;
@@ -467,11 +546,38 @@ public class ClockDial : MonoBehaviour
 
             LayoutTokens(c);
 
-            bool clash = enemy != null && mine != null;
+            // 이 칸의 상태: 맞물림 / 적의 일방 공격 / 내 일방 공격 / 빈칸
+            DiceData foeDie = enemy != null && enemy.owner.IsAlive ? enemy.DieAt(h) : null;
+            DiceData myDie = inPreview && mine == null
+                ? (pending.diceList != null && h - hoveredHour < pending.diceList.Count ? pending.diceList[h - hoveredHour] : null)
+                : mine != null ? mine.DieAt(h) : null;
+            bool live = !past;
+            bool clash = live && foeDie != null && myDie != null && !(foeDie.diceType == DiceType.Defense && myDie.diceType == DiceType.Defense);
+            bool foeAttack = live && foeDie != null && foeDie.diceType == DiceType.Attack;
+            bool myFree = live && myDie != null && myDie.diceType == DiceType.Attack && foeDie == null;
             bool now = h == bm.CurrentHour;
-            c.glow.enabled = clash || now;
-            c.glow.color = now ? UITheme.Alpha(UITheme.BrassBright, 0.75f) : UITheme.Alpha(clashColor, 0.55f);
-            c.ring.color = now ? UITheme.BrassBright : clash ? clashColor : (showTime ? c.idleRing : ringIdle);
+
+            // 미리보기 중인 맞물림 칸: 예상 승률 색 (초록 · 노랑 · 빨강)
+            Color? odds = null;
+            if (clash && inPreview && mine == null)
+                odds = OddsColor(bm.ForecastHour(pending, hoveredHour, h, bm.FocusTarget).win);
+
+            c.glow.enabled = clash || now || foeAttack;
+            c.glow.color = now ? UITheme.Alpha(UITheme.BrassBright, 0.75f)
+                         : odds.HasValue ? UITheme.Alpha(odds.Value, 0.6f)
+                         : clash ? UITheme.Alpha(clashColor, 0.55f)
+                         : enemyAttackGlow;
+            // 적의 공격은 언제나 빨간 테 (맞물림이어도) — 어느 칸에 공격이 오는지 색만 보고 안다
+            c.ring.color = now ? UITheme.BrassBright : foeAttack ? enemyAttackRing : clash ? clashColor : (showTime ? c.idleRing : ringIdle);
+            c.ring.rectTransform.sizeDelta = Vector2.one * (SocketSize + (foeAttack ? 7f : 3f));
+
+            // 맞물림이면 두 패를 선으로 잇는다
+            c.link.enabled = clash && c.enemyDot.enabled && c.playerDot.enabled;
+            if (c.link.enabled) c.link.color = odds ?? clashColor;
+
+            // 칸 바깥 표시
+            c.badge.text = clash ? "맞물림" : foeAttack ? "!" : myFree ? "→" : "";
+            c.badge.color = clash ? (odds ?? clashColor) : foeAttack ? enemyAttackRing : playerColor;
 
             c.bg.color = inPreview ? (previewOk ? validColor : invalidColor)
                        : h == bm.CurrentHour ? UITheme.BrassDeep
@@ -486,13 +592,28 @@ public class ClockDial : MonoBehaviour
         centerText.text = bm.Phase == BattleManager.BattlePhase.EnemyTurn
             ? $"<b>{bm.CurrentHour}시</b>"
             : pending != null ? $"<color={UITheme.HexKi}>{pending.cardName}</color>\n{previewLength}칸" : "계획";
+        if (bm.ClockReversed) centerText.text += "\n<color=#8fe6ff><size=17>↺ 역행 12→1시</size></color>";   // 시간 영감: 이번 라운드는 거꾸로
 
-        infoText.text = hoveredHour > 0 ? DescribeHour(bm, hoveredHour, showTime, showEnemy)
-                      : $"<color={UITheme.HexMuted}>적의 칸과 같은 시각에 놓으면 합 · 칸에 마우스 = 그 칸의 내용 · 내 칸 위에서 숫자 키 = 대상 변경\n바깥을 누르면 카드 뒤로 돌아간다</color>";
+        if (pending != null && hoveredHour > 0)
+        {
+            // 맞물림 예측: 고른 태엽판이 이 시각에 놓이면 칸마다 어떻게 붙는가 (최대 3줄)
+            System.Collections.Generic.List<string> lines = new System.Collections.Generic.List<string>();
+            for (int h = hoveredHour; h < hoveredHour + previewLength && h <= Hours && lines.Count < 3; h++)
+            {
+                string line = ForecastLine(h, bm.ForecastHour(pending, hoveredHour, h, bm.FocusTarget));
+                if (line.Length > 0) lines.Add(line);
+            }
+            infoText.text = lines.Count > 0 ? string.Join("\n", lines) : DescribeHour(bm, hoveredHour, showTime, showEnemy);
+        }
+        else
+        {
+            infoText.text = hoveredHour > 0 ? DescribeHour(bm, hoveredHour, showTime, showEnemy)
+                          : $"<color={UITheme.HexMuted}>적의 칸(주사위)과 같은 시각에 놓으면 맞물림(주사위 대결) · <color=#ff3a2e>빨간 테 = 적의 공격</color> · 칸에 마우스 = 예상 승률\n내 칸 위에서 숫자 키 = 대상 변경 · 바깥을 누르면 손패 뒤로</color>";
+        }
     }
 
     /// <summary>
-    /// 칸의 주사위 점. 색 = 주사위 종류(참격 빨강 · 관통 주황 · 타격 노랑 · 가드 파랑 · 회피 초록), 글자 = 종류 한 글자.
+    /// 칸의 주사위 점. 색 = 주사위 종류(절단 빨강 · 천공 주황 · 충격 노랑 · 가드 파랑 · 회피 초록), 글자 = 종류 한 글자.
     /// 행동의 첫 칸은 조금 크게, 지나간 칸은 회색.
     /// </summary>
     private static void DrawDie(Image dot, Image ring, Color side, Text tag, DiceData die, bool spent, bool first)
@@ -566,8 +687,14 @@ public class ClockDial : MonoBehaviour
         TimedAction mine = FindCovering(bm.PlayerActions, hour);
 
         if (foes.Count == 0 && mine == null) return s + $"<color={UITheme.HexMuted}>비어 있음</color>";
+        // 이미 놓은 내 칸이 있으면: 예상 승률 한 줄로
+        if (mine != null && mine.DieAt(hour) != null && bm.Phase == BattleManager.BattlePhase.PlayerTurn)
+        {
+            string line = ForecastLine(hour, bm.ForecastPlaced(mine, hour));
+            if (line.Length > 0) return line.Replace($"<b>{hour}시</b>", s.TrimEnd());
+        }
         s += string.Join("  /  ", foes);
-        if (foes.Count > 0 && mine != null) s += $"\n<color={UITheme.HexGold}>↕ 합</color>  ";
+        if (foes.Count > 0 && mine != null) s += $"\n<color={UITheme.HexGold}>↕ 맞물림</color>  ";
         if (mine != null) s += DescribeDie(mine, hour, "#66bfff");
         else if (foes.Count > 0) s += $"\n<color={UITheme.HexMuted}>내 칸 없음. 공격이면 그대로 맞는다</color>";
         return s;

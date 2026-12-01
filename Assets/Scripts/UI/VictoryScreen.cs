@@ -9,7 +9,7 @@ using UnityEngine.UI;
 ///
 ///   1) 화면 가운데 "승리!"가 크게 떴다가
 ///   2) 쓰러뜨린 적들의 태엽판이 카드로 펼쳐진다 → 전투마다 확정으로 한 장을 골라 흡수
-///   3) [흡수] 버튼 → 고른 태엽판이 덱에 ◈로 들어간다 (이미 가진 것이면 침식 +1)
+///   3) [흡수] 버튼 → 고른 태엽판이 덱에 ◈로 들어간다 (이미 가진 것이면 뒤틀림 +1)
 ///
 /// 직접 붙일 필요 없음 — BattleManager가 승리 시 VictoryScreen.Play()로 띄운다 (전용 Canvas를 알아서 만든다).
 /// </summary>
@@ -41,7 +41,7 @@ public class VictoryScreen : MonoBehaviour
 
     /// <summary>
     /// 승리 연출 → 고르기. 끝나면 onDone(고른 태엽판 목록)을 부른다.
-    /// count = 고를 수 있는 장수. ownedSources = 이미 흡수한 태엽판 이름 (침식 경고용)
+    /// count = 고를 수 있는 장수. ownedSources = 이미 흡수한 태엽판 이름 (뒤틀림 경고용)
     /// </summary>
     public static Coroutine Play(MonoBehaviour host, int count, List<CardData> spoils, ICollection<string> ownedSources,
                                  Action<List<CardData>> onDone)
@@ -175,7 +175,7 @@ public class VictoryScreen : MonoBehaviour
                 $"<size=26><b>{card.cardName}</b></size>\n" +
                 $"<color={rarityHex}>{DiceInfo.RarityName(card.rarity)}</color> · <color={UITheme.HexKi}>기력 {card.cost}</color> · <color={UITheme.HexGold}>{DiceInfo.LengthLabel(card)}</color>\n\n" +
                 DiceInfo.Detail(card, "") +
-                (again ? $"\n\n<color={UITheme.HexAbsorb}>이미 삼킨 기억 (침식 +1)</color>" : $"\n\n<color={UITheme.HexAbsorb}>삼키면 침식 1</color>");
+                (again ? $"\n\n<color={UITheme.HexAbsorb}>이미 삼킨 기억 (뒤틀림 +1)</color>" : $"\n\n<color={UITheme.HexAbsorb}>삼키면 뒤틀림 1</color>");
 
             Text label = UIBuilder.Label("Text", frame.transform, text, 19, UITheme.TextMain, TextAnchor.UpperLeft);
             UIBuilder.Stretch(label.rectTransform, 14f);
@@ -223,7 +223,7 @@ public class VictoryScreen : MonoBehaviour
             cardFrames[i].GetComponent<CardHover>().baseScale = on ? 1.06f : 1f;
         }
 
-        // 장력으로 늘어난 장수는 "최대" — 침식이 무서우면 덜 삼켜도 된다 (최소 1장)
+        // 장력으로 늘어난 장수는 "최대" — 뒤틀림이 무서우면 덜 삼켜도 된다 (최소 1장)
         bool ready = picked.Count >= 1 && picked.Count <= pickCount;
         confirmButton.interactable = ready;
         confirmLabel.text = ready ? $"흡수 ({picked.Count}/{pickCount}장)" : $"0 / {pickCount}장 선택";

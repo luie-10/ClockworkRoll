@@ -29,7 +29,7 @@ MonoBehaviour:
     minRoll: 8
     maxRoll: 12
     diceEffectDescription: "[\uC801\uC911\uC2DC] \uC6B8\uB9BC 8 [\uC801\uC911\uC2DC]
-      \uB9C8\uBE44 2"
+      정지 2"
     effects:
     - trigger: 0
       effect: 12
@@ -44,7 +44,7 @@ MonoBehaviour:
     diceDetail: 1
     minRoll: 7
     maxRoll: 11
-    diceEffectDescription: "[\uC801\uC911\uC2DC] \uCDE8\uC57D 3"
+    diceEffectDescription: "[적중시] 균열 3"
     effects:
     - trigger: 0
       effect: 7
