@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 상성 안내 — 전투 화면 오른쪽 아래([턴 종료] 위)에 늘 떠 있는 작은 삼각형 그림.
-///   참격 → 관통 → 타격 → 참격 (화살표 = 이긴다, 이기면 굴림 +2) · 회피는 공격에 +2
+///   절단 → 천공 → 충격 → 절단 (화살표 = 이긴다, 이기면 굴림 +2) · 회피는 공격에 +2
 /// 전투 HUD 안에 만들어지므로 대사 중에는 HUD와 함께 숨는다. BattleManager가 전투 시작 때 Ensure()로 만든다.
 /// </summary>
 public class AffinityGuide : MonoBehaviour
@@ -27,7 +27,7 @@ public class AffinityGuide : MonoBehaviour
         title.raycastTarget = false;
         UIBuilder.Place(title.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(-24f, 28f));
 
-        // 삼각형: 참격(위) → 관통(오른쪽 아래) → 타격(왼쪽 아래) → 참격
+        // 삼각형: 절단(위) → 천공(오른쪽 아래) → 충격(왼쪽 아래) → 절단
         Vector2 center = new Vector2(-24f, -12f);
         Vector2[] at = { center + new Vector2(0f, 38f), center + new Vector2(48f, -36f), center + new Vector2(-48f, -36f) };
         DiceDetail[] kinds = { DiceDetail.Slash, DiceDetail.Thrust, DiceDetail.Blunt };

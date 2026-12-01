@@ -14,7 +14,7 @@ public static class ClashSpark
     /// <summary>position에서 color 색 불꽃을 count개 터뜨린다.</summary>
     public static void Burst(Vector3 position, Color color, int count = 18, float speed = 4f)
     {
-        count = Mathf.Max(3, Mathf.RoundToInt(count * GraphicsOptions.EffectScale));   // 설정의 '타격 이펙트' 양
+        count = Mathf.Max(3, Mathf.RoundToInt(count * GraphicsOptions.EffectScale));   // 설정의 '충격 이펙트' 양
         GameObject go = new GameObject("ClashSpark");
         go.transform.position = position;
 

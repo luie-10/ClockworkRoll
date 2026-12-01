@@ -7,7 +7,7 @@ using UnityEngine;
 ///   Body   : SpriteRenderer — 항상 카메라 쪽을 바라봄 (빌보드, 위아래로는 기울지 않음)
 ///   Shadow : 발밑의 둥근 그림자 (바닥에 눕혀진 스프라이트)
 /// 스프라이트를 비워두면 단색 실루엣(임시 그림)을 자동으로 그린다.
-/// 합 중에는 주사위 종류에 따라 포즈 그림(Poses)으로 바뀐다 — 그림이 없으면 몸을 기울이는 임시 동작.
+/// 맞물림 중에는 주사위 종류에 따라 포즈 그림(Poses)으로 바뀐다 — 그림이 없으면 몸을 기울이는 임시 동작.
 ///
 /// 스프라이트 그림은 '오른쪽을 보는' 그림이 기본 (왼쪽을 보는 그림이면 Faces Right By Default 해제).
 /// </summary>
@@ -25,7 +25,7 @@ public class SpriteCharacter : MonoBehaviour
     [Tooltip("그림이 원래 오른쪽을 보고 있는가")]
     public bool facesRightByDefault = true;
 
-    [Header("합 포즈 (비워두면 기본 그림을 기울이고 늘이는 임시 동작)")]
+    [Header("맞물림 포즈 (비워두면 기본 그림을 기울이고 늘이는 임시 동작)")]
     public PoseSprites poses = new PoseSprites();
     [Tooltip("포즈를 유지하는 시간(초) — 지나면 기본 자세로 돌아온다")]
     public float poseHoldTime = 0.55f;
@@ -98,7 +98,7 @@ public class SpriteCharacter : MonoBehaviour
         if (BodyRenderer != null) BodyRenderer.flipX = facingRight != facesRightByDefault;
     }
 
-    // ─────────────────────────── 합 포즈 ───────────────────────────
+    // ─────────────────────────── 맞물림 포즈 ───────────────────────────
 
     /// <summary>
     /// 포즈 바꾸기 (Unit.PlayAnim이 부름): Slash/Thrust/Blunt/Guard/Evade/Hit/Down, "Idle"이면 기본 자세.

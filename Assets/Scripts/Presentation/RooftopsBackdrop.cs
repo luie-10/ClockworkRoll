@@ -6,7 +6,7 @@ using UnityEngine;
 ///
 ///   - 발밑은 타르 칠한 옥상 판, 앞쪽 낮은 난간 너머로 들쭉날쭉한 지붕들이 멀리까지 이어진다
 ///   - 지붕마다 뾰족한 박공 · 굴뚝 (연기), 창 몇 개에만 불, 멀리 시계탑 하나
-///   - 옥상 굴뚝 위 바람개비 (바람 따라 돈다), 빨랫줄에 널린 천 (타격 때 크게 펄럭)
+///   - 옥상 굴뚝 위 바람개비 (바람 따라 돈다), 빨랫줄에 널린 천 (충격 때 크게 펄럭)
 ///   - 하늘의 달
 ///
 /// 변형: 0 달밤의 비 / 1 별 맑은 밤 / 2 폭풍 (번개)
@@ -76,7 +76,7 @@ public class RooftopsBackdrop : StageBackdrop
     protected override void OnImpact(float strength)
     {
         gust = Mathf.Max(gust, strength);
-        if (Variant == 2 && strength >= 0.8f) flash = 1f;   // 폭풍: 큰 타격엔 번개가 같이 친다
+        if (Variant == 2 && strength >= 0.8f) flash = 1f;   // 폭풍: 큰 충격엔 번개가 같이 친다
     }
 
     protected override void OnTempo(int emotionLevel)

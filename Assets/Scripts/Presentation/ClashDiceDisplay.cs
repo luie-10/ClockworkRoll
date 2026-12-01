@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 합을 하는 동안 유닛 머리 위에 뜨는 주사위 표시.
+/// 맞물림을 하는 동안 유닛 머리 위에 뜨는 주사위 표시.
 ///
 ///   [범위 2~5]      [태엽판 이름]
 ///   ⬢ (큰 주사위)    ⬢ ⬢ ⬢  ← 이 태엽판의 주사위들 (종류별 색/글자, 쓴 것은 흐려짐)
@@ -114,7 +114,7 @@ public class ClashDiceDisplay : MonoBehaviour
         bigNumber.text = finalValue.ToString();
         if (bonus != 0)
         {
-            // 보정이 붙으면 금색(+) / 보라색(-) 숫자와 옆에 보정값 (상성·힘·허약·인내 등)
+            // 보정이 붙으면 금색(+) / 보라색(-) 숫자와 옆에 보정값 (상성·탄력·풀림·견고 등)
             Color bonusColor = bonus > 0 ? new Color(1f, 0.85f, 0.2f, alpha) : new Color(0.75f, 0.55f, 1f, alpha);
             bigNumber.color = bonusColor;
             boostText.color = bonusColor;
@@ -388,9 +388,9 @@ public class ClashDiceDisplay : MonoBehaviour
     {
         switch (detail)
         {
-            case DiceDetail.Slash:  return "참";
-            case DiceDetail.Thrust: return "관";
-            case DiceDetail.Blunt:  return "타";
+            case DiceDetail.Slash:  return "절";
+            case DiceDetail.Thrust: return "천";
+            case DiceDetail.Blunt:  return "충";
             case DiceDetail.Guard:  return "가";
             case DiceDetail.Evade:  return "회";
             default:                return "?";

@@ -4,11 +4,11 @@ using UnityEngine;
 /// <summary>
 /// 그림이 비어 있는 곳을 채우는 '자동 일러스트' — 전부 코드로 그리는 픽셀 아트.
 ///
-///   Character(이름, 색) : 캐릭터 스프라이트 + 합 포즈 7종 (오른쪽을 보는 그림, 발이 아래 가운데, 96x128)
+///   Character(이름, 색) : 캐릭터 스프라이트 + 맞물림 포즈 7종 (오른쪽을 보는 그림, 발이 아래 가운데, 96x128)
 ///                        실제 그림은 SpritePainter(주인공 · 쥐)와 EnemyPainter(나머지 적)가 그린다
 ///                        이름으로 생김새를 고른다: 쥐 / 인형 / 경비·병정 / 거머리 / 시계공 / 종지기 / 종 / 이안 / 틱 / 그 밖의 사람
 ///   Portrait(화자)      : 대사창 초상화 (캐릭터 상반신을 크게)
-///   CardArt(카드)       : 태엽판 그림 — 주사위 종류마다 문양 (참격 = 베는 호, 관통 = 시곗바늘, 타격 = 망치,
+///   CardArt(카드)       : 태엽판 그림 — 주사위 종류마다 문양 (절단 = 베는 호, 천공 = 시곗바늘, 충격 = 망치,
 ///                        가드 = 방패, 회피 = 잔상 소용돌이), 등급 색 바탕, 효과 표식
 ///
 /// 같은 대상이면 같은 그림 (이름으로 시드를 정함) · 한 번 그린 것은 캐시.
@@ -278,7 +278,7 @@ public static class Illustrator
 
     private static Vector2 Dir(float deg) { return new Vector2(Mathf.Cos(deg * Mathf.Deg2Rad), Mathf.Sin(deg * Mathf.Deg2Rad)); }
 
-    /// <summary>참격: 초승달 칼날 + 베는 바람</summary>
+    /// <summary>절단: 초승달 칼날 + 베는 바람</summary>
     private static void IconSlash(PixelCanvas c, Vector2 o, float s, Color col)
     {
         c.Ellipse(o.x, o.y, s, s, col);
@@ -289,7 +289,7 @@ public static class Illustrator
         c.Line(o.x + s * 0.35f, o.y + s * 0.7f, o.x + s * 0.85f, o.y + s * 0.3f, 2f, wind);
     }
 
-    /// <summary>관통: 시곗바늘 (마름모 끝 · 가는 대 · 축 · 균형추)</summary>
+    /// <summary>천공: 시곗바늘 (마름모 끝 · 가는 대 · 축 · 균형추)</summary>
     private static void IconThrust(PixelCanvas c, Vector2 o, float s, Color col)
     {
         Vector2 d = Dir(40f), side = new Vector2(-d.y, d.x);
@@ -307,7 +307,7 @@ public static class Illustrator
         c.Ellipse(hub.x, hub.y, s * 0.11f, s * 0.11f, Mul(Brass, 0.45f));
     }
 
-    /// <summary>타격: 리벳 박힌 쇠망치 + 충격선</summary>
+    /// <summary>충격: 리벳 박힌 쇠망치 + 충격선</summary>
     private static void IconBlunt(PixelCanvas c, Vector2 o, float s, Color col)
     {
         Vector2 d = Dir(55f), side = new Vector2(-d.y, d.x);
@@ -443,7 +443,7 @@ public static class Illustrator
                 c.Line(o.x, o.y, o.x, o.y + s * 0.6f, s * 0.16f, OutlineColor);
                 c.Line(o.x, o.y, o.x + s * 0.45f, o.y, s * 0.16f, OutlineColor);
                 break;
-            default:   // 허약 / 취약: 아래 화살표
+            default:   // 풀림 / 균열: 아래 화살표
                 c.Polygon(new[] { o + new Vector2(-0.6f, 0f) * s, o + new Vector2(0.6f, 0f) * s, o + new Vector2(0f, -0.85f) * s }, new Color(0.82f, 0.55f, 1f));
                 c.Rect(Mathf.RoundToInt(o.x - s * 0.2f), Mathf.RoundToInt(o.y), Mathf.RoundToInt(o.x + s * 0.2f), Mathf.RoundToInt(o.y + s * 0.8f), new Color(0.82f, 0.55f, 1f));
                 break;

@@ -28,7 +28,7 @@ MonoBehaviour:
     diceDetail: 3
     minRoll: 3
     maxRoll: 6
-    diceEffectDescription: "[\uC0AC\uC6A9\uC2DC] \uB9C8\uBE44 3"
+    diceEffectDescription: "[사용시] 정지 3"
     effects:
     - trigger: 3
       effect: 8

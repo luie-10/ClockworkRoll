@@ -588,8 +588,8 @@ public class CompendiumPanel : MonoBehaviour
         string name = $"<color={DiceInfo.ColorHex(d)}>{DiceInfo.Name(d)}</color>";
         switch (r)
         {
-            case Resistance.Weak:  return $"{name} <color={UITheme.HexTension}>약점 x1.5</color>";
-            case Resistance.Fatal: return $"{name} <color={UITheme.HexEnemy}>취약 x2.0</color>";
+            case Resistance.Weak:  return $"{name} <color={UITheme.HexTension}>허점 x1.5</color>";
+            case Resistance.Fatal: return $"{name} <color={UITheme.HexEnemy}>급소 x2.0</color>";
             default:               return $"{name} <color={UITheme.HexMuted}>보통</color>";
         }
     }

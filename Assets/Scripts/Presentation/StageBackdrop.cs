@@ -20,7 +20,7 @@ public enum BackdropType
 /// 코드로 만드는 무대 배경의 공통 부모.
 /// 씬에 여러 배경을 같이 두고, 전투가 시작될 때 무대에 맞는 하나만 켠다 (StageBackdrop.Show).
 /// 씬에 없는 종류는 Show할 때 코드로 만들어 쓴다 (원점 기준).
-/// 타격 임팩트 / 감정 단계는 지금 켜진 배경에만 전달된다.
+/// 충격 임팩트 / 감정 단계는 지금 켜진 배경에만 전달된다.
 ///
 /// 변형(Variant): 배경마다 VariantCount가지 분위기(색 · 날씨 · 소품 배치 시드)가 있다.
 /// Show할 때 변형을 고르지 않으면 무작위 — 같은 배경이라도 전투마다 모습이 달라진다.
@@ -146,7 +146,7 @@ public abstract class StageBackdrop : MonoBehaviour
         Debug.Log($"배경: {type} — {target.VariantName}");
     }
 
-    /// <summary>합에서 타격이 들어갈 때 (1 = 큰 타격, 0.3 = 가벼운 충돌)</summary>
+    /// <summary>맞물림에서 충격이 들어갈 때 (1 = 큰 충격, 0.3 = 가벼운 충돌)</summary>
     public static void Impact(float strength)
     {
         if (Active != null) Active.OnImpact(Mathf.Max(0f, strength));

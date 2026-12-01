@@ -7,7 +7,7 @@ using UnityEngine;
 /// <summary>
 /// 왼쪽 위 디버그 창 (에디터 / 개발 빌드 전용, F1로 열고 닫기).
 ///   - 유닛: 체력 확인 + 즉사 버튼 (플레이어 사망 → 패배, 적 전부 처치 → 승리 테스트)
-///   - 상태이상 걸기: 대상 · 수치 · 다음 턴을 고르고 아이콘 버튼으로 녹 · 과열 · 힘 · 인내 · 허약 · 취약 · 마비 · 철갑을 바로 건다
+///   - 상태이상 걸기: 대상 · 수치 · 다음 턴을 고르고 아이콘 버튼으로 녹 · 과열 · 탄력 · 견고 · 풀림 · 균열 · 정지 · 철갑을 바로 건다
 ///   - 카드: 보유 덱 / 손패 / 뽑을 더미 / 버린 더미를 전부 나열
 ///   - 시연: 무한 모드 보스 정체 보기 · 모든 챕터의 전투를 지도에서 바로 불러오기 · 배경 고르기 · 보스로 건너뛰기 · 체력 채우기
 /// 직접 붙일 필요 없음 — 게임 시작 시 알아서 생긴다.
@@ -323,7 +323,7 @@ public class DebugWindow : MonoBehaviour
             DeckEntry e = sample[key];
             sb.Length = 0;
             sb.Append("   ").Append(e.data.cardName);
-            if (e.absorbed) sb.Append($" <color=#d9a6ff>❖ 침식{e.corruption}</color>");
+            if (e.absorbed) sb.Append($" <color=#d9a6ff>❖ 뒤틀림{e.corruption}</color>");
             if (counts[key] > 1) sb.Append($" ×{counts[key]}");
             sb.Append($"  <color=#8cd9ff>기력{e.data.cost}</color>");
             if (showDetail) sb.Append("  ").Append(DiceInfo.Summary(e.data));

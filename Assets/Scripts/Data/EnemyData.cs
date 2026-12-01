@@ -14,7 +14,7 @@ public class EnemyData : ScriptableObject
     public List<string> nicknames = new List<string>();
     public int maxHp = 40;
 
-    [Header("내성 (참격/관통/타격에 맞을 때 피해 배율: 보통 x1.0 / 약점 x1.5 / 취약 x2.0)")]
+    [Header("내성 (절단/천공/충격에 맞을 때 피해 배율: 보통 x1.0 / 허점 x1.5 / 급소 x2.0)")]
     public ResistanceSet resistance = new ResistanceSet();
 
     [Header("2.5D 외형 (BattleManager의 Sprite Mode가 켜져 있을 때)")]
@@ -22,7 +22,7 @@ public class EnemyData : ScriptableObject
     public Sprite sprite;
     [Tooltip("화면에서의 키 (월드 단위)")]
     public float spriteHeight = 2f;
-    [Tooltip("합 중에 바뀌는 그림 (참격/관통/타격/가드/회피/피격/쓰러짐). 비워둔 칸은 기본 그림을 기울이는 임시 동작")]
+    [Tooltip("맞물림 중에 바뀌는 그림 (절단/천공/충격/가드/회피/피격/쓰러짐). 비워둔 칸은 기본 그림을 기울이는 임시 동작")]
     public PoseSprites poses = new PoseSprites();
 
     [Header("3D 외형 (Model Prefab이 있으면 Sprite보다 우선)")]
@@ -50,7 +50,7 @@ public class EnemyData : ScriptableObject
     public List<CardData> deck = new List<CardData>();
 
     [Header("하이라이트 기술 (보스)")]
-    [Tooltip("이 태엽판을 쓰면 보스 전용 연출: 힘 모으기 → 보스 컷인 → 폭발, 적중하면 더 큰 타격감. 위 목록(deck)에 있는 태엽판 중에서 고른다")]
+    [Tooltip("이 태엽판을 쓰면 보스 전용 연출: 탄력 모으기 → 보스 컷인 → 폭발, 적중하면 더 큰 타격감. 위 목록(deck)에 있는 태엽판 중에서 고른다")]
     public List<CardData> highlightCards = new List<CardData>();
 
     [Header("말풍선 대사 (머리 위에 무작위로 한 줄씩. 비워둔 칸은 종류에 맞는 기본 대사 — EnemyBarks)")]
@@ -98,20 +98,21 @@ public enum EnemyTrait
     Shell,      // 껍질: 라운드 시작 시 철갑 n
     Regen,      // 자가 수리: 라운드 시작 시 체력 n 회복
     RustAura,   // 녹 기운: 라운드 시작 시 상대에게 녹 n
-    Pack,       // 무리: 살아 있는 동료가 있으면 라운드 시작 시 힘 n
-    Winding,    // 감김: 2라운드가 지날 때마다 힘 +n (최대 3)
+    Pack,       // 무리: 살아 있는 동료가 있으면 라운드 시작 시 탄력 n
+    Winding,    // 감김: 2라운드가 지날 때마다 탄력 +n (최대 3)
     Punctual,   // 정시: 3·6·9·12시 칸에서 굴리면 위력 +n
-    Counter,    // 반격: 수비 칸으로 합을 이기면 상대에게 피해 n
+    Counter,    // 반격: 수비 칸으로 맞물림을 이기면 상대에게 피해 n
     Leech,      // 흡혈: 공격이 적중하면 체력 n 회복
     Volatile,   // 폭발: 쓰러질 때 상대에게 피해 n
     Thorns,     // 가시: 공격에 맞을 때마다 공격한 쪽에게 피해 n
     Enrage,     // 분노: 체력이 절반 이하면 모든 칸 위력 +n
     Guardian,   // 수호: 라운드 시작 시 가장 다친 동료(없으면 자신)에게 철갑 n
     Nocturnal,  // 야행: 7~12시(밤) 칸에서 굴리면 위력 +n
-    Martyr,     // 순교: 쓰러질 때 살아 있는 동료 모두 힘 n
+    Martyr,     // 순교: 쓰러질 때 살아 있는 동료 모두 탄력 n
     Ambush,     // 매복: 맞서는 칸이 없으면(일방 공격) 위력 +n
-    Hex,        // 저주: 라운드 시작 시 상대에게 허약 n
-    Glutton     // 포식: 태엽판을 쓸 때마다 삼킨 태엽을 가시로 뱉어 피해 n. 쓴 태엽판은 사라지고, 다 뱉으면 홀쭉해져 굶는다
+    Hex,        // 저주: 라운드 시작 시 상대에게 풀림 n
+    Glutton,    // 포식: 태엽판을 쓸 때마다 삼킨 태엽을 가시로 뱉어 피해 n. 쓴 태엽판은 사라지고, 다 뱉으면 홀쭉해져 굶는다
+    Rewind      // 역행: 살아 있는 동안 시계가 거꾸로 돈다 (12시 → 1시). 여러 칸 태엽판은 마지막 칸부터
 }
 
 /// <summary>행동 유형 / 특성의 표시용 이름과 설명 (정보창)</summary>
@@ -171,6 +172,7 @@ public static class EnemyTypeInfo
             case EnemyTrait.Ambush:   return "매복";
             case EnemyTrait.Hex:      return "저주";
             case EnemyTrait.Glutton:  return "포식";
+            case EnemyTrait.Rewind:   return "역행";
             default:                  return "";
         }
     }
@@ -182,20 +184,21 @@ public static class EnemyTypeInfo
             case EnemyTrait.Shell:    return $"라운드마다 철갑 {n}";
             case EnemyTrait.Regen:    return $"라운드마다 체력 {n} 회복";
             case EnemyTrait.RustAura: return $"라운드마다 상대에게 녹 {n}";
-            case EnemyTrait.Pack:     return $"살아 있는 동료가 있으면 라운드마다 힘 {n}";
-            case EnemyTrait.Winding:  return $"{WindingInterval}라운드가 지날 때마다 힘 +{n} (최대 {WindingCap})";
+            case EnemyTrait.Pack:     return $"살아 있는 동료가 있으면 라운드마다 탄력 {n}";
+            case EnemyTrait.Winding:  return $"{WindingInterval}라운드가 지날 때마다 탄력 +{n} (최대 {WindingCap})";
             case EnemyTrait.Punctual: return $"3·6·9·12시 칸의 위력 +{n}";
-            case EnemyTrait.Counter:  return $"수비 칸으로 합을 이기면 상대에게 피해 {n}";
+            case EnemyTrait.Counter:  return $"수비 칸으로 맞물림을 이기면 상대에게 피해 {n}";
             case EnemyTrait.Leech:    return $"공격이 적중하면 체력 {n} 회복";
             case EnemyTrait.Volatile: return $"쓰러질 때 상대에게 피해 {n}";
             case EnemyTrait.Thorns:   return $"공격에 맞으면 공격한 쪽에게 피해 {n}";
             case EnemyTrait.Enrage:   return $"체력이 절반 이하면 모든 칸 위력 +{n}";
             case EnemyTrait.Guardian: return $"라운드마다 가장 다친 동료에게 철갑 {n}";
             case EnemyTrait.Nocturnal:return $"밤(7~12시) 칸의 위력 +{n}";
-            case EnemyTrait.Martyr:   return $"쓰러질 때 동료 모두 힘 {n}";
+            case EnemyTrait.Martyr:   return $"쓰러질 때 동료 모두 탄력 {n}";
             case EnemyTrait.Ambush:   return $"맞서는 칸이 없으면 위력 +{n}";
-            case EnemyTrait.Hex:      return $"라운드마다 상대에게 허약 {n}";
-            case EnemyTrait.Glutton:  return $"태엽판을 쓸 때마다 삼킨 태엽을 가시로 뱉어 피해 {n}. 쓴 태엽판은 사라지고, 다 뱉으면 홀쭉해져 행동하지 못하고 모든 공격에 약점";
+            case EnemyTrait.Hex:      return $"라운드마다 상대에게 풀림 {n}";
+            case EnemyTrait.Glutton:  return $"태엽판을 쓸 때마다 삼킨 태엽을 가시로 뱉어 피해 {n}. 쓴 태엽판은 사라지고, 다 뱉으면 홀쭉해져 행동하지 못하고 모든 공격에 허점";
+            case EnemyTrait.Rewind:   return "살아 있는 동안 시계가 거꾸로 돈다 (12시 → 1시). 여러 칸 태엽판은 마지막 칸부터";
             default:                  return "";
         }
     }

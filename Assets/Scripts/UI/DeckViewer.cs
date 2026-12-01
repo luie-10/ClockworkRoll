@@ -9,12 +9,12 @@ using UnityEngine.UI;
 ///   ┌ 보유 덱 14장 ──────────────────────────────────────────────────┐
 ///   │ 뽑을 더미 (6)     손패 (5)         시계판 위 (1)    버림패 (2)   │
 ///   │ ┌────────────┐  ┌────────────┐                                 │
-///   │ ▌가드 ×2  기력1│  ▌관통   기력1  │   ← 태엽판 하나 = 상자 하나       │
+///   │ ▌가드 ×2  기력1│  ▌천공   기력1  │   ← 태엽판 하나 = 상자 하나       │
 ///   │ │ 가3~7       │  │ 관1~6        │      (왼쪽 띠 = 등급 색)          │
 ///   │ └────────────┘  └────────────┘                                 │
 ///   └────────────────────────────────────────── 닫기 (Tab / Esc) ───┘
 ///
-/// 뽑을 더미는 순서를 감추려고 이름순으로 묶어서 보여준다. ◈ = 흡수한 태엽판 (침식 수치 함께 표시).
+/// 뽑을 더미는 순서를 감추려고 이름순으로 묶어서 보여준다. ◈ = 흡수한 태엽판 (뒤틀림 수치 함께 표시).
 /// 칸마다 마우스 휠로 스크롤된다.
 /// 직접 붙일 필요 없음 — BattleManager가 전투 시작 때 DeckViewer.Ensure()로 전투 HUD 안에 버튼을 만든다.
 /// </summary>
@@ -150,7 +150,7 @@ public class DeckViewer : MonoBehaviour
         foreach (KeyValuePair<string, int> kv in counts) BuildEntry(column.content, kv.Key, kv.Value, sample[kv.Key]);
     }
 
-    /// <summary>태엽판 상자 하나: 왼쪽 등급 색 띠 + 1줄 이름·장수·기력(·침식) + 2줄 주사위</summary>
+    /// <summary>태엽판 상자 하나: 왼쪽 등급 색 띠 + 1줄 이름·장수·기력(·뒤틀림) + 2줄 주사위</summary>
     private static void BuildEntry(RectTransform parent, string name, int count, DeckEntry e)
     {
         Color stripe = e.absorbed ? UITheme.Absorb : DiceInfo.RarityColor(e.data.rarity);
@@ -168,7 +168,7 @@ public class DeckViewer : MonoBehaviour
         string nameHex = "#" + ColorUtility.ToHtmlStringRGB(stripe);
         string line1 = $"<color={nameHex}><b>{name}</b></color>" + (count > 1 ? $" <color={UITheme.HexText}>×{count}</color>" : "") +
                        $"   <color={UITheme.HexKi}>기력 {e.data.cost}</color>" +
-                       (e.absorbed ? $"  <color={UITheme.HexAbsorb}>침식 {e.corruption}</color>" : "");
+                       (e.absorbed ? $"  <color={UITheme.HexAbsorb}>뒤틀림 {e.corruption}</color>" : "");
 
         Text top = UIBuilder.Label("Name", box.transform, line1, 21, UITheme.TextMain, TextAnchor.MiddleLeft, false);
         UIBuilder.Place(top.rectTransform, new Vector2(0f, 0.5f), Vector2.one, new Vector2(0f, 0.5f), new Vector2(18f, 0f), new Vector2(-24f, 0f));

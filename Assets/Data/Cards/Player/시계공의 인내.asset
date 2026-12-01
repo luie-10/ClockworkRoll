@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
   m_Name: "\uC2DC\uACC4\uACF5\uC758 \uC778\uB0B4"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardName: "\uC2DC\uACC4\uACF5\uC758 \uC778\uB0B4"
+  cardName: "시계공의 견고"
   cardArt: {fileID: 21300000, guid: 95ad7044a33443049ac15cad6d8b99ed, type: 3}
   rarity: 1
   cost: 1

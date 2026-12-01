@@ -10,7 +10,7 @@ using UnityEngine;
 ///     화면 효과   : 블룸 · 비네트 · 색 보정 · 필름 입자 · FXAA (StagePostFX) — 가장 무겁다
 ///     그림자      : 끔 / 단순(딱딱한 그림자) / 부드럽게 — 배경의 가로등 · 용광로 불빛이 드리우는 그림자
 ///     조명 수     : 한 물체를 동시에 비추는 점광원 수 (배경마다 불빛이 여러 개)
-///     타격 이펙트 : 합 · 타격 때 튀는 불꽃 양
+///     충격 이펙트 : 맞물림 · 충격 때 튀는 불꽃 양
 ///     계단 제거   : 3D 배경 모서리의 계단 현상을 지우는 다중 샘플링(MSAA)
 /// </summary>
 public static class GraphicsOptions
@@ -33,7 +33,7 @@ public static class GraphicsOptions
     /// <summary>값이 바뀔 때마다 (화면 효과 · FPS 표시처럼 씬 안의 것이 따라 바뀐다)</summary>
     public static event Action Changed;
 
-    /// <summary>타격 불꽃 수에 곱하는 값</summary>
+    /// <summary>충격 불꽃 수에 곱하는 값</summary>
     public static float EffectScale => Effects == 0 ? 0.35f : Effects == 1 ? 0.65f : 1f;
 
     public static readonly int[] FrameCaps = { 30, 60, 120, 0 };

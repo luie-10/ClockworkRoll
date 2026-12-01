@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
   m_Name: "\uB354\uB7EC\uC6B4 \uD0C0\uACA9"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardName: "\uB354\uB7EC\uC6B4 \uD0C0\uACA9"
+  cardName: "더러운 충격"
   cardArt: {fileID: 21300000, guid: 22bdcbb30c3ec9146bba5d909488dec6, type: 3}
   rarity: 2
   cost: 2

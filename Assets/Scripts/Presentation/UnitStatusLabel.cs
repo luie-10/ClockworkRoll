@@ -219,7 +219,7 @@ public class UnitStatusLabel : MonoBehaviour
 
     /// <summary>
     /// 머리 위 표시(이름표 · 칸 표시)의 배율: 카메라에서 멀면 키우고 가까우면 줄여서 화면에서는 비슷한 크기로 보이게 한다.
-    /// (멀리 선 적의 글자가 깨알처럼 작아지거나, 합 클로즈업 때 이름표가 화면을 덮지 않게)
+    /// (멀리 선 적의 글자가 깨알처럼 작아지거나, 맞물림 클로즈업 때 이름표가 화면을 덮지 않게)
     /// </summary>
     public static float ScreenScale(Camera cam, Vector3 worldPos)
     {

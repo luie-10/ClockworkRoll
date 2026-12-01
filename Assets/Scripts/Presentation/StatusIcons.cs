@@ -4,8 +4,8 @@ using UnityEngine;
 /// <summary>
 /// 상태이상 아이콘 (에셋 없이 코드로 그린다). 주인공 그림(SpritePainter)과 같은 방식:
 /// PixelCanvas에 도형으로 그리고 → 덩어리 명암(Volume) → 색 있는 테두리(SoftOutline) → 어두운 판 위에 얹는다.
-///   녹 = 녹슨 톱니 · 과열 = 불꽃 · 힘 = 검 · 인내 = 방패 · 허약 = 부러진 검
-///   취약 = 금 간 방패 · 마비 = 번개 · 철갑 = 리벳 박힌 쇠판
+///   녹 = 녹슨 톱니 · 과열 = 불꽃 · 탄력 = 검 · 견고 = 방패 · 풀림 = 부러진 검
+///   균열 = 금 간 방패 · 정지 = 번개 · 철갑 = 리벳 박힌 쇠판
 /// 판의 테두리 색으로 종류를 구분한다: 이로운 상태 = 금색, 해로운 상태 = 보라, 녹/과열 = 주황, 철갑 = 쇠색.
 /// </summary>
 public static class StatusIcons
@@ -133,7 +133,7 @@ public static class StatusIcons
 
     // ─────────────────────────── 그림 ───────────────────────────
 
-    /// <summary>힘 = 비스듬히 선 검 / 허약 = 가운데가 부러진 빛바랜 검</summary>
+    /// <summary>탄력 = 비스듬히 선 검 / 풀림 = 가운데가 부러진 빛바랜 검</summary>
     private static void Sword(PixelCanvas c, bool broken)
     {
         Color blade = broken ? new Color(0.6f, 0.58f, 0.68f) : SpritePainter.Steel;
@@ -172,7 +172,7 @@ public static class StatusIcons
         Finish(c);
     }
 
-    /// <summary>인내 = 황동 테 방패 / 취약 = 금 가고 이가 빠진 빛바랜 방패</summary>
+    /// <summary>견고 = 황동 테 방패 / 균열 = 금 가고 이가 빠진 빛바랜 방패</summary>
     private static void Shield(PixelCanvas c, bool cracked)
     {
         Color rim = cracked ? new Color(0.55f, 0.47f, 0.62f) : SpritePainter.Brass;
@@ -205,7 +205,7 @@ public static class StatusIcons
         Finish(c);
     }
 
-    /// <summary>마비 = 번개</summary>
+    /// <summary>정지 = 번개</summary>
     private static void Bolt(PixelCanvas c)
     {
         Color yellow = new Color(1f, 0.86f, 0.25f), core = new Color(1f, 0.98f, 0.82f);

@@ -8,7 +8,7 @@ using UnityEngine;
 ///   - 큰 시계(문자판 + 바늘), 흔들리는 추, 기둥, 파이프, 바닥, 뒷벽, 호박색 조명
 ///
 /// 모든 톱니는 하나의 '주 회전각'에 톱니 수 비율로 묶여 있어서 실제로 맞물린 것처럼 돈다.
-///   - StageBackdrop.Impact(세기) : 합에서 타격이 들어갈 때 → 태엽이 확 감기듯 빨라졌다가 서서히 원래대로
+///   - StageBackdrop.Impact(세기) : 맞물림에서 충격이 들어갈 때 → 태엽이 확 감기듯 빨라졌다가 서서히 원래대로
 ///   - StageBackdrop.SetTempo(감정 단계) : 감정이 오를수록 기본 회전이 빨라진다
 ///
 /// 빈 오브젝트에 붙이면 Play 시작 때 생성된다 (편집 화면에서는 보이지 않음).
@@ -110,7 +110,7 @@ public class ClockworkBackdrop : StageBackdrop
         }
     }
 
-    /// <summary>타격 임팩트 — 태엽이 확 감긴다. strength 1 = 큰 타격, 0.3 = 가벼운 충돌.</summary>
+    /// <summary>충격 임팩트 — 태엽이 확 감긴다. strength 1 = 큰 충격, 0.3 = 가벼운 충돌.</summary>
     protected override void OnImpact(float strength)
     {
         impulse += impactSpin * strength;
@@ -290,7 +290,7 @@ public class ClockworkBackdrop : StageBackdrop
 
     /// <summary>
     /// start 톱니에 맞물리는 톱니들을 차례로 붙인다. links = (이전 톱니에서 본 방향(도), 톱니 수).
-    /// 중심 거리 = 두 피치 반지름의 합, 회전 비율 = -이전비율 × 이전톱니/새톱니, 시작 각도는 톱니가 엇갈리게 맞춘다.
+    /// 중심 거리 = 두 피치 반지름의 맞물림, 회전 비율 = -이전비율 × 이전톱니/새톱니, 시작 각도는 톱니가 엇갈리게 맞춘다.
     /// </summary>
     private void Chain(Gear start, float z, (float angleDeg, int teeth)[] links, Material mat)
     {

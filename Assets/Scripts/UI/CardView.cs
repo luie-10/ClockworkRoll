@@ -5,7 +5,7 @@ using UnityEngine.UI;
 /// <summary>
 /// 손패에 표시되는 카드 UI 한 장.
 /// - 등급(고철~금단)에 따라 배경 색이 달라진다.
-/// - 적에게서 흡수한 카드(◈)는 보라색 톤과 침식 수치가 표시된다.
+/// - 적에게서 흡수한 카드(◈)는 보라색 톤과 뒤틀림 수치가 표시된다.
 /// - 주사위 줄: ▶ 공격 / ◆ 수비 + 종류 색 + 범위, 효과는 그 아래 └ 줄.
 /// - 마우스를 올리면 카드가 커지며 맨 앞으로 오고, 위에 상세 정보창(CardTooltip)이 뜬다.
 /// - 기력이 모자라 지금 못 쓰는 카드는 흐려지고 기력 글자가 빨개진다.
@@ -87,7 +87,7 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
     ///  (2) 카드 이름       │  (2) = 왼쪽 위 모서리에 걸친 기력 배지
     ///   │     1칸 · 고철    │
     ///   │ [   그림    ]     │  cardArt (없으면 Illustrator가 주사위 종류로 그린 문양)
-    ///   │ ▶ 참격 2~6        │  주사위 판이 남은 공간을 꽉 채운다
+    ///   │ ▶ 절단 2~6        │  주사위 판이 남은 공간을 꽉 채운다
     ///   │  └ [적중시] ...   │
     ///   └──────────────────┘
     /// </summary>
@@ -255,7 +255,7 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
             metaText.text = meta;
         }
 
-        // 주사위 줄 (예: "▶ 참격 2~6") + 효과 줄 (" └ [적중시] 다음 턴 녹 1") + 흡수 카드면 침식 수치
+        // 주사위 줄 (예: "▶ 절단 2~6") + 효과 줄 (" └ [적중시] 다음 턴 녹 1") + 흡수 카드면 뒤틀림 수치
         if (diceText != null)
         {
             System.Text.StringBuilder sb = new System.Text.StringBuilder();
@@ -278,7 +278,7 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
                 }
             }
             if (d.instant) sb.AppendLine(DiceInfo.InstantLines(d));
-            if (absorbed) sb.AppendLine($"<color={UITheme.HexAbsorb}>침식 {entry.corruption}</color>");
+            if (absorbed) sb.AppendLine($"<color={UITheme.HexAbsorb}>뒤틀림 {entry.corruption}</color>");
             diceText.text = sb.ToString().TrimEnd('\n', '\r');
         }
 

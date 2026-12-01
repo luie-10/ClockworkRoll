@@ -7,13 +7,13 @@ using UnityEngine.UI;
 ///
 ///   골목 쥐                  HP 24/30
 ///   ─ 내성 (받는 피해) ─
-///   참격  x1.0 보통
-///   관통  x1.5 약점
-///   타격  x2.0 취약
+///   절단  x1.0 보통
+///   천공  x1.5 허점
+///   충격  x2.0 균열
 ///   ─ 시계판 위의 행동 ─
 ///   3~4시  물어뜯기  (기력 1)
-///     참격 1~4  [적중시] 다음 턴 녹 1
-///     타격 1~4
+///     절단 1~4  [적중시] 다음 턴 녹 1
+///     충격 1~4
 ///
 /// 직접 붙일 필요 없음 — Unit의 OnMouseEnter/Exit가 Show/Hide를 부르면 전용 Canvas를 알아서 만든다.
 /// 전투 중에만 뜬다 (스토리 중에는 숨김).
@@ -123,7 +123,7 @@ public class UnitTooltip : MonoBehaviour
             foreach (EnemyTraitEntry t in u.AllTraits())
                 s += $"\n<color={UITheme.HexGold}>{EnemyTypeInfo.Name(t.trait)}</color>  <color={UITheme.HexMuted}>{EnemyTypeInfo.Describe(t.trait, t.amount)}</color>";
 
-            // 합 예측: 태엽판을 고른 채 적에 마우스를 올리면, 누를 때 놓일 시각과 칸마다의 예상 승률
+            // 맞물림 예측: 태엽판을 고른 채 적에 마우스를 올리면, 누를 때 놓일 시각과 칸마다의 예상 승률
             BattleManager bm = BattleManager.Instance;
             if (bm != null && bm.PendingCard != null && bm.Phase == BattleManager.BattlePhase.PlayerTurn)
             {
@@ -175,8 +175,8 @@ public class UnitTooltip : MonoBehaviour
     }
 
     /// <summary>
-    /// 받는 피해 한 줄 — 보통(x1.0)은 빼고 약점 · 내성만 ("받는 피해  타격 x1.5 약점 · 관통 x0.5 내성").
-    /// 셋 다 보통이면 그렇다고 한 줄. 정말 눈여겨볼 것만 남겨 약점이 묻히지 않게
+    /// 받는 피해 한 줄 — 보통(x1.0)은 빼고 허점 · 내성만 ("받는 피해  충격 x1.5 허점 · 천공 x0.5 내성").
+    /// 셋 다 보통이면 그렇다고 한 줄. 정말 눈여겨볼 것만 남겨 허점이 묻히지 않게
     /// </summary>
     private static string ResistSummary(Unit u)
     {
@@ -188,7 +188,7 @@ public class UnitTooltip : MonoBehaviour
             parts.Add($"<color={DiceInfo.ColorHex(type)}>{DiceInfo.Name(type)}</color> " +
                       $"<color={ResistanceSet.ColorHex(r)}>x{ResistanceSet.Multiplier(r):0.0} {ResistanceSet.Label(r)}</color>");
         }
-        string body = parts.Count > 0 ? string.Join($"<color={UITheme.HexDim}> · </color>", parts) : $"<color={UITheme.HexMuted}>참격 · 관통 · 타격 모두 보통</color>";
+        string body = parts.Count > 0 ? string.Join($"<color={UITheme.HexDim}> · </color>", parts) : $"<color={UITheme.HexMuted}>절단 · 천공 · 충격 모두 보통</color>";
         return $"\n<color={UITheme.HexBrass}><b>받는 피해</b></color>  {body}";
     }
 }

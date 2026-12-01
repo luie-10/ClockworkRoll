@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// 합 중에 바뀌는 캐릭터 그림 (포즈) 묶음.
+/// 맞물림 중에 바뀌는 캐릭터 그림 (포즈) 묶음.
 /// 비워둔 칸은 기본 그림(Sprite)을 그대로 쓰되, 몸을 기울이고 늘이는 임시 동작으로 대신 보여준다.
 /// 그림은 기본 그림과 같은 Pixels Per Unit · 같은 방향(오른쪽을 보는 그림)으로 만들면 크기가 맞는다.
 ///
@@ -11,11 +11,11 @@ using UnityEngine;
 [Serializable]
 public class PoseSprites
 {
-    [Tooltip("참격 칸을 쓸 때 (베는 자세)")]
+    [Tooltip("절단 칸을 쓸 때 (베는 자세)")]
     public Sprite slash;
-    [Tooltip("관통 칸을 쓸 때 (찌르는 자세)")]
+    [Tooltip("천공 칸을 쓸 때 (찌르는 자세)")]
     public Sprite thrust;
-    [Tooltip("타격 칸을 쓸 때 (내려치는 자세)")]
+    [Tooltip("충격 칸을 쓸 때 (내려치는 자세)")]
     public Sprite blunt;
     [Tooltip("가드 칸을 쓸 때 (막는 자세)")]
     public Sprite guard;

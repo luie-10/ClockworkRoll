@@ -9,7 +9,7 @@ namespace RuinaTest
     // [단독 테스트 부트스트래퍼 — 단일 파일, 외부 의존성 0]
     //
     // 프로젝트의 다른 스크립트가 하나도 없어도 이 파일 하나만으로
-    // 핵심 시스템 전체(기력 / 타입 상성 / 동점 무효 / 흡수 / 침식 / 감정 단계)
+    // 핵심 시스템 전체(기력 / 타입 상성 / 동점 무효 / 흡수 / 뒤틀림 / 감정 단계)
     // 가 콘솔 로그 + 3D 큐브 연출로 돌아간다.
     //
     // 사용법:
@@ -40,8 +40,8 @@ namespace RuinaTest
         public int startKi = 3;
         public int kiPerTurn = 1;
         public int typeBonus = 2;               // 상성 우위 굴림 보정
-        public float corruptionBaseChance = 0.2f; // 침식 발동 기본 확률
-        public int corruptionBaseDamage = 2;      // 침식 발동 기본 피해
+        public float corruptionBaseChance = 0.2f; // 뒤틀림 발동 기본 확률
+        public int corruptionBaseDamage = 2;      // 뒤틀림 발동 기본 피해
 
         private TUnit player;
         private readonly List<TUnit> enemies = new List<TUnit>();
@@ -66,8 +66,8 @@ namespace RuinaTest
         private IEnumerator StoryRoutine()
         {
             Log("=== 인트로 대사 ===");
-            yield return Say("안내", "단독 테스트다. 기력·타입 상성·동점 무효·흡수·침식을 여기서 확인한다.");
-            yield return Say("안내", "전투에서 승리하면 적의 책장이 ❖ 흡수되고, 사용 시 침식이 발동할 수 있다.");
+            yield return Say("안내", "단독 테스트다. 기력·타입 상성·동점 무효·흡수·뒤틀림을 여기서 확인한다.");
+            yield return Say("안내", "전투에서 승리하면 적의 책장이 ❖ 흡수되고, 사용 시 뒤틀림이 발동할 수 있다.");
 
             yield return BattleRoutine();
 
@@ -174,14 +174,14 @@ namespace RuinaTest
             discard.Add(card);
             Log($"사용: [{card.name}] (기력 -{card.cost} → {ki}) → 대상: {target.unitName}");
 
-            // 흡수 카드(◈)의 침식 판정
+            // 흡수 카드(◈)의 뒤틀림 판정
             if (card.absorbed)
             {
                 float chance = Mathf.Min(0.8f, corruptionBaseChance + 0.05f * Mathf.Max(0, card.corruption - 1));
                 if (UnityEngine.Random.value < chance)
                 {
                     int dmg = corruptionBaseDamage + Mathf.Max(0, card.corruption - 1);
-                    Log($"  기억이 침식했다! [{card.name}]에 깃든 원한이 샌다 → 자해 피해 {dmg}");
+                    Log($"  기억이 뒤틀렸다! [{card.name}]에 깃든 원한이 샌다 → 자해 피해 {dmg}");
                     player.Hit(dmg);
                     if (!player.IsAlive) yield break;
                 }
@@ -198,7 +198,7 @@ namespace RuinaTest
         private IEnumerator Clash(TUnit attacker, TCard atkCard, TUnit defender, TCard defCard)
         {
             string defName = defCard != null ? defCard.name : "없음";
-            Log($"합: {attacker.unitName}[{atkCard.name}] vs {defender.unitName}[{defName}]");
+            Log($"맞물림: {attacker.unitName}[{atkCard.name}] vs {defender.unitName}[{defName}]");
 
             List<TDie> a = atkCard.dice;
             List<TDie> d = defCard != null ? defCard.dice : null;
@@ -242,7 +242,7 @@ namespace RuinaTest
 
             bool theirsAttack = IsAttack(theirs.kind);
 
-            // 공격 대 공격: 참격 > 관통 > 타격 > 참격 순환 우위 보정
+            // 공격 대 공격: 절단 > 천공 > 충격 > 절단 순환 우위 보정
             if (IsAttack(mine.kind) && theirsAttack && Beats(mine.kind, theirs.kind))
             {
                 roll += typeBonus;
@@ -273,7 +273,7 @@ namespace RuinaTest
                     Log($"  감정 단계 상승! LV.{emotionLevel}");
                 }
 
-                // 공격 주사위로 합을 이기면 기력 +1 (밀어붙일수록 몰아친다)
+                // 공격 주사위로 맞물림을 이기면 기력 +1 (밀어붙일수록 몰아친다)
                 if (source.isPlayer)
                 {
                     ki = Mathf.Min(ki + 1, 20);
@@ -299,7 +299,7 @@ namespace RuinaTest
                     if (same != null)
                     {
                         same.corruption++;
-                        Log($"흡수: [{card.name}] 재흡수 — 침식이 깊어진다 ({same.corruption})");
+                        Log($"흡수: [{card.name}] 재흡수 — 뒤틀림이 깊어진다 ({same.corruption})");
                     }
                     else
                     {
@@ -307,7 +307,7 @@ namespace RuinaTest
                         copy.absorbed = true;
                         copy.corruption = 1;
                         owned.Add(copy);
-                        Log($"흡수: ❖ [{card.name}] → 내 덱에 합류 (침식 1)");
+                        Log($"흡수: ❖ [{card.name}] → 내 덱에 합류 (뒤틀림 1)");
                     }
                 }
             }
@@ -321,21 +321,21 @@ namespace RuinaTest
 
             owned = new List<TCard>
             {
-                MakeTCard("기본 참격", 1, TDiceKind.Slash, 2, 6),
-                MakeTCard("기본 참격", 1, TDiceKind.Slash, 2, 6),
+                MakeTCard("기본 절단", 1, TDiceKind.Slash, 2, 6),
+                MakeTCard("기본 절단", 1, TDiceKind.Slash, 2, 6),
                 MakeTCard("기본 가드", 1, TDiceKind.Guard, 3, 7),
                 MakeTCard("기본 가드", 1, TDiceKind.Guard, 3, 7),
                 MakeTCard("기본 회피", 1, TDiceKind.Evade, 2, 6),
-                MakeTCard("기본 관통", 1, TDiceKind.Thrust, 1, 5),
-                MakeTCard("기본 타격", 2, TDiceKind.Blunt, 3, 8),
+                MakeTCard("기본 천공", 1, TDiceKind.Thrust, 1, 5),
+                MakeTCard("기본 충격", 2, TDiceKind.Blunt, 3, 8),
             };
 
             TUnit a = SpawnUnit("적 A", 30, new Color(0.8f, 0.35f, 0.3f), false, new Vector3(3f, 1f, 2f));
-            a.personalDeck.Add(MakeTCard("야생의 참격", 1, TDiceKind.Slash, 2, 5));
+            a.personalDeck.Add(MakeTCard("야생의 절단", 1, TDiceKind.Slash, 2, 5));
             a.personalDeck.Add(MakeTCard("떼어낸 가죽", 1, TDiceKind.Guard, 1, 4));
 
             TUnit b = SpawnUnit("적 B", 45, new Color(0.4f, 0.5f, 0.85f), false, new Vector3(-3f, 1f, 2f));
-            b.personalDeck.Add(MakeTCard("무거운 타격", 2, TDiceKind.Blunt, 3, 7));
+            b.personalDeck.Add(MakeTCard("무거운 충격", 2, TDiceKind.Blunt, 3, 7));
             b.personalDeck.Add(MakeTCard("빠른 몸놀림", 1, TDiceKind.Evade, 2, 5));
 
             enemies.Add(a);
@@ -470,9 +470,9 @@ namespace RuinaTest
 
     public enum TDiceKind
     {
-        Slash,   // 참격
-        Thrust,  // 관통
-        Blunt,   // 타격
+        Slash,   // 절단
+        Thrust,  // 천공
+        Blunt,   // 충격
         Guard,   // 가드
         Evade    // 회피
     }
@@ -501,7 +501,7 @@ namespace RuinaTest
         public string name;
         public int cost;
         public bool absorbed;      // 적에게서 흡수한 카드인가
-        public int corruption;     // 침식 수치
+        public int corruption;     // 뒤틀림 수치
         public List<TDie> dice = new List<TDie>();
 
         public TCard(string name, int cost)

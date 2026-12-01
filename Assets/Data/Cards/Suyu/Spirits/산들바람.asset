@@ -28,7 +28,7 @@ MonoBehaviour:
     diceDetail: 4
     minRoll: 3
     maxRoll: 6
-    diceEffectDescription: "[\uD569 \uC2B9\uB9AC\uC2DC] \uD0DC\uC5FD\uD310 1\uC7A5
+    diceEffectDescription: "[맞물림 승리시] 태엽판 1장
       \uBF51\uAE30"
     effects:
     - trigger: 1

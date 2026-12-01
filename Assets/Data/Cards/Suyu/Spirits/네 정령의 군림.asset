@@ -55,7 +55,7 @@ MonoBehaviour:
     diceDetail: 3
     minRoll: 6
     maxRoll: 10
-    diceEffectDescription: "[\uD569 \uC2B9\uB9AC\uC2DC] \uCCA0\uAC11 4"
+    diceEffectDescription: "[맞물림 승리시] 철갑 4"
     effects:
     - trigger: 1
       effect: 14

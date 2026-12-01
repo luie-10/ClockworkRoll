@@ -8,7 +8,7 @@ public enum SfxId
     Click, Hover, CardHover, CardPick, CardPlace, CardReturn, Type, MapStep, Treasure,
     // 시계
     ClockStart, Tick, Tock, Chime,
-    // 합
+    // 맞물림
     DiceRoll, Clash, Slash, Thrust, Blunt, Guard, Evade, Tie,
     HitSlash, HitThrust, HitBlunt, HitBig,
     // 효과
@@ -230,7 +230,7 @@ public static class Sfx
                 w.Bell(0.002f, Wave.Note(81) * 1.007f, 0.18f, 0.32f);   // 살짝 어긋난 두 번째 진동 — 맥놀이로 종이 '산다'
                 return w.Room(0.35f, 1.2f).Normalize(0.4f).Trim(0.1f);
 
-            // ── 합: 쇠 · 바람 · 몸 ──
+            // ── 맞물림: 쇠 · 바람 · 몸 ──
             case SfxId.DiceRoll:   // 칸이 굴러간다: 톱니가 드르륵 돌다가 느려진다
                 w = new Wave(0.52f, seed);
                 w.Ratchet(0f, w.Rand(0f, 1f) > 0.5f ? 15 : 13, 0.017f, 0.05f, w.Jit(2200f, 0.08f), 0.45f, -0.25f);
@@ -316,13 +316,13 @@ public static class Sfx
                 w.Bell(0.3f, Wave.Note(76) * w.Rand(0.997f, 1.004f), 0.35f, 0.25f);
                 return w.Room(0.35f).Normalize(0.38f).Trim(0.05f);
 
-            case SfxId.Buff:   // 힘 · 인내 · 철갑: 태엽을 바짝 조인다 — 빨라지며 올라가는 래칫 끝에 '팽'
+            case SfxId.Buff:   // 탄력 · 견고 · 철갑: 태엽을 바짝 조인다 — 빨라지며 올라가는 래칫 끝에 '팽'
                 w = new Wave(0.4f, seed);
                 t = w.Ratchet(0f, 5, 0.055f, 0.03f, w.Jit(1500f, 0.05f), 0.55f, 0.4f);
                 w.Metal(t, w.Jit(880f, 0.05f), 0.3f, 0.07f, 0.8f);
                 return w.Saturate(1.4f).Room(0.25f).Normalize(0.36f).Trim();
 
-            case SfxId.Debuff:   // 허약 · 취약 · 마비: 태엽이 풀린다 — 느려지며 내려가는 래칫 + 느슨해진 스프링의 '부웅'
+            case SfxId.Debuff:   // 풀림 · 균열 · 정지: 태엽이 풀린다 — 느려지며 내려가는 래칫 + 느슨해진 스프링의 '부웅'
                 w = new Wave(0.48f, seed);
                 t = w.Ratchet(0f, 5, 0.03f, 0.075f, w.Jit(1700f, 0.05f), 0.5f, -0.35f);
                 w.Knock(t - 0.02f, w.Jit(140f, 0.06f), 0.7f, 0.08f, 25f, 1.06f);   // 늘어진 스프링이 낮게 떤다
@@ -348,7 +348,7 @@ public static class Sfx
                 for (int i = 0; i < 7; i++) w.Metal(0.015f + i * w.Rand(0.025f, 0.06f), w.Rand(1800f, 3600f), w.Rand(0.12f, 0.25f), 0.04f, 0.8f);
                 return w.Saturate(1.8f).Room(0.35f).Normalize(0.58f).Trim();
 
-            case SfxId.Corrupt:   // 침식: 삼킨 기억이 샌다 — 낮게 어긋나 맥놀이하는 울음 + 잡음
+            case SfxId.Corrupt:   // 뒤틀림: 삼킨 기억이 샌다 — 낮게 어긋나 맥놀이하는 울음 + 잡음
                 w = new Wave(0.8f, seed);
                 w.Tone(0f, 0.75f, w.Jit(98f, 0.04f), 82f, 0.5f, 0.3f, 0.04f, Wave.Saw, 0.12f);
                 w.Tone(0f, 0.75f, w.Jit(103f, 0.04f), 85f, 0.45f, 0.3f, 0.04f, Wave.Saw, 0.12f);

@@ -214,7 +214,7 @@ public class TrailerDirector : MonoBehaviour
         yield return Wait(0.6f);
 
         // 4) 첫 라운드
-        Caption("태엽판을 시계판의 시각에 놓는다", "같은 시각에 적 칸과 겹치면 합. 주사위가 높은 쪽만 효과를 낸다");
+        Caption("태엽판을 시계판의 시각에 놓는다", "같은 시각에 적 칸과 겹치면 맞물림. 주사위가 높은 쪽만 효과를 낸다");
         yield return PlaceRoutine(bm, ("열두 번의 타종", 1), ("톱니 폭풍", 6), ("러시안 태엽", 10));
         yield return ShowDial(1.8f);
         Caption("[열두 번의 타종]", "한 칸에 종이 세 번. 열두 번째 종이 울리면", 3.5f);
@@ -251,7 +251,7 @@ public class TrailerDirector : MonoBehaviour
         // 7) 마무리: 남은 적을 쓰러뜨리고 승리 화면
         foreach (Unit e in new List<Unit>(bm.Enemies)) if (e != null && e.IsAlive) bm.DebugKill(e);
         yield return Until(() => VictoryScreen.IsOpen, 10f);
-        Caption("쓰러진 적의 기억을 삼킨다", "강하지만 침식이 붙는다. 덱이 커질수록 뒤틀린다");
+        Caption("쓰러진 적의 기억을 삼킨다", "강하지만 뒤틀림이 붙는다. 덱이 커질수록 뒤틀린다");
         yield return Wait(3.4f);
 
         // 사전

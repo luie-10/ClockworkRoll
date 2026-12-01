@@ -88,6 +88,22 @@ public class Model3DEnemySetup : AssetPostprocessor
                 new Mat("RS_Dark",    new Color(0.06f, 0.05f, 0.04f), 0.4f,  0.4f,  None),
             }
         },
+        new Model
+        {
+            // 시간 영감 — 거꾸로 가는 괘종시계 (Rewind 클립 = 역행 연출)
+            name = "TimeElder", enemyData = "Assets/Data/TimeElder/시간 영감.asset",
+            frontFrom = "root", frontTo = "facing", scale = 0.9f, colliderWidth = 1.1f,
+            mats = new[]
+            {
+                new Mat("EL_Wood",     new Color(0.36f, 0.19f, 0.09f), 0f,    0.45f, None),
+                new Mat("EL_Gold",     new Color(1.00f, 0.74f, 0.30f), 0.9f,  0.7f,  new Color(0.12f, 0.07f, 0f)),
+                new Mat("EL_Dial",     new Color(0.94f, 0.90f, 0.80f), 0f,    0.55f, None),
+                new Mat("EL_Dark",     new Color(0.05f, 0.04f, 0.04f), 0.2f,  0.5f,  None),
+                new Mat("EL_White",    new Color(0.95f, 0.94f, 0.90f), 0f,    0.15f, None),
+                new Mat("EL_Glow",     new Color(0.55f, 0.92f, 1.00f), 0f,    0.6f,  new Color(0.4f, 0.85f, 1f) * 2.4f),
+                new Mat("EL_WoodDark", new Color(0.18f, 0.09f, 0.04f), 0f,    0.5f,  None),
+            }
+        },
     };
 
     // Unit.PlayAnim에 들어오는 트리거 (DiceDetail 5종 + Hit + Down)
@@ -273,7 +289,8 @@ public class Model3DEnemySetup : AssetPostprocessor
             AssetDatabase.DeleteAsset(m.Controller);
         AnimatorController ctrl = AnimatorController.CreateAnimatorControllerAtPath(m.Controller);
 
-        foreach (string t in Actions) ctrl.AddParameter(t, AnimatorControllerParameterType.Trigger);
+        string[] acts = clips.ContainsKey("Rewind") ? Actions.Concat(new[] { "Rewind" }).ToArray() : Actions;   // 시간 영감: 역행 연출 클립 (있으면)
+        foreach (string t in acts) ctrl.AddParameter(t, AnimatorControllerParameterType.Trigger);
         ctrl.AddParameter(Down, AnimatorControllerParameterType.Trigger);
 
         AnimatorStateMachine sm = ctrl.layers[0].stateMachine;
@@ -282,11 +299,11 @@ public class Model3DEnemySetup : AssetPostprocessor
         sm.defaultState = idle;
 
         var actionStates = new Dictionary<string, AnimatorState>();
-        for (int i = 0; i < Actions.Length; i++)
+        for (int i = 0; i < acts.Length; i++)
         {
-            AnimatorState s = sm.AddState(Actions[i], new Vector3(600, -150 + i * 60, 0));
-            s.motion = clips[Actions[i]];
-            actionStates[Actions[i]] = s;
+            AnimatorState s = sm.AddState(acts[i], new Vector3(600, -150 + i * 60, 0));
+            s.motion = clips[acts[i]];
+            actionStates[acts[i]] = s;
 
             AnimatorStateTransition back = s.AddTransition(idle);   // 동작이 끝나면 Idle로
             back.hasExitTime = true;
@@ -299,7 +316,7 @@ public class Model3DEnemySetup : AssetPostprocessor
         sources.AddRange(actionStates.Values);
         foreach (AnimatorState from in sources)
         {
-            foreach (string t in Actions)
+            foreach (string t in acts)
             {
                 AnimatorStateTransition tr = from.AddTransition(actionStates[t]);
                 tr.hasExitTime = false;

@@ -117,7 +117,7 @@ public class TestBoot : MonoBehaviour
 
     private void SetupCamera()
     {
-        // 2.5D 시점: 옆에서 살짝 내려다보는 카메라 (플레이어 왼쪽 ↔ 적 오른쪽) + 합 클로즈업/흔들림 연출
+        // 2.5D 시점: 옆에서 살짝 내려다보는 카메라 (플레이어 왼쪽 ↔ 적 오른쪽) + 맞물림 클로즈업/흔들림 연출
         Camera cam = Camera.main;
         if (cam == null) return;
 
@@ -290,7 +290,7 @@ public class TestBoot : MonoBehaviour
             new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
             new Vector2(-8f, -38f), new Vector2(100f, 24f));
 
-        // 주사위 요약 + 침식 수치 (하단) — 어두운 판 위 흰 글자 (흡수 카드의 보라 배경에서도 읽히게)
+        // 주사위 요약 + 뒤틀림 수치 (하단) — 어두운 판 위 흰 글자 (흡수 카드의 보라 배경에서도 읽히게)
         Image dicePlate = UIBuilder.Panel("DicePlate", root.transform, new Color(0f, 0f, 0f, 0.6f), false);
         dicePlate.raycastTarget = false;
         UIBuilder.Place(dicePlate.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(-12f, 96f));
@@ -310,33 +310,33 @@ public class TestBoot : MonoBehaviour
     private void CreateTestStory()
     {
         // 1) 플레이어 시작 덱 카드
-        CardData slash = MakeCard("참격", 1, new[] { MakeDice("참격", DiceType.Attack, DiceDetail.Slash, 2, 6) });
+        CardData slash = MakeCard("절단", 1, new[] { MakeDice("절단", DiceType.Attack, DiceDetail.Slash, 2, 6) });
         CardData guard = MakeCard("가드", 1, new[] { MakeDice("가드", DiceType.Defense, DiceDetail.Guard, 3, 7) });
         CardData evade = MakeCard("회피", 1, new[] { MakeDice("회피", DiceType.Defense, DiceDetail.Evade, 2, 6) });
-        CardData thrust = MakeCard("관통", 1, new[] { MakeDice("관통", DiceType.Attack, DiceDetail.Thrust, 1, 5) });
-        CardData blunt = MakeCard("타격", 2, new[] { MakeDice("타격", DiceType.Attack, DiceDetail.Blunt, 3, 8) });
-        CardData emotionBlade = MakeCard("감정의 칼날", 3, new[] { MakeDice("참격", DiceType.Attack, DiceDetail.Slash, 6, 12) }, 2);
+        CardData thrust = MakeCard("천공", 1, new[] { MakeDice("천공", DiceType.Attack, DiceDetail.Thrust, 1, 5) });
+        CardData blunt = MakeCard("충격", 2, new[] { MakeDice("충격", DiceType.Attack, DiceDetail.Blunt, 3, 8) });
+        CardData emotionBlade = MakeCard("감정의 칼날", 3, new[] { MakeDice("절단", DiceType.Attack, DiceDetail.Slash, 6, 12) }, 2);
 
         // 2) 적 — 쥐 태엽판 6장 (적이 쓰는 카드 = 승리 시 흡수되는 카드). 녹 스킬 테스트용
         CardData bite = MakeCard("물어뜯기", 1, new[] {
-            Rust(MakeDice("참격", DiceType.Attack, DiceDetail.Slash, 1, 4), DiceTrigger.OnHit, 1, true),
-            MakeDice("타격", DiceType.Attack, DiceDetail.Blunt, 1, 4) }, 0, CardRarity.Scrap);
+            Rust(MakeDice("절단", DiceType.Attack, DiceDetail.Slash, 1, 4), DiceTrigger.OnHit, 1, true),
+            MakeDice("충격", DiceType.Attack, DiceDetail.Blunt, 1, 4) }, 0, CardRarity.Scrap);
         CardData alleyRush = MakeCard("골목 돌파", 1, new[] {
-            Rust(MakeDice("관통", DiceType.Attack, DiceDetail.Thrust, 1, 8), DiceTrigger.OnHit, 1, true) }, 0, CardRarity.Handmade);
+            Rust(MakeDice("천공", DiceType.Attack, DiceDetail.Thrust, 1, 8), DiceTrigger.OnHit, 1, true) }, 0, CardRarity.Handmade);
         CardData scram = MakeCard("튀어", 1, new[] {
             MakeDice("회피", DiceType.Defense, DiceDetail.Evade, 1, 6),
             MakeDice("회피", DiceType.Defense, DiceDetail.Evade, 1, 6),
-            MakeDice("참격", DiceType.Attack, DiceDetail.Slash, 1, 4) }, 0, CardRarity.Handmade);
+            MakeDice("절단", DiceType.Attack, DiceDetail.Slash, 1, 4) }, 0, CardRarity.Handmade);
         CardData survival = MakeCard("쥐의 생존법", 2, new[] {
             MakeDice("가드", DiceType.Defense, DiceDetail.Guard, 1, 6),
-            Rust(MakeDice("참격", DiceType.Attack, DiceDetail.Slash, 3, 4), DiceTrigger.OnHit, 1, true),
+            Rust(MakeDice("절단", DiceType.Attack, DiceDetail.Slash, 3, 4), DiceTrigger.OnHit, 1, true),
             MakeDice("회피", DiceType.Defense, DiceDetail.Evade, 1, 7) }, 0, CardRarity.Scrap);
-        CardData dirtyHit = MakeCard("더러운 타격", 2, new[] {
-            Rust(MakeDice("타격", DiceType.Attack, DiceDetail.Blunt, 3, 7), DiceTrigger.OnClashWin, 2, false),
+        CardData dirtyHit = MakeCard("더러운 충격", 2, new[] {
+            Rust(MakeDice("충격", DiceType.Attack, DiceDetail.Blunt, 3, 7), DiceTrigger.OnClashWin, 2, false),
             MakeDice("가드", DiceType.Defense, DiceDetail.Guard, 1, 3) }, 0, CardRarity.Precision);
         CardData gut = MakeCard("내장담기", 3, new[] {
-            Rust(MakeDice("참격", DiceType.Attack, DiceDetail.Slash, 3, 6), DiceTrigger.OnHit, 1, true),
-            Rust(MakeDice("참격", DiceType.Attack, DiceDetail.Slash, 3, 5), DiceTrigger.OnHit, 1, true),
+            Rust(MakeDice("절단", DiceType.Attack, DiceDetail.Slash, 3, 6), DiceTrigger.OnHit, 1, true),
+            Rust(MakeDice("절단", DiceType.Attack, DiceDetail.Slash, 3, 5), DiceTrigger.OnHit, 1, true),
             MakeDice("가드", DiceType.Defense, DiceDetail.Guard, 1, 4) }, 0, CardRarity.Precision);
 
         EnemyData enemyA = ScriptableObject.CreateInstance<EnemyData>();
@@ -368,13 +368,13 @@ public class TestBoot : MonoBehaviour
         chapter.introLines = new List<DialogueLine>
         {
             new DialogueLine { speaker = "안내 (테스트)", text = "핵심 시스템 테스트 무대다. 클릭 또는 Space로 대사를 넘긴다." },
-            new DialogueLine { speaker = "안내 (테스트)", text = "전투에서 이기면 적의 태엽판이 ❖ 흡수된다. 사용할 때 침식을 조심하자." },
+            new DialogueLine { speaker = "안내 (테스트)", text = "전투에서 이기면 적의 태엽판이 ❖ 흡수된다. 사용할 때 뒤틀림을 조심하자." },
         };
         chapter.battle = stage;
         chapter.outroLines = new List<DialogueLine>
         {
             new DialogueLine { speaker = "안내 (테스트)", text = "무대 클리어. 적의 태엽판이 덱에 흡수되었다." },
-            new DialogueLine { speaker = "안내 (테스트)", text = "❖ 카드를 사용해 침식 발동을 확인해 보자. 이 대사가 끝나면 클리어 로그가 찍힌다." },
+            new DialogueLine { speaker = "안내 (테스트)", text = "❖ 카드를 사용해 뒤틀림 발동을 확인해 보자. 이 대사가 끝나면 클리어 로그가 찍힌다." },
         };
         chapter.rewardCards = new List<CardData> { emotionBlade };
 

@@ -28,7 +28,7 @@ MonoBehaviour:
     diceDetail: 1
     minRoll: 1
     maxRoll: 4
-    diceEffectDescription: "[\uC801\uC911\uC2DC] \uCDE8\uC57D 1"
+    diceEffectDescription: "[적중시] 균열 1"
     effects:
     - trigger: 0
       effect: 7

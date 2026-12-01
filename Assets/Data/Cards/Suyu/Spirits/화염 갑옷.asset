@@ -28,7 +28,7 @@ MonoBehaviour:
     diceDetail: 3
     minRoll: 5
     maxRoll: 8
-    diceEffectDescription: "[\uD569 \uC2B9\uB9AC\uC2DC] \uCCA0\uAC11 2 [\uD569 \uC2B9\uB9AC\uC2DC]
+    diceEffectDescription: "[맞물림 승리시] 철갑 2 [맞물림 승리시]
       \uACFC\uC5F4 2"
     effects:
     - trigger: 1

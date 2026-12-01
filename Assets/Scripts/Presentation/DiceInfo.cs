@@ -9,9 +9,9 @@ public static class DiceInfo
     {
         switch (d)
         {
-            case DiceDetail.Slash:  return "참";
-            case DiceDetail.Thrust: return "관";
-            case DiceDetail.Blunt:  return "타";
+            case DiceDetail.Slash:  return "절";
+            case DiceDetail.Thrust: return "천";
+            case DiceDetail.Blunt:  return "충";
             case DiceDetail.Guard:  return "가";
             case DiceDetail.Evade:  return "회";
             default:                return "?";
@@ -22,16 +22,16 @@ public static class DiceInfo
     {
         switch (d)
         {
-            case DiceDetail.Slash:  return "참격";
-            case DiceDetail.Thrust: return "관통";
-            case DiceDetail.Blunt:  return "타격";
+            case DiceDetail.Slash:  return "절단";
+            case DiceDetail.Thrust: return "천공";
+            case DiceDetail.Blunt:  return "충격";
             case DiceDetail.Guard:  return "가드";
             case DiceDetail.Evade:  return "회피";
             default:                return d.ToString();
         }
     }
 
-    /// <summary>주사위 종류 색 (합 주사위 표시와 같은 색)</summary>
+    /// <summary>주사위 종류 색 (맞물림 주사위 표시와 같은 색)</summary>
     public static string ColorHex(DiceDetail d)
     {
         switch (d)
@@ -115,11 +115,11 @@ public static class DiceInfo
     {
         switch (t)
         {
-            case StatusType.Strength:  return "힘";
-            case StatusType.Endurance: return "인내";
-            case StatusType.Feeble:    return "허약";
-            case StatusType.Fragile:   return "취약";
-            case StatusType.Paralysis: return "마비";
+            case StatusType.Strength:  return "탄력";
+            case StatusType.Endurance: return "견고";
+            case StatusType.Feeble:    return "풀림";
+            case StatusType.Fragile:   return "균열";
+            case StatusType.Paralysis: return "정지";
             case StatusType.Plating:   return "철갑";
             default:                   return t.ToString();
         }
@@ -133,7 +133,7 @@ public static class DiceInfo
     }
 
     /// <summary>
-    /// 유닛의 상태이상 한 줄 (색 글자): "녹 2 (+1)  힘 1  마비 2 (+1)". 없으면 빈 문자열.
+    /// 유닛의 상태이상 한 줄 (색 글자): "녹 2 (+1)  탄력 1  정지 2 (+1)". 없으면 빈 문자열.
     /// (+n)은 다음 턴에 들어올 수치.
     /// </summary>
     public static string StatusLine(Unit u)
@@ -142,7 +142,7 @@ public static class DiceInfo
         foreach (StatusEntry e in StatusEntries(u))
         {
             if (sb.Length > 0) sb.Append("  ");
-            // 지금 0이고 다음 턴에만 들어오는 건 "힘 0 (+1)"이 아니라 "힘 (다음 턴 +1)"
+            // 지금 0이고 다음 턴에만 들어오는 건 "탄력 0 (+1)"이 아니라 "탄력 (다음 턴 +1)"
             sb.Append(e.now > 0 ? $"<color={e.hex}>{e.name} {e.now}" : $"<color={e.hex}>{e.name}");
             if (e.next > 0) sb.Append(e.now > 0 ? $" (+{e.next})" : $" (다음 턴 +{e.next})");
             sb.Append("</color>");
@@ -158,7 +158,7 @@ public static class DiceInfo
         public int now, next;   // next = 다음 턴에 들어올 수치
     }
 
-    /// <summary>걸려 있는 상태이상 목록 (녹 → 과열 → 힘 · 인내 · 허약 · 취약 · 마비 · 철갑 순)</summary>
+    /// <summary>걸려 있는 상태이상 목록 (녹 → 과열 → 탄력 · 견고 · 풀림 · 균열 · 정지 · 철갑 순)</summary>
     public static List<StatusEntry> StatusEntries(Unit u)
     {
         List<StatusEntry> list = new List<StatusEntry>();
@@ -185,11 +185,11 @@ public static class DiceInfo
         switch (type)
         {
             case DiceEffectType.Rust:           return "<color=#d98040>녹</color>: 칸의 최댓값 -n, 칸을 쓸 때마다 1씩 벗겨짐";
-            case DiceEffectType.Strength:       return "<color=#ffcc59>힘</color>: 이번 라운드 동안 공격 칸 위력 +n";
-            case DiceEffectType.Endurance:      return "<color=#ffcc59>인내</color>: 이번 라운드 동안 수비 칸 위력 +n";
-            case DiceEffectType.Feeble:         return "<color=#bf8cff>허약</color>: 이번 라운드 동안 공격 칸 위력 -n";
-            case DiceEffectType.Fragile:        return "<color=#bf8cff>취약</color>: 이번 라운드 동안 공격에 맞을 때 피해 +n";
-            case DiceEffectType.Paralysis:      return "<color=#bf8cff>마비</color>: 칸 n개가 최솟값이 됨";
+            case DiceEffectType.Strength:       return "<color=#ffcc59>탄력</color>: 이번 라운드 동안 공격 칸 위력 +n";
+            case DiceEffectType.Endurance:      return "<color=#ffcc59>견고</color>: 이번 라운드 동안 수비 칸 위력 +n";
+            case DiceEffectType.Feeble:         return "<color=#bf8cff>풀림</color>: 이번 라운드 동안 공격 칸 위력 -n";
+            case DiceEffectType.Fragile:        return "<color=#bf8cff>균열</color>: 이번 라운드 동안 공격에 맞을 때 피해 +n";
+            case DiceEffectType.Paralysis:      return "<color=#bf8cff>정지</color>: 칸 n개가 최솟값이 됨";
             case DiceEffectType.DestroyNextDie: return "<color=#bf8cff>파괴</color>: 이번 라운드에 상대의 다음 칸 하나가 사라짐";
             case DiceEffectType.Overwind:       return "<color=#ff6b6b>과감기</color>: 체력 n을 태워 이 태엽판의 모든 칸 위력 +n (체력은 1 아래로 내려가지 않음)";
             case DiceEffectType.Resonance:      return "<color=#ffd159>울림</color>: 공격이 적중하면 다른 모든 적에게도 피해 n (범위 공격)";
@@ -208,9 +208,9 @@ public static class DiceInfo
             case DiceEffectType.Jackpot:        return "<color=#ffb347>대박</color>: 굴린 눈이 이 칸의 최댓값이면 위력 +n";
             case DiceEffectType.DoubleOrNothing:return "<color=#ffb347>모 아니면 도</color>: 굴릴 때 반반 확률로 눈이 두 배가 되거나 0이 된다";
             case DiceEffectType.CoinFlip:       return "<color=#ffb347>동전 던지기</color>: 앞면이면 상대에게 피해 n, 뒷면이면 자신에게 피해 n의 절반 (체력 1은 남는다)";
-            case DiceEffectType.Roulette:       return "<color=#ffb347>룰렛</color>: 여섯 칸 중 하나가 걸린다: 다음 라운드 기력 +1 · 태엽판 n장 뽑기 · 힘 n · 체력 2n 회복 / 자신에게 녹 n · 마비 1";
+            case DiceEffectType.Roulette:       return "<color=#ffb347>룰렛</color>: 여섯 칸 중 하나가 걸린다: 다음 라운드 기력 +1 · 태엽판 n장 뽑기 · 탄력 n · 체력 2n 회복 / 자신에게 녹 n · 정지 1";
             case DiceEffectType.AllIn:          return "<color=#ffb347>올인</color>: 쓸 때 남은 기력을 모두 태워, 기력 1당 이 태엽판의 모든 칸 위력 +n";
-            case DiceEffectType.Damage:         return "<color=#ff7a6b>피해</color>: 지정한 적에게 곧바로 피해 n (취약 · 철갑 적용)";
+            case DiceEffectType.Damage:         return "<color=#ff7a6b>피해</color>: 지정한 적에게 곧바로 피해 n (균열 · 철갑 적용)";
             case DiceEffectType.DamageAll:      return "<color=#ff7a6b>광역 피해</color>: 모든 적에게 곧바로 피해 n";
             case DiceEffectType.Water:          return "<color=#7fc8f0>물</color>: 수유만의 자원 (최대 6, 전투 동안 남는다). 쓰지 않은 기력이 라운드 끝에 물로 고이고, 기력이 모자라면 물로 대신 낸다";
             case DiceEffectType.Torrent:        return "<color=#7fc8f0>물살</color>: 쓸 때 고인 물을 n까지 쏟아, 물 1당 이 태엽판의 모든 칸 위력 +1";
@@ -266,8 +266,8 @@ public static class DiceInfo
 
     /// <summary>등급 이름 / 색</summary>
     /// <summary>
-    /// 태엽판 자체에 붙는 용어 한 줄씩 (등급 · 흡수 · 침식). 정보창의 [용어]에 효과 용어보다 먼저 붙는다.
-    /// 같은 개념은 한 단어로: 태엽판(카드) · 칸(주사위) · 합(주사위 대결)
+    /// 태엽판 자체에 붙는 용어 한 줄씩 (등급 · 흡수 · 뒤틀림). 정보창의 [용어]에 효과 용어보다 먼저 붙는다.
+    /// 같은 개념은 한 단어로: 태엽판(카드) · 칸(주사위) · 맞물림(주사위 대결)
     /// </summary>
     public static string BaseTerms(CardData card, bool absorbed)
     {
@@ -279,14 +279,14 @@ public static class DiceInfo
             case CardRarity.Precision:
                 sb.Append($"<color={rar}>정밀</color>: 시계판에서 놓을 시각을 직접 고를 수 있다 · 쓸 때 컷인"); break;
             case CardRarity.Masterwork:
-                sb.Append($"<color={rar}>걸작</color>: 정밀처럼 시각을 고를 수 있고, 합에서 더 크게 터진다"); break;
+                sb.Append($"<color={rar}>걸작</color>: 정밀처럼 시각을 고를 수 있고, 맞물림에서 더 크게 터진다"); break;
             case CardRarity.Forbidden:
                 sb.Append($"<color={rar}>금단</color>: 가장 강한 등급 · 시각을 고를 수 있다"); break;
         }
         if (absorbed)
         {
             if (sb.Length > 0) sb.Append('\n');
-            sb.Append("<color=#c08cff>흡수</color>: 쓰러뜨린 적에게서 삼킨 태엽판\n<color=#c08cff>침식</color>: 흡수한 태엽판을 쓸 때 부작용이 날 확률 (높을수록 자주)");
+            sb.Append("<color=#c08cff>흡수</color>: 쓰러뜨린 적에게서 삼킨 태엽판\n<color=#c08cff>뒤틀림</color>: 흡수한 태엽판을 쓸 때 부작용이 날 확률 (높을수록 자주)");
         }
         return sb.ToString();
     }

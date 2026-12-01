@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 전투 카메라.
-///   - 합이 진행되는 동안 응답자에게 살짝 다가가는 클로즈업 연출 (BattleManager가 Focus()/Release()를 호출)
+///   - 맞물림이 진행되는 동안 응답자에게 살짝 다가가는 클로즈업 연출 (BattleManager가 Focus()/Release()를 호출)
 ///   - 전투 중 마우스로 무대를 둘러보기 (제한된 범위 안에서):
 ///       오른쪽 버튼 드래그 = 무대 가운데를 축으로 돌기 · 가운데 버튼 드래그 = 옆/위로 밀기
 ///       휠 = 가까이/멀리 · 휠 클릭 또는 Home = 처음 시점
@@ -20,9 +20,9 @@ public class BattleCamera : MonoBehaviour
     public Vector3 focusOffset = new Vector3(0f, 1.6f, -4.5f);
     [Tooltip("포커스 타겟의 어느 높이를 바라볼지 (머리 위 칸 표시까지 화면에 들어오게)")]
     public float lookHeight = 1.8f;
-    [Tooltip("합(둘이 맞붙을 때) 클로즈업: 둘 사이 가운데 기준 카메라 위치 오프셋 — 둘의 발끝부터 머리 위 칸 표시까지 한 화면에 들어오게")]
+    [Tooltip("맞물림(둘이 맞붙을 때) 클로즈업: 둘 사이 가운데 기준 카메라 위치 오프셋 — 둘의 발끝부터 머리 위 칸 표시까지 한 화면에 들어오게")]
     public Vector3 clashOffset = new Vector3(0f, 1.5f, -5.8f);
-    [Tooltip("합 클로즈업에서 바라보는 높이")]
+    [Tooltip("맞물림 클로즈업에서 바라보는 높이")]
     public float clashLookHeight = 1.55f;
     [Tooltip("카메라 이동 속도")]
     public float moveSpeed = 3f;
@@ -47,8 +47,8 @@ public class BattleCamera : MonoBehaviour
     [Tooltip("가만히 있어도 천천히 흔들리는 각도 (도). 0이면 끔")]
     public float swayAngle = 0.8f;
 
-    [Header("타격 줌")]
-    [Tooltip("가장 센 타격에서 순간적으로 좁아지는 시야각(도) — 화면이 훅 당겨졌다 돌아온다. 0이면 끔")]
+    [Header("충격 줌")]
+    [Tooltip("가장 센 충격에서 순간적으로 좁아지는 시야각(도) — 화면이 훅 당겨졌다 돌아온다. 0이면 끔")]
     public float punchFov = 3.5f;
     [Tooltip("당겨진 시야가 돌아오는 빠르기")]
     public float punchRecover = 9f;
@@ -133,7 +133,7 @@ public class BattleCamera : MonoBehaviour
         shakeTimeLeft = shakeDuration;
     }
 
-    /// <summary>타격 순간 화면을 훅 당긴다 (0~1). 금방 원래 시야로 돌아온다.</summary>
+    /// <summary>충격 순간 화면을 훅 당긴다 (0~1). 금방 원래 시야로 돌아온다.</summary>
     public void Punch(float strength)
     {
         fovKick = Mathf.Max(fovKick, Mathf.Clamp01(strength) * punchFov);
