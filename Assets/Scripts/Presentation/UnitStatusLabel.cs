@@ -268,6 +268,7 @@ public class UnitStatusLabel : MonoBehaviour
         System.Text.StringBuilder key = new System.Text.StringBuilder();
         foreach (DiceInfo.StatusEntry e in entries) key.Append((int)e.kind).Append(':').Append(e.now).Append('/').Append(e.next).Append(';');
         string status = key.ToString();
+        if (cells.Count < activeCells) lastStatus = null;   // 플레이 중 스크립트 다시 불러오기로 칸 목록만 비었으면 다시 만든다
         if (status != lastStatus)
         {
             lastStatus = status;

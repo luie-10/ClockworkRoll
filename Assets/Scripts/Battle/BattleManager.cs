@@ -441,11 +441,17 @@ public class BattleManager : MonoBehaviour
         pendingKi = 0;
         playerActions.Clear();
         handManager.RefillHand();
+        if (FocusTarget == null || !FocusTarget.IsAlive) FocusTarget = FirstAliveEnemy();
+
+        // 라운드 시작 부품 (태엽 거미 등): 적 행동을 정하기 전에 — 여기서 쓰러진 적이 행동을 남기지 않게, 마지막 적이면 바로 승리
+        RunItemHook(item => item.onRoundStart != null, item => item.onRoundStart(this));
+        if (!playerUnit.IsAlive) { EndBattle(false); return; }
+        if (CheckBattleEnd()) return;
+
         foreach (Unit e in enemies) SetDayNight(e, false);   // 낮밤형: 새 라운드 = 아침
         ClockReversed = RewindActive();                         // 역행: 계획 중에도 시계판이 거꾸로 돌 것을 알려 준다
         RollEnemyActions();
         if (FocusTarget == null || !FocusTarget.IsAlive) FocusTarget = FirstAliveEnemy();
-        RunItemHook(item => item.onRoundStart != null, item => item.onRoundStart(this));
         TimelineChanged();
         UpdateHUD();
         Log("―― 계획: 태엽판 → 적 클릭 = 배치 (정밀 이상은 시계판에서 시각을 골라 적의 칸과 맞물림) ――");
