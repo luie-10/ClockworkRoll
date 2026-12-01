@@ -137,10 +137,13 @@ public class CardTooltip : MonoBehaviour
             s += $"\n<color={UITheme.HexMuted}><i>{d.cardDescription}</i></color>";
 
         string detail = DiceInfo.Detail(d);
-        if (detail.Length > 0) s += $"\n<color={UITheme.HexBrass}><b>칸</b></color>\n" + detail;
+        if (detail.Length > 0) s += $"\n<color={UITheme.HexBrass}><b>칸</b></color> <color={UITheme.HexDim}>(주사위 — 시계판 한 칸에 하나씩)</color>\n" + detail;
 
+        // 용어: 이 태엽판에 나오는 낱말마다 한 줄 설명 (등급 · 흡수 · 침식 → 효과)
+        string baseTerms = DiceInfo.BaseTerms(d, absorbed);
         string keywords = DiceInfo.Keywords(d);
-        if (keywords.Length > 0) s += $"\n<color={UITheme.HexBrass}><b>용어</b></color>\n<size=18>" + keywords + "</size>";
+        string terms = baseTerms.Length > 0 && keywords.Length > 0 ? baseTerms + "\n" + keywords : baseTerms + keywords;
+        if (terms.Length > 0) s += $"\n<color={UITheme.HexBrass}><b>용어</b></color>\n<size=18>" + terms + "</size>";
 
         if (absorbed)
             s += $"\n<color={UITheme.HexAbsorb}>흡수한 기억 · 침식 {entry.corruption} — 쓸 때마다 기억이 새어 나와 나를 해칠 수 있다</color>";

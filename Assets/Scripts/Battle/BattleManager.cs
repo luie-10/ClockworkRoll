@@ -308,6 +308,7 @@ public class BattleManager : MonoBehaviour
 
         // 시계판 UI (씬에 없으면 전투 HUD 안에 자동 생성) + 턴 종료 버튼은 "시계 진행" 버튼으로
         ClockDial.Ensure();
+        AffinityGuide.Ensure();   // 상성 삼각형 (오른쪽 아래, 늘 보임)
         DeckViewer.Ensure();   // 왼쪽 아래 [덱 보기] 버튼 (Tab)
         TensionGauge.Ensure(kiText);   // 기력 위의 장력 게이지
         KiGauge.Ensure(kiText);        // 기력: 숫자 대신 구슬
@@ -782,21 +783,25 @@ public class BattleManager : MonoBehaviour
     /// - 내 주사위는 그 칸의 적 주사위 하나와 합 (노리는 적의 것이 있으면 그것, 없으면 아무 적).
     /// - 합 상대가 없는 공격 주사위는 일방 공격, 상대가 없는 수비 주사위는 아무 일도 없다.
     /// </summary>
+    /// <summary>
+    /// 이 시각에 내 칸과 합을 겨룰 적의 칸: 노리는 적의 칸이 있으면 그것, 없으면 그 시각의 아무 적 칸 (등급과 상관없이 — 합이 쉽게 나게).
+    /// 시계판의 합 표시 · 합 예측도 같은 규칙을 쓴다.
+    /// </summary>
+    private TimedAction PartnerAt(TimedAction mine, List<TimedAction> foes)
+    {
+        if (mine == null || foes == null || foes.Count == 0) return null;
+        Unit aim = AliveTargetFor(mine);
+        TimedAction partner = foes.Find(f => f.owner == aim);
+        return partner ?? foes[0];
+    }
+
     private IEnumerator ResolveHourRoutine(int h)
     {
         TimedAction mine = playerUnit.IsAlive ? playerActions.Find(a => a.Covers(h)) : null;
         List<TimedAction> foes = enemyActions.FindAll(a => a.Covers(h) && a.owner.IsAlive);
 
-        // 낮은 등급(시각을 고르지 않는) 태엽판의 합: 같은 시각 + 내 공격이 그 적을 향할 때만. 이때는 적이 먼저 친다.
-        // 높은 등급은 전처럼: 노리는 적의 칸이 없으면 그 칸의 아무 적과 합, 먼저 시작한 쪽이 공격자.
-        bool ordered = mine != null && !CanChooseTime(mine.card.data);
-        TimedAction partner = null;
-        if (mine != null && foes.Count > 0)
-        {
-            Unit aim = AliveTargetFor(mine);
-            partner = foes.Find(f => f.owner == aim);
-            if (partner == null && !ordered) partner = foes[0];
-        }
+        TimedAction partner = PartnerAt(mine, foes);
+        bool ordered = mine != null && !CanChooseTime(mine.card.data);   // 낮은 등급 태엽판과의 합은 언제나 적이 먼저 친다
 
         foreach (TimedAction foe in foes)
         {
@@ -902,6 +907,7 @@ public class BattleManager : MonoBehaviour
         // 연출: 이긴 주사위는 번쩍, 진 주사위는 흔들리며 흐려진다 (아래 결과 연출과 동시에)
         ShowDiceResult(atkDisplay, atkRoll, defRoll);
         ShowDiceResult(defDisplay, defRoll, atkRoll);
+        ShowClashBanner(attacker, atkDie, atkRoll, defender, defDie, defRoll);
 
         if (atkRoll == defRoll)
         {
@@ -1154,8 +1160,10 @@ public class BattleManager : MonoBehaviour
             return;
         }
 
+        // 적을 누르면 (등급과 상관없이) 그 적의 다음 행동과 겹치는 빈 시각에 놓는다 → 합이 쉽게 난다.
+        // 겹칠 자리가 없으면 가장 이른 빈 시각. 시각을 직접 골라 놓는 건 여전히 정밀 이상만.
         int length = TimedAction.LengthOf(pendingCard.data);
-        int hour = CanChooseTime(pendingCard.data) ? FindHourAgainst(unit, length) : NextFreeHour(length);
+        int hour = FindHourAgainst(unit, length);
         if (hour < 0) { Log("시계판에 놓을 자리가 없다!"); return; }
         PlaceCard(pendingCard, hour, unit);
     }
@@ -1513,33 +1521,240 @@ public class BattleManager : MonoBehaviour
     /// 주사위를 굴리고 보정을 적용한다. bonus = 기본 굴림에 더해진 총합 (음수 가능).
     /// 순서: 녹(최댓값 감소) → 마비(최솟값 고정) → 힘/허약/인내 → [다음 주사위 위력 +n] → 상성/회피 보정
     /// </summary>
+    // ─────────────────────────── 합 결과 배너 · 합 예측 ───────────────────────────
+
+    /// <summary>합마다 화면 위에 "합 승리! 7 : 5 (상성 +2)"처럼 결과와 까닭을 짧게 띄운다 (로그를 읽지 않아도 알게)</summary>
+    private void ShowClashBanner(Unit attacker, DiceData atkDie, int atkRoll, Unit defender, DiceData defDie, int defRoll)
+    {
+        if (!clashFx || atkDie == null || defDie == null) return;
+        Unit player = attacker.isPlayer ? attacker : defender.isPlayer ? defender : null;
+        if (player == null) return;
+        bool pAtk = player == attacker;
+        Unit foe = pAtk ? defender : attacker;
+        int p = pAtk ? atkRoll : defRoll, e = pAtk ? defRoll : atkRoll;
+        rollWhy.TryGetValue(player, out List<string> pWhy);
+        rollWhy.TryGetValue(foe, out List<string> eWhy);
+
+        if (p == e) ClashBanner.Show("동점", $"{p} : {e}  ·  양쪽 칸 모두 무효", UITheme.Gold);
+        else if (p > e) ClashBanner.Show("합 승리!", $"{p} : {e}{Reasons(pWhy, "")}", UITheme.Good);
+        else ClashBanner.Show("합 패배", $"{p} : {e}{Reasons(eWhy, "적 ")}", UITheme.Bad);
+    }
+
+    private static string Reasons(List<string> why, string prefix)
+    {
+        if (why == null || why.Count == 0) return "";
+        return $"  ({prefix}{string.Join(" · ", why.GetRange(0, Mathf.Min(3, why.Count)))})";
+    }
+
+    /// <summary>시계판의 한 칸에 놓일 내 칸(주사위)과 그 칸의 적 칸의 예상 대결</summary>
+    public struct HourForecast
+    {
+        public DiceData mine, theirs;
+        public Unit foe;
+        public int myMin, myMax, foeMin, foeMax;   // 보정까지 더한 위력 범위
+        public float win, tie;                     // 합일 때 이길 / 비길 확률
+        public string myWhy, foeWhy;               // 보정 까닭 ("상성 +2 · 힘 +1")
+        public bool luck;                          // 운에 달린 효과가 있다 (도박 · 대박 · 모 아니면 도 …)
+        public bool Clash { get { return mine != null && theirs != null && !(mine.diceType == DiceType.Defense && theirs.diceType == DiceType.Defense); } }
+    }
+
+    /// <summary>
+    /// card를 start시에 놓았을 때 hour시의 예상 대결 (mine이 null이면 그 칸에 내 주사위가 없다).
+    /// 실제 굴림(ComputeRoll)과 같은 보정을 쓰되, 굴려 봐야 아는 것(도박 · 연쇄 등)은 빼고 luck으로 알린다.
+    /// </summary>
+    public HourForecast ForecastHour(CardData card, int start, int hour, Unit aim)
+    {
+        HourForecast f = new HourForecast();
+        if (card == null || card.diceList == null || playerUnit == null) return f;
+        int idx = hour - start;
+        if (idx < 0 || idx >= card.diceList.Count) return f;
+        f.mine = card.diceList[idx];
+        if (f.mine == null) return f;
+
+        List<TimedAction> foes = enemyActions.FindAll(a => a.Covers(hour) && a.owner.IsAlive && a.DieAt(hour) != null);
+        if (aim == null || !aim.IsAlive) aim = FocusTarget;
+        TimedAction partner = foes.Count > 0 ? (foes.Find(a => a.owner == aim) ?? foes[0]) : null;
+        f.theirs = partner != null ? partner.DieAt(hour) : null;
+        f.foe = partner != null ? partner.owner : null;
+
+        List<string> myWhy = new List<string>(), foeWhy = new List<string>();
+        int myBonus = PreviewBonus(playerUnit, f.foe, f.mine, f.theirs, hour, myWhy, ref f.luck);
+        RangeOf(playerUnit, f.mine, out int a0, out int a1);
+        f.myMin = Mathf.Max(0, a0 + myBonus); f.myMax = Mathf.Max(0, a1 + myBonus);
+        f.myWhy = string.Join(" · ", myWhy);
+
+        if (f.theirs != null)
+        {
+            bool dummy = false;
+            int foeBonus = PreviewBonus(f.foe, playerUnit, f.theirs, f.mine, hour, foeWhy, ref dummy);
+            RangeOf(f.foe, f.theirs, out int b0, out int b1);
+            f.foeMin = Mathf.Max(0, b0 + foeBonus); f.foeMax = Mathf.Max(0, b1 + foeBonus);
+            f.foeWhy = string.Join(" · ", foeWhy);
+
+            int win = 0, tie = 0, total = 0;
+            for (int x = a0; x <= a1; x++)
+                for (int y = b0; y <= b1; y++)
+                {
+                    int m = Mathf.Max(0, x + myBonus), t = Mathf.Max(0, y + foeBonus);
+                    total++;
+                    if (m > t) win++; else if (m == t) tie++;
+                }
+            f.win = total > 0 ? win / (float)total : 0f;
+            f.tie = total > 0 ? tie / (float)total : 0f;
+        }
+        return f;
+    }
+
+    /// <summary>녹 · 마비가 반영된 굴림 범위</summary>
+    private static void RangeOf(Unit u, DiceData die, out int min, out int max)
+    {
+        min = die.minRoll;
+        max = u != null ? u.RustedMax(die) : die.maxRoll;
+        if (u != null && u.GetStatus(StatusType.Paralysis) > 0) max = min;
+    }
+
+    /// <summary>굴려 보지 않아도 아는 보정의 합 (ComputeRoll과 같은 규칙)</summary>
+    private int PreviewBonus(Unit self, Unit foe, DiceData mine, DiceData theirs, int hour, List<string> why, ref bool luck)
+    {
+        if (self == null || mine == null) return 0;
+        int bonus = self.powerBonus;
+        if (self.powerBonus != 0) why.Add($"회차 {Signed(self.powerBonus)}");
+        if (mine.diceType == DiceType.Attack)
+        {
+            int str = self.GetStatus(StatusType.Strength), feeble = self.GetStatus(StatusType.Feeble);
+            bonus += str - feeble;
+            if (str > 0) why.Add($"힘 +{str}");
+            if (feeble > 0) why.Add($"허약 -{feeble}");
+        }
+        else
+        {
+            int end = self.GetStatus(StatusType.Endurance);
+            bonus += end;
+            if (end > 0) why.Add($"인내 +{end}");
+        }
+        if (self.isPlayer && GameManager.Instance != null)
+            foreach (RunItem item in GameManager.Instance.OwnedItems)
+            {
+                if (item == null || item.rollBonus == null) continue;
+                int add = item.rollBonus(hour, mine);
+                if (add == 0) continue;
+                bonus += add;
+                why.Add($"{item.name} {Signed(add)}");
+            }
+        if (mine.effects != null)
+            foreach (DiceEffect fx in mine.effects)
+            {
+                if (fx == null || fx.amount <= 0) continue;
+                int gain = 0;
+                string w = null;
+                switch (fx.effect)
+                {
+                    case DiceEffectType.OnTheHour: if (hour % 3 == 0) { gain = fx.amount; w = "정각"; } break;
+                    case DiceEffectType.Execute: if (foe != null && foe.IsAlive && foe.Hp * 2 <= foe.MaxHp) { gain = fx.amount; w = "마무리"; } break;
+                    case DiceEffectType.LastStand: if (self.Hp * 2 <= self.MaxHp) { gain = fx.amount; w = "배수진"; } break;
+                    case DiceEffectType.Unopposed: if (theirs == null) { gain = fx.amount; w = "빈틈"; } break;
+                    case DiceEffectType.Dawn: if (!IsNightHour(hour)) { gain = fx.amount; w = "아침"; } break;
+                    case DiceEffectType.Dusk: if (IsNightHour(hour)) { gain = fx.amount; w = "밤"; } break;
+                    case DiceEffectType.Gamble:
+                    case DiceEffectType.Jackpot:
+                    case DiceEffectType.DoubleOrNothing:
+                    case DiceEffectType.Combo:
+                    case DiceEffectType.Tide:
+                        luck = true; break;
+                }
+                if (gain <= 0) continue;
+                bonus += gain;
+                why.Add($"{w} +{gain}");
+            }
+        int punctual = self.TraitN(EnemyTrait.Punctual);
+        if (hour % 3 == 0 && punctual > 0) { bonus += punctual; why.Add($"정시 +{punctual}"); }
+        int nocturnal = self.TraitN(EnemyTrait.Nocturnal);
+        if (nocturnal > 0 && IsNightHour(hour)) { bonus += nocturnal; why.Add($"야행 +{nocturnal}"); }
+        int enrage = self.TraitN(EnemyTrait.Enrage);
+        if (enrage > 0 && self.Hp * 2 <= self.MaxHp) { bonus += enrage; why.Add($"분노 +{enrage}"); }
+        int ambush = self.TraitN(EnemyTrait.Ambush);
+        if (ambush > 0 && theirs == null) { bonus += ambush; why.Add($"매복 +{ambush}"); }
+        if (theirs != null)
+        {
+            if (mine.diceType == DiceType.Attack && theirs.diceType == DiceType.Attack &&
+                advantageOver.TryGetValue(mine.diceDetail, out DiceDetail beaten) && theirs.diceDetail == beaten)
+            {
+                bonus += typeAdvantageBonus;
+                why.Add($"상성 +{typeAdvantageBonus}");
+            }
+            if (mine.diceDetail == DiceDetail.Evade && theirs.diceType == DiceType.Attack)
+            {
+                bonus += typeAdvantageBonus;
+                why.Add($"회피 +{typeAdvantageBonus}");
+            }
+        }
+        return bonus;
+    }
+
+    /// <summary>고른 태엽판을 지금 이 적을 눌러 놓으면 몇 시부터 놓이는가 (없으면 -1) — 적 정보창의 합 예측용</summary>
+    public int PreviewHourAgainst(Unit enemy)
+    {
+        if (pendingCard == null || enemy == null || !enemy.IsAlive) return -1;
+        return FindHourAgainst(enemy, TimedAction.LengthOf(pendingCard.data));
+    }
+
+    /// <summary>이미 놓인 내 행동의 hour시 예상 대결 (시계판에서 칸에 마우스를 올릴 때)</summary>
+    public HourForecast ForecastPlaced(TimedAction mine, int hour)
+    {
+        if (mine == null || mine.card == null) return new HourForecast();
+        return ForecastHour(mine.card.data, mine.hour, hour, mine.target);
+    }
+
+    // 합 결과 배너가 "왜 이겼는지"를 보여 줄 수 있게, 굴림마다 위력이 바뀐 까닭을 모아 둔다
+    private readonly Dictionary<Unit, List<string>> rollWhy = new Dictionary<Unit, List<string>>();
+
+    private void Why(Unit self, string reason)
+    {
+        if (rollWhy.TryGetValue(self, out List<string> list)) list.Add(reason);
+    }
+
+    private static string Signed(int n) { return n >= 0 ? $"+{n}" : n.ToString(); }
+
     private int ComputeRoll(Unit self, Unit foe, DiceData mine, DiceData theirs, int hour, out int bonus)
     {
+        rollWhy[self] = new List<string>();
         bonus = 0;
         bool zeroOut = false;   // [모 아니면 도]의 "도"
+        if (self.RustedMax(mine) < mine.maxRoll) Why(self, $"녹 최댓값 -{mine.maxRoll - self.RustedMax(mine)}");
         int roll = RollBase(self, mine);
 
         if (self.ConsumeParalysis())
         {
             roll = mine.minRoll;
             Log($"  → {self.unitName}은(는) 마비되어 칸이 최솟값({roll})으로 굴러간다!");
+            Why(self, "마비");
         }
 
         bonus += self.powerBonus;   // 무한 모드 회차 강화
+        if (self.powerBonus != 0) Why(self, $"회차 {Signed(self.powerBonus)}");
         if (mine.diceType == DiceType.Attack)
-            bonus += self.GetStatus(StatusType.Strength) - self.GetStatus(StatusType.Feeble);
+        {
+            int str = self.GetStatus(StatusType.Strength), feeble = self.GetStatus(StatusType.Feeble);
+            bonus += str - feeble;
+            if (str > 0) Why(self, $"힘 +{str}");
+            if (feeble > 0) Why(self, $"허약 -{feeble}");
+        }
         else
-            bonus += self.GetStatus(StatusType.Endurance);
-
+        {
+            int end = self.GetStatus(StatusType.Endurance);
+            bonus += end;
+            if (end > 0) Why(self, $"인내 +{end}");
+        }
 
         if (nextDieBonus.TryGetValue(self, out int power) && power > 0)
         {
             bonus += power;
             nextDieBonus.Remove(self);
+            Why(self, $"다음 칸 +{power}");
         }
 
         // [과감기]: 체력을 태워 감아 둔 위력
-        if (cardPower.TryGetValue((self, mine), out int wound) && wound > 0) bonus += wound;
+        if (cardPower.TryGetValue((self, mine), out int wound) && wound > 0) { bonus += wound; Why(self, $"과감기 +{wound}"); }
 
         // 부품: 굴리는 시각(아침 1~6시 · 밤 7~12시) · 칸 종류에 따라 내 칸 위력이 오른다
         if (self.isPlayer && GameManager.Instance != null)
@@ -1550,6 +1765,7 @@ public class BattleManager : MonoBehaviour
                 int add = item.rollBonus(hour, mine);
                 if (add == 0) continue;   // 깎는 부품(묵직한 추)도 있다
                 bonus += add;
+                Why(self, $"{item.name} {Signed(add)}");
                 Log($"  → 부품 [{item.name}]: {hour}시 위력 {(add > 0 ? "+" : "")}{add}");
                 if (clashFx) StatusPopup(self, $"{item.name} {(add > 0 ? "+" : "")}{add}", onTheHourColor);
             }
@@ -1562,6 +1778,7 @@ public class BattleManager : MonoBehaviour
             {
                 if (fx == null || fx.effect != DiceEffectType.OnTheHour) continue;
                 bonus += fx.amount;
+                Why(self, $"정각 +{fx.amount}");
                 Log($"  → 정각! {hour}시 종이 울린다! 위력 +{fx.amount}");
                 if (clashFx) StatusPopup(self, $"정각 +{fx.amount}", onTheHourColor);
             }
@@ -1605,6 +1822,7 @@ public class BattleManager : MonoBehaviour
                         else
                         {
                             bonus -= fx.amount;
+                            Why(self, $"도박 실패 -{fx.amount}");
                             Log($"  → 도박 실패! {self.unitName}의 위력 -{fx.amount}");
                             if (clashFx) StatusPopup(self, $"도박 실패 -{fx.amount}", statusDebuffColor);
                         }
@@ -1624,6 +1842,7 @@ public class BattleManager : MonoBehaviour
                 }
                 if (gain <= 0) continue;
                 bonus += gain;
+                Why(self, $"{why} +{gain}");
                 Log($"  → {why}! {self.unitName}의 위력 +{gain}");
                 if (clashFx) StatusPopup(self, $"{why} +{gain}", onTheHourColor);
             }
@@ -1635,6 +1854,7 @@ public class BattleManager : MonoBehaviour
         if (hour % 3 == 0 && punctual > 0)
         {
             bonus += punctual;
+            Why(self, $"정시 +{punctual}");
             Log($"  → {self.unitName}의 정시! {hour}시, 위력 +{punctual}");
             if (clashFx) StatusPopup(self, $"정시 +{punctual}", onTheHourColor);
         }
@@ -1643,6 +1863,7 @@ public class BattleManager : MonoBehaviour
         if (nocturnal > 0 && IsNightHour(hour))
         {
             bonus += nocturnal;
+            Why(self, $"야행 +{nocturnal}");
             Log($"  → {self.unitName}의 야행! {hour}시, 위력 +{nocturnal}");
             if (clashFx) StatusPopup(self, $"야행 +{nocturnal}", onTheHourColor);
         }
@@ -1650,6 +1871,7 @@ public class BattleManager : MonoBehaviour
         if (enrage > 0 && self.Hp * 2 <= self.MaxHp)
         {
             bonus += enrage;
+            Why(self, $"분노 +{enrage}");
             Log($"  → {self.unitName}의 분노! 위력 +{enrage}");
             if (clashFx) StatusPopup(self, $"분노 +{enrage}", overwindColor);
         }
@@ -1657,6 +1879,7 @@ public class BattleManager : MonoBehaviour
         if (ambush > 0 && theirs == null)
         {
             bonus += ambush;
+            Why(self, $"매복 +{ambush}");
             Log($"  → {self.unitName}의 매복! 위력 +{ambush}");
             if (clashFx) StatusPopup(self, $"매복 +{ambush}", onTheHourColor);
         }
@@ -1669,6 +1892,7 @@ public class BattleManager : MonoBehaviour
                 theirs.diceDetail == beaten)
             {
                 bonus += typeAdvantageBonus;
+                Why(self, $"상성 +{typeAdvantageBonus}");
                 Log($"  → {DiceInfo.Name(mine.diceDetail)}은(는) {DiceInfo.Name(theirs.diceDetail)}에 강하다! 굴림 +{typeAdvantageBonus}");
             }
 
@@ -1676,6 +1900,7 @@ public class BattleManager : MonoBehaviour
             if (mine.diceDetail == DiceDetail.Evade && theirs.diceType == DiceType.Attack)
             {
                 bonus += typeAdvantageBonus;
+                Why(self, $"회피 +{typeAdvantageBonus}");
                 Log($"  → 회피가 공격을 겨냥한다! 굴림 +{typeAdvantageBonus}");
             }
         }

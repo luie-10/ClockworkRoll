@@ -122,6 +122,23 @@ public class UnitTooltip : MonoBehaviour
                 s += $"\n<color={UITheme.HexTension}>{EnemyTypeInfo.Name(u.behavior)}</color>  <color={UITheme.HexMuted}>{EnemyTypeInfo.Describe(u.behavior)}</color>";
             foreach (EnemyTraitEntry t in u.AllTraits())
                 s += $"\n<color={UITheme.HexGold}>{EnemyTypeInfo.Name(t.trait)}</color>  <color={UITheme.HexMuted}>{EnemyTypeInfo.Describe(t.trait, t.amount)}</color>";
+
+            // 합 예측: 태엽판을 고른 채 적에 마우스를 올리면, 누를 때 놓일 시각과 칸마다의 예상 승률
+            BattleManager bm = BattleManager.Instance;
+            if (bm != null && bm.PendingCard != null && bm.Phase == BattleManager.BattlePhase.PlayerTurn)
+            {
+                int h0 = bm.PreviewHourAgainst(u);
+                if (h0 > 0)
+                {
+                    s += $"\n\n<color={UITheme.HexKi}><b>누르면 [{bm.PendingCard.cardName}]을(를) {h0}시부터 놓는다</b></color>";
+                    int len = TimedAction.LengthOf(bm.PendingCard);
+                    for (int h = h0; h < h0 + len && h <= BattleManager.ClockHours; h++)
+                    {
+                        string line = ClockDial.ForecastLine(h, bm.ForecastHour(bm.PendingCard, h0, h, u));
+                        if (line.Length > 0) s += "\n" + line;
+                    }
+                }
+            }
         }
 
         s += ResistSummary(u);

@@ -265,6 +265,32 @@ public static class DiceInfo
     }
 
     /// <summary>등급 이름 / 색</summary>
+    /// <summary>
+    /// 태엽판 자체에 붙는 용어 한 줄씩 (등급 · 흡수 · 침식). 정보창의 [용어]에 효과 용어보다 먼저 붙는다.
+    /// 같은 개념은 한 단어로: 태엽판(카드) · 칸(주사위) · 합(주사위 대결)
+    /// </summary>
+    public static string BaseTerms(CardData card, bool absorbed)
+    {
+        if (card == null) return "";
+        StringBuilder sb = new StringBuilder();
+        string rar = "#" + ColorUtility.ToHtmlStringRGB(RarityColor(card.rarity));
+        switch (card.rarity)
+        {
+            case CardRarity.Precision:
+                sb.Append($"<color={rar}>정밀</color>: 시계판에서 놓을 시각을 직접 고를 수 있다 · 쓸 때 컷인"); break;
+            case CardRarity.Masterwork:
+                sb.Append($"<color={rar}>걸작</color>: 정밀처럼 시각을 고를 수 있고, 합에서 더 크게 터진다"); break;
+            case CardRarity.Forbidden:
+                sb.Append($"<color={rar}>금단</color>: 가장 강한 등급 · 시각을 고를 수 있다"); break;
+        }
+        if (absorbed)
+        {
+            if (sb.Length > 0) sb.Append('\n');
+            sb.Append("<color=#c08cff>흡수</color>: 쓰러뜨린 적에게서 삼킨 태엽판\n<color=#c08cff>침식</color>: 흡수한 태엽판을 쓸 때 부작용이 날 확률 (높을수록 자주)");
+        }
+        return sb.ToString();
+    }
+
     public static string RarityName(CardRarity r)
     {
         switch (r)
