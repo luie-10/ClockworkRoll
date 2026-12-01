@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c432b655cc2ee62408eb86f1bf1d0dbc, type: 3}
+  m_Name: "\uB179\uC2A8 \uAC80"
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  enemyName: "\uB179\uC2A8 \uAC80"
+  nicknames:
+  - "\uBC84\uB824\uC9C4 \uB300\uAC80"
+  - "\uB179\uC2A8 \uCE7C"
+  - "\uC774\uB984 \uC783\uC740 \uAC80"
+  maxHp: 40
+  resistance:
+    slash: 0
+    thrust: 0
+    blunt: 1
+  sprite: {fileID: 0}
+  spriteHeight: 3
+  poses:
+    slash: {fileID: 0}
+    thrust: {fileID: 0}
+    blunt: {fileID: 0}
+    guard: {fileID: 0}
+    evade: {fileID: 0}
+    hit: {fileID: 0}
+    down: {fileID: 0}
+  modelPrefab: {fileID: 4741203377359926051, guid: 28c17616309a04445aaca25d7ce78df3, type: 3}
+  tintColor: {r: 0.75, g: 0.42, b: 0.25, a: 1}
+  actionsPerRound: 1
+  behavior: 2
+  trait: 3
+  traitAmount: 1
+  extraTraits:
+  - trait: 11
+    amount: 1
+  deck:
+  - {fileID: 11400000, guid: 8e327fb8ee5c47b59dc8776998af33b0, type: 2}
+  - {fileID: 11400000, guid: 59158d6ebd0544fb832b76436c5155f4, type: 2}
+  - {fileID: 11400000, guid: f5754868cb7647d08d261bec20befafb, type: 2}
+  - {fileID: 11400000, guid: 4269e53a52124c9b9c67a6ddcde89864, type: 2}
+  highlightCards: []
+  barks:
+  - "...\uC090\uAC71."
+  - "\uB179\uC774 \uC2AC\uC5B4\uB3C4, \uAC80\uC740 \uAC80\uC774\uB2E4."
+  - "\uC8FC\uC778\uC740... \uC5B4\uB514\uC5D0..."
+  attackBarks:
+  - "\uBCA0\uC5B4\uB77C... \uBCA0\uC5B4\uB77C..."
+  - "\uB179\uBB3C\uC5D0 \uC7A0\uACA8\uB77C."
+  hurtBarks:
+  - "\uAE08\uC774... \uB354 \uAC04\uB2E4..."
+  - "\uC544\uC9C1 \uBD80\uB7EC\uC9C0\uC9C0 \uC54A\uC558\uB2E4."
+  deathBarks:
+  - "\uC774\uC81C\uC57C... \uC274 \uC218 \uC788\uAD6C\uB098..."
+  - "\uB179\uC774... \uB2E4 \uBA39\uC5C8\uB2E4..."

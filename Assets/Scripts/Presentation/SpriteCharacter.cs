@@ -122,6 +122,20 @@ public class SpriteCharacter : MonoBehaviour
         poseTimer = pose == "Down" ? float.PositiveInfinity : poseHoldTime;
     }
 
+    /// <summary>
+    /// 그림 묶음을 통째로 바꾼다 (포식 보스의 배가 꺼질 때 등). 크기 배율은 처음 그림 기준 그대로 —
+    /// 같은 크기 도화지에 그린 그림이면 몸집 차이가 그대로 보인다. 지금 자세는 유지.
+    /// </summary>
+    public void SwapArt(Sprite idle, PoseSprites newPoses)
+    {
+        sprite = idle;
+        poses = newPoses;
+        if (body == null) return;
+        Sprite art = currentPose != "Idle" && poses != null ? poses.Get(currentPose) : null;
+        ShowSprite(art != null ? art : IdleSprite());
+        HitFlash();
+    }
+
     /// <summary>기본 그림 · 기본 자세로 되돌린다.</summary>
     public void ResetPose()
     {

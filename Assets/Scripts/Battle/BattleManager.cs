@@ -440,6 +440,7 @@ public class BattleManager : MonoBehaviour
         pendingKi = 0;
         playerActions.Clear();
         handManager.RefillHand();
+        foreach (Unit e in enemies) SetDayNight(e, false);   // 낮밤형: 새 라운드 = 아침
         RollEnemyActions();
         if (FocusTarget == null || !FocusTarget.IsAlive) FocusTarget = FirstAliveEnemy();
         RunItemHook(item => item.onRoundStart != null, item => item.onRoundStart(this));
@@ -467,15 +468,33 @@ public class BattleManager : MonoBehaviour
                 if (clashFx) StatusPopup(e, "광폭! 행동 +1", overwindColor);
             }
 
+            // [포식] 뱃속에 남은 태엽판만, 한 라운드에 같은 장을 두 번 고르지 않게
+            bool glutton = e.TraitN(EnemyTrait.Glutton) > 0;
+            List<CardData> belly = glutton ? new List<CardData>(e.personalDeck) : null;
+            if (glutton && belly.Count == 0)
+            {
+                Log($"<color={UITheme.HexEnemy}>{e.unitName}</color>의 뱃속이 텅 비었다. 굶주려 아무것도 못 한다");
+                continue;
+            }
+
             for (int n = 0; n < count; n++)
             {
-                CardInstance card = PickEnemyCard(e);
+                CardInstance card;
+                if (glutton)
+                {
+                    if (belly.Count == 0) break;
+                    int pick = Random.Range(0, belly.Count);
+                    card = new CardInstance(belly[pick]);
+                    belly.RemoveAt(pick);
+                }
+                else if (e.behavior == EnemyBehavior.DayNight) card = PickDayNightCard(e, n % 2 == 0);   // 낮밤형: 공격 하나 · 수비 하나 번갈아
+                else card = PickEnemyCard(e);
                 if (card == null) break;
 
                 int length = TimedAction.LengthOf(card.data);
                 for (int attempt = 0; attempt < 20; attempt++)
                 {
-                    int hour = PickEnemyHour(e, length, attempt);
+                    int hour = e.behavior == EnemyBehavior.DayNight ? PickDayNightHour(card.data, length, attempt) : PickEnemyHour(e, length, attempt);
                     TimedAction a = new TimedAction { owner = e, card = card, hour = hour, length = length, target = playerUnit };
                     if (enemyActions.Exists(o => o.owner == e && o.Overlaps(a))) continue;
                     enemyActions.Add(a);
@@ -485,6 +504,64 @@ public class BattleManager : MonoBehaviour
         }
         enemyActions.Sort((a, b) => a.hour.CompareTo(b.hour));
         RefreshIntentLabels();
+    }
+
+    // ─────────────────────────── 낮밤형 ───────────────────────────
+    // 아침(1~6시)에는 공격 태엽판을, 밤(7~12시)에는 수비 태엽판을 놓는다. 7시가 되면 밤의 모습으로 바뀌고
+    // 다음 라운드 아침에 낮의 모습으로 돌아온다 (그림 · 말풍선). 위력 차이는 태엽판의 [아침] · [밤] 효과가 낸다.
+
+    public const int NightStartHour = 7;
+
+    /// <summary>공격 칸이 수비 칸보다 많은 태엽판인가</summary>
+    private static bool IsAttackCard(CardData c)
+    {
+        int atk = 0, def = 0;
+        if (c != null && c.diceList != null)
+            foreach (DiceData d in c.diceList) { if (d == null) continue; if (d.diceType == DiceType.Attack) atk++; else def++; }
+        return atk >= def;
+    }
+
+    private CardInstance PickDayNightCard(Unit e, bool attack)
+    {
+        if (e.personalDeck == null || e.personalDeck.Count == 0) return null;
+        List<CardData> pool = e.personalDeck.FindAll(c => c != null && IsAttackCard(c) == attack);
+        if (pool.Count == 0) pool = e.personalDeck;
+        return new CardInstance(pool[Random.Range(0, pool.Count)]);
+    }
+
+    /// <summary>공격 태엽판은 아침(1~6시) 안에, 수비 태엽판은 밤(7~12시) 안에서 시작 시각을 고른다</summary>
+    private int PickDayNightHour(CardData card, int length, int attempt)
+    {
+        int maxStart = Mathf.Max(1, ClockHours - length + 1);
+        if (attempt >= 12) return Random.Range(1, maxStart + 1);
+        bool attack = IsAttackCard(card);
+        int lo = attack ? 1 : NightStartHour;
+        int hi = attack ? Mathf.Max(1, NightStartHour - length) : maxStart;
+        return Random.Range(lo, Mathf.Max(lo, hi) + 1);
+    }
+
+    /// <summary>낮밤형 적의 모습을 바꾼다 (night = 밤). 이미 그 모습이면 아무 일 없음</summary>
+    private void SetDayNight(Unit u, bool night)
+    {
+        if (u == null || !u.IsAlive || u.behavior != EnemyBehavior.DayNight || u.nightForm == night) return;
+        u.nightForm = night;
+        if (u.enemyData != null)
+        {
+            SpriteCharacter sc = u.GetComponent<SpriteCharacter>();
+            if (sc != null)
+            {
+                Illustrator.CharacterArt art = Illustrator.Character(EnemyPainter.NightName(u.enemyData.enemyName, night), u.enemyData.tintColor);
+                sc.SwapArt(art.idle, art.poses);
+            }
+        }
+        Color col = night ? new Color(0.55f, 0.65f, 1f) : new Color(1f, 0.8f, 0.35f);
+        Log($"<color=#{ColorUtility.ToHtmlStringRGB(col)}>{u.unitName}: {(night ? "밤이 왔다 — 수비형" : "아침이 밝았다 — 공격형")}</color>");
+        if (clashFx)
+        {
+            StatusPopup(u, night ? "밤 — 수비형" : "아침 — 공격형", col);
+            ClashSpark.Burst(u.transform.position + Vector3.up * 1.4f, col, 22, 4f);
+            Sfx.Play(night ? SfxId.Guard : SfxId.Buff, 0.7f);
+        }
     }
 
     /// <summary>행동 유형에 따라 태엽판을 놓을 시작 시각을 고른다. 자리가 계속 겹치면(attempt가 커지면) 아무 시각.</summary>
@@ -648,6 +725,7 @@ public class BattleManager : MonoBehaviour
             CurrentHour = h;
             TimelineChanged();
             UpdateHUD();
+            if (h == NightStartHour) foreach (Unit e in enemies) SetDayNight(e, true);   // 낮밤형: 밤이 온다
             bool busy = enemyActions.Exists(a => a.Covers(h)) || playerActions.Exists(a => a.Covers(h));
             Sfx.Play(busy ? SfxId.Tock : SfxId.Tick, busy ? 0.9f : 0.6f, 0.02f);   // 초침 소리 (행동이 있는 시각은 묵직하게)
             if (h % 3 == 0) Sfx.Play(SfxId.Chime, 0.45f, 0f);                       // 정각의 종
@@ -662,11 +740,17 @@ public class BattleManager : MonoBehaviour
                 if (a.owner.isPlayer && CheckCorruption(a.card)) { EndRound(); yield break; }
 
                 Unit opponent = a.owner.isPlayer ? AliveTargetFor(a) : playerUnit;
-                if (clashFx && opponent != null && SkillCutIn.IsSpecial(a.card.data))
+                if (clashFx && opponent != null && IsHighlight(a.owner, a.card.data))
+                    yield return StartCoroutine(BossHighlightRoutine(a.owner, a.card.data));   // 보스 하이라이트 기술
+                else if (clashFx && opponent != null && SkillCutIn.IsSpecial(a.card.data))
                     yield return StartCoroutine(SpecialCardRoutine(a.owner, a.card.data));
                 // 태엽판 고유 연출 (시작)
                 if (clashFx && opponent != null && CardSignatures.Has(a.card.data))
                     yield return StartCoroutine(CardSignatures.OnStart(this, a.owner, opponent, a.card.data));
+                // [포식] 삼킨 태엽을 가시로 뱉는다 (그 태엽판은 뱃속에서 사라진다)
+                if (opponent != null && !a.owner.isPlayer && a.owner.TraitN(EnemyTrait.Glutton) > 0)
+                    yield return StartCoroutine(GluttonSpitRoutine(a.owner, opponent, a.card.data));
+                if (CheckBattleEnd()) { EndRound(); yield break; }   // 가시에 쓰러졌으면 여기서 끝
                 if (opponent != null) TriggerCardUse(a.owner, opponent, a.card.data);
                 if (!a.owner.isPlayer) AddTension(1);   // 장력: 적이 태엽판(스킬)을 쓸 때마다 한 눈금
                 if (clashFx && showDiceDisplay) displays[a] = ClashDiceDisplay.Show(a.owner, a.card.data);
@@ -1817,6 +1901,66 @@ public class BattleManager : MonoBehaviour
     }
 
     /// <summary>범위/추가 피해 공통: 취약 더하고 철갑 빼고 준다. 실제 피해를 돌려준다</summary>
+    // ─────────────────────────── [포식] 삼킨 태엽 뱉기 ───────────────────────────
+
+    private static readonly Color gluttonColor = new Color(1f, 0.78f, 0.38f);
+
+    /// <summary>
+    /// 포식: 태엽판을 쓰는 순간 그 태엽판(삼킨 태엽)을 가시로 뱉어 피해 n — 뱉은 태엽판은 뱃속(덱)에서 영영 사라진다.
+    /// 뱃속이 절반 이하면 배가 꺼지고, 다 비면 홀쭉해져 행동하지 못하고 모든 공격에 약점.
+    /// </summary>
+    private IEnumerator GluttonSpitRoutine(Unit self, Unit target, CardData card)
+    {
+        int index = self.personalDeck.IndexOf(card);
+        if (index < 0) yield break;   // 이미 뱉은 태엽판
+        self.personalDeck.RemoveAt(index);
+        int left = self.personalDeck.Count;
+        int n = self.TraitN(EnemyTrait.Glutton);
+
+        if (clashFx)
+        {
+            self.FaceTowards(target.transform.position);
+            self.PlayAnim("Thrust");   // 입을 쩍 벌린다
+            float h = self.enemyData != null ? self.enemyData.spriteHeight : 2f;
+            Vector3 toward = target.transform.position - self.transform.position;
+            toward.y = 0f;
+            Vector3 mouth = self.transform.position + Vector3.up * h * 0.74f + toward.normalized * h * 0.22f;
+            Sfx.Play(SfxId.Thrust, 0.8f);
+            yield return StartCoroutine(GluttonFX.Spit(mouth, target.transform.position + Vector3.up * 1.0f, Mathf.Clamp(n + 1, 2, 5), gluttonColor));
+        }
+
+        int dealt = DealExtraDamage(target, n, "가시", gluttonColor);
+        Log($"  [포식] {self.unitName}이(가) 삼킨 [{card.cardName}]을(를) 가시로 뱉었다 → {target.unitName}에게 피해 {dealt}  (뱃속 태엽 {left}/{self.deckStart})");
+        UpdateBelly(self);
+        if (clashFx) StatusPopup(self, left > 0 ? $"뱃속 태엽 {left}" : "텅 빈 배!", left > 0 ? gluttonColor : statusDebuffColor);
+
+        if (left == 0)
+        {
+            self.resistance = new ResistanceSet(Resistance.Weak, Resistance.Weak, Resistance.Weak);
+            Log($"<color={UITheme.HexEnemy}>{self.unitName}</color>이(가) 홀쭉해졌다! 이제 아무것도 못 하고, 모든 공격에 약점 (x1.5)");
+            if (clashFx) Sfx.Play(SfxId.Debuff, 0.9f);
+        }
+    }
+
+    /// <summary>[포식] 남은 태엽 수에 맞춰 배 모양(그림)을 바꾼다: 빵빵 → 덜 빵빵(절반 이하) → 홀쭉(0)</summary>
+    private void UpdateBelly(Unit u)
+    {
+        int left = u.personalDeck.Count;
+        int stage = left == 0 ? 2 : left * 2 <= u.deckStart ? 1 : 0;
+        if (stage == u.bellyStage) return;
+        u.bellyStage = stage;
+
+        SpriteCharacter sc = u.GetComponent<SpriteCharacter>();
+        if (sc == null || u.enemyData == null) return;
+        Illustrator.CharacterArt art = Illustrator.Character(EnemyPainter.BellyName(u.enemyData.enemyName, stage), u.enemyData.tintColor);
+        sc.SwapArt(art.idle, art.poses);
+        if (clashFx)
+        {
+            ClashSpark.Burst(u.transform.position + Vector3.up * 1.2f, gluttonColor, 24, 5f);
+            Sfx.Play(SfxId.Break, 0.7f);
+        }
+    }
+
     private int DealExtraDamage(Unit target, int amount, string label, Color color)
     {
         if (target == null || !target.IsAlive || amount <= 0) return 0;
@@ -2136,7 +2280,8 @@ public class BattleManager : MonoBehaviour
                 DamagePopup.Spawn(HeadPosition(loser) + Vector3.up * 0.4f,
                     $"{ResistanceSet.Label(lastResistance)}! x{ResistanceSet.Multiplier(lastResistance):0.0}", resColor, 1f);
             }
-            bool bigHit = damage >= bigHitThreshold;
+            bool highlight = IsHighlight(winner, winCard);
+            bool bigHit = damage >= bigHitThreshold || highlight;
             Sfx.PlayHit(die.diceDetail, bigHit);
             Vector3 hitPoint = loser.transform.position + Vector3.up * 0.8f;
             ClashSpark.Burst(hitPoint, damagePopupColor, bigHit ? 36 : 24, bigHit ? 6.5f : 5f);
@@ -2151,7 +2296,8 @@ public class BattleManager : MonoBehaviour
 
             if (special) SpecialHitFx(hitPoint, winner, loser, die, winCard);
             CardSignatures.OnHit(winner, loser, winCard, dieIndex, hitPoint);
-            if (bigHit || art) yield return StartCoroutine(HitStopRoutine(art ? hitStopTime * 1.6f : hitStopTime));
+            if (highlight) HighlightHitFx(hitPoint, winner, winCard);
+            if (bigHit || art) yield return StartCoroutine(HitStopRoutine(highlight ? hitStopTime * 2.6f : art ? hitStopTime * 1.6f : hitStopTime));
             yield return knockback;
         }
         else
@@ -2203,6 +2349,84 @@ public class BattleManager : MonoBehaviour
 
         float wait = SkillCutIn.Play(card, owner);
         yield return new WaitForSeconds(wait);
+    }
+
+    // ─────────────────────────── 보스 하이라이트 기술 ───────────────────────────
+    // EnemyData.highlightCards에 든 태엽판: 힘 모으기(안으로 조여드는 고리 · 웅웅거림) → 보스 컷인(BossSkillCutIn) → 폭발.
+    // 적중하면 히트스톱 · 흔들림 · 충격파가 한층 크다 (OutcomeFxRoutine).
+
+    /// <summary>이 적의 하이라이트 기술인가</summary>
+    private static bool IsHighlight(Unit owner, CardData card)
+    {
+        return card != null && owner != null && !owner.isPlayer && owner.enemyData != null
+            && owner.enemyData.highlightCards != null && owner.enemyData.highlightCards.Contains(card);
+    }
+
+    /// <summary>보스의 색 (외형 색에 태엽판 등급 빛을 섞는다)</summary>
+    private static Color HighlightColor(Unit owner, CardData card)
+    {
+        Color tint = owner.enemyData != null ? owner.enemyData.tintColor : Color.white;
+        Color c = Color.Lerp(Color.Lerp(tint, Color.white, 0.25f), DiceInfo.RarityColor(card.rarity), 0.45f);
+        c.a = 1f;
+        return c;
+    }
+
+    private IEnumerator BossHighlightRoutine(Unit owner, CardData card)
+    {
+        Color col = HighlightColor(owner, card);
+        BattleCamera cam = BattleCamera.Instance;
+        if (cam != null) cam.Focus(owner);
+        float h = owner.enemyData != null ? Mathf.Max(2f, owner.enemyData.spriteHeight) : 2f;
+        Vector3 feet = owner.transform.position + Vector3.up * 0.05f;
+        Vector3 core = owner.transform.position + Vector3.up * h * 0.5f;
+        Log($"<color=#{ColorUtility.ToHtmlStringRGB(col)}><b>{owner.unitName}의 하이라이트 기술 [{card.cardName}]!</b></color>");
+        EnemyBarks.Say(owner, BarkKind.Attack);
+
+        // 1) 힘 모으기: 바깥에서 조여드는 고리 · 빨려 드는 불똥 · 점점 커지는 진동
+        Sfx.Play(SfxId.Overwind, 1f);
+        for (int i = 0; i < 4; i++)
+        {
+            FxQuad.Spawn(ImpactFX.RingTexture(), feet, col, 0.32f, Vector2.one * (8f - i * 1.2f), Vector2.one * 0.5f, 0f, 0f, true);
+            FxQuad.Spawn(ImpactFX.RingTexture(), core, UITheme.Alpha(col, 0.6f), 0.32f, Vector2.one * (6f - i), Vector2.one * 0.4f);
+            ClashSpark.Burst(core, col, 8 + i * 4, 1.5f + i * 0.5f);
+            if (cam != null) cam.Shake(0.04f + 0.05f * i, 0.2f);
+            StageBackdrop.Impact(0.2f + 0.15f * i);
+            yield return new WaitForSeconds(0.13f);
+        }
+        FxLight.Spawn(core, col, 7f, 16f, 1.1f);
+        FxQuad.Spawn(ImpactFX.GlowTexture(), core, col, 0.5f, Vector2.one * 0.5f, Vector2.one * h * 1.8f);
+
+        // 2) 보스 컷인 (화면이 어두워지고 보스와 기술 이름이 크게)
+        float wait = BossSkillCutIn.Play(owner, card, col);
+        yield return new WaitForSecondsRealtime(wait * 0.6f);
+
+        // 3) 터뜨림
+        FxQuad.Spawn(ImpactFX.RingTexture(), feet, col, 0.8f, Vector2.one * 0.6f, Vector2.one * 10f, 0f, 0f, true);
+        FxQuad.Spawn(ImpactFX.RingTexture(), feet, Color.white, 0.55f, Vector2.one * 0.4f, Vector2.one * 6.5f, 0f, 0f, true);
+        FxQuad.Spawn(ImpactFX.StarTexture(), core, Color.white, 0.5f, Vector2.one * h * 2f, Vector2.one * 0.6f, 0f, 240f);
+        ClashSpark.Burst(core, col, 64, 7.5f);
+        FxLight.Spawn(core, col, 9f, 20f, 0.8f);
+        StagePostFX.Punch(1.2f);
+        StageBackdrop.Impact(1f);
+        if (cam != null) { cam.Punch(1.3f); cam.Shake(0.45f, 0.5f); }
+        Sfx.Play(SfxId.HitBig, 0.9f, 0f);
+        Sfx.Play(SfxId.Chime, 1f, 0f);
+        yield return new WaitForSecondsRealtime(wait * 0.4f);
+    }
+
+    /// <summary>하이라이트 기술이 적중했을 때: 더 큰 충격파 · 흔들림 · 기술 이름</summary>
+    private void HighlightHitFx(Vector3 hitPoint, Unit winner, CardData card)
+    {
+        Color col = HighlightColor(winner, card);
+        FxQuad.Spawn(ImpactFX.RingTexture(), hitPoint, col, 0.6f, Vector2.one * 0.5f, Vector2.one * 7f);
+        FxQuad.Spawn(ImpactFX.StarTexture(), hitPoint, Color.white, 0.35f, Vector2.one * 4f, Vector2.one * 0.8f, 0f, 200f);
+        ClashSpark.Burst(hitPoint, col, 48, 8f);
+        FxLight.Spawn(hitPoint, col, 8f, 14f, 0.6f);
+        StagePostFX.Punch(1.4f);
+        StageBackdrop.Impact(1f);
+        if (BattleCamera.Instance != null) { BattleCamera.Instance.Punch(1.4f); BattleCamera.Instance.Shake(0.55f, 0.5f); }
+        DamagePopup.Spawn(hitPoint + Vector3.up * 1.6f, $"{card.cardName}!", col, 1.5f);
+        Sfx.Play(SfxId.HitBig, 1f, 0f);
     }
 
     /// <summary>둘 중 더 높은 등급의 정밀 이상 태엽판 (없으면 null)</summary>
@@ -2512,6 +2736,13 @@ public class BattleManager : MonoBehaviour
             if (info.enemy.extraTraits != null)
                 foreach (EnemyTraitEntry x in info.enemy.extraTraits)
                     if (x != null && x.trait != EnemyTrait.None) unit.extraTraits.Add(new EnemyTraitEntry { trait = x.trait, amount = x.amount });
+            // [포식] 배가 꺼진 그림 · 홀쭉한 그림을 미리 그려 둔다 (뱉는 순간 멈칫하지 않게)
+            if (unit.TraitN(EnemyTrait.Glutton) > 0 && go.GetComponent<SpriteCharacter>() != null)
+                for (int stage = 1; stage <= 2; stage++)
+                    Illustrator.Character(EnemyPainter.BellyName(info.enemy.enemyName, stage), info.enemy.tintColor);
+            // [낮밤형] 밤의 모습도 미리 그려 둔다
+            if (unit.behavior == EnemyBehavior.DayNight && go.GetComponent<SpriteCharacter>() != null)
+                Illustrator.Character(EnemyPainter.NightName(info.enemy.enemyName, true), info.enemy.tintColor);
             unit.CaptureHome();
             unit.OnDead += HandleUnitDead;
             enemies.Add(unit);

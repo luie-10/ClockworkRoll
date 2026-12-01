@@ -16,7 +16,7 @@ MonoBehaviour:
   nicknames:
   - "\uC678\uB208 \uC548\uACBD"
   - "\uAE30\uB984 \uC190"
-  maxHp: 32
+  maxHp: 38
   resistance:
     slash: 1
     thrust: 0
@@ -40,4 +40,6 @@ MonoBehaviour:
   deck:
   - {fileID: 11400000, guid: e697ac32fa4f512aad5abf5413cf2a90, type: 2}
   - {fileID: 11400000, guid: 895fd60c6e0f60056d960a0bdf3e1354, type: 2}
+  - {fileID: 11400000, guid: bfa2322a175bac3258e198518c75abf1, type: 2}
+  highlightCards:
   - {fileID: 11400000, guid: bfa2322a175bac3258e198518c75abf1, type: 2}

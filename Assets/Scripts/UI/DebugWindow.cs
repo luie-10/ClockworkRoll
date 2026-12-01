@@ -19,6 +19,9 @@ public class DebugWindow : MonoBehaviour
     private static DebugWindow instance;
 
     private bool visible = true;
+
+    /// <summary>디버그 창이 켜져 있는가 (F1) — 사전의 [이 적과 싸우기] 같은 디버그 전용 버튼이 이걸 본다</summary>
+    public static bool Visible { get { return instance != null && instance.visible; } }
     private bool showDetail;   // 카드마다 주사위 요약까지 보기
     private Rect windowRect = new Rect(10f, 10f, 400f, 640f);
     private bool demoFold = true;
@@ -147,6 +150,7 @@ public class DebugWindow : MonoBehaviour
             if (ch.battle != null) rows.Add(new KeyValuePair<string, BattleStageData>("<color=#ffd27a>보스</color>", ch.battle));
             if (ch.routeElites != null) foreach (BattleStageData st in ch.routeElites) rows.Add(new KeyValuePair<string, BattleStageData>("<color=#ff7ab0>강적</color>", st));
             if (ch.routeFights != null) foreach (BattleStageData st in ch.routeFights) rows.Add(new KeyValuePair<string, BattleStageData>("전투", st));
+            if (ch.endlessBosses != null) foreach (BattleStageData st in ch.endlessBosses) rows.Add(new KeyValuePair<string, BattleStageData>("<color=#ffd27a>무한 보스</color>", st));
             rows.RemoveAll(r => r.Value == null || r.Value.enemies == null || r.Value.enemies.Count == 0 || !listed.Add(r.Value));
             if (rows.Count == 0) continue;
 

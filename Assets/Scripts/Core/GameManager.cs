@@ -217,6 +217,7 @@ public class GameManager : MonoBehaviour
         SaveData save = resume;
         resume = null;
         ApplyCharacter();
+        if (TestStage != null) { EnterBattle(TestStage, "시험 전투 (디버그)"); return; }
         if (IsEndless) { StartEndless(); return; }
         if (save != null && Restore(save)) return;
         NextChapter();
@@ -344,6 +345,7 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void OnBattleWon(List<CardData> absorbed = null)
     {
+        if (IsTestBattle) { Debug.Log("시험 전투 승리 — 시작 화면으로"); QuitToTitle(); return; }
         if (IsEndless) { OnEndlessWon(absorbed); return; }
         ChapterData chapter = chapters[ChapterIndex];
 
@@ -510,6 +512,11 @@ public class GameManager : MonoBehaviour
     public void OnBattleLost()
     {
         SetState(GameState.GameOver);
+        if (IsTestBattle)
+        {
+            Debug.Log("시험 전투 패배 — '다시 시작'은 같은 적과 다시, [메뉴] → 나가기는 시작 화면으로 (저장은 그대로)");
+            return;
+        }
         if (IsEndless)
         {
             Debug.Log($"무한 모드 {EndlessLoop}회차에서 쓰러졌다 (최고 기록 {EndlessBest}회차)");
@@ -718,6 +725,7 @@ public class GameManager : MonoBehaviour
     /// <summary>[저장하고 나가기] — 시작 화면으로 돌아간다. 진행은 이미 저장돼 있다 (챕터 시작 · 갈래길 칸마다)</summary>
     public void QuitToTitle()
     {
+        TestStage = null;
         Time.timeScale = 1f;
         skipTitleOnce = false;
         UnityEngine.SceneManagement.SceneManager.LoadScene(
@@ -821,7 +829,12 @@ public class GameManager : MonoBehaviour
     private BattleStageData PickEndlessBoss(bool remember)
     {
         List<BattleStageData> bosses = new List<BattleStageData>();
-        foreach (ChapterData ch in chapters) if (ch != null && ch.battle != null && !bosses.Contains(ch.battle)) bosses.Add(ch.battle);
+        foreach (ChapterData ch in chapters)
+        {
+            if (ch == null) continue;
+            if (ch.battle != null && !bosses.Contains(ch.battle)) bosses.Add(ch.battle);
+            if (ch.endlessBosses != null) foreach (BattleStageData st in ch.endlessBosses) if (st != null && !bosses.Contains(st)) bosses.Add(st);
+        }
         if (bosses.Count == 0) return null;
         if (bosses.Count > 1 && lastEndlessBoss != null) bosses.Remove(lastEndlessBoss);
         BattleStageData pick = bosses[UnityEngine.Random.Range(0, bosses.Count)];
@@ -906,6 +919,29 @@ public class GameManager : MonoBehaviour
         if (offer.Count == 0) { NextEndlessLoop(); return; }
         SetState(GameState.Route);
         RouteScreen.ChooseConstraint(EndlessLoop, offer, c => { AddConstraint(c); NextEndlessLoop(); });
+    }
+
+    // ─────────────────────────── 시험 전투 (디버그) ───────────────────────────
+    // 사전에서 고른 적 하나와 바로 싸운다. 씬을 다시 불러 깨끗한 상태(시작 덱 · 기본 캐릭터)로 들어가고,
+    // 이기면 시작 화면으로, 지면 '다시 시작'으로 같은 적과 다시. 스토리 저장은 건드리지 않는다.
+
+    /// <summary>지금 판이 시험 전투면 그 무대 (씬을 다시 불러도 남는다)</summary>
+    public static BattleStageData TestStage { get; private set; }
+    public static bool IsTestBattle { get { return TestStage != null; } }
+
+    public void DebugTestFight(EnemyData enemy, BattleStageData source)
+    {
+        if (enemy == null) return;
+        BattleStageData st = ScriptableObject.CreateInstance<BattleStageData>();
+        st.hideFlags = HideFlags.DontUnloadUnusedAsset;   // 씬을 다시 불러도 사라지지 않게
+        st.name = st.stageName = $"시험 전투: {enemy.enemyName}";
+        st.backdrop = source != null ? source.backdrop : BackdropType.ClockTower;
+        st.backdropVariant = source != null ? source.backdropVariant : -1;
+        st.enemies.Add(new EnemySpawnInfo { enemy = enemy, spawnPosition = new Vector3(3.6f, 0f, 0.2f) });
+        TestStage = st;
+        Mode = RunMode.Story;   // 무한 모드 배율 없이 원래 수치로
+        Debug.Log($"시험 전투: {enemy.enemyName}");
+        RestartScene();
     }
 
     // ─────────────────────────── 기타 ───────────────────────────

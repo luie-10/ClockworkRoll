@@ -49,6 +49,10 @@ public class EnemyData : ScriptableObject
     [Header("이 적이 사용하는 태엽판(카드) 목록")]
     public List<CardData> deck = new List<CardData>();
 
+    [Header("하이라이트 기술 (보스)")]
+    [Tooltip("이 태엽판을 쓰면 보스 전용 연출: 힘 모으기 → 보스 컷인 → 폭발, 적중하면 더 큰 타격감. 위 목록(deck)에 있는 태엽판 중에서 고른다")]
+    public List<CardData> highlightCards = new List<CardData>();
+
     [Header("말풍선 대사 (머리 위에 무작위로 한 줄씩. 비워둔 칸은 종류에 맞는 기본 대사 — EnemyBarks)")]
     [Tooltip("평소 (계획 단계에 이따금 · 전투 시작 때)")]
     public List<string> barks = new List<string>();
@@ -80,7 +84,8 @@ public enum EnemyBehavior
     Chimer,     // 정각형: 3·6·9·12시에 맞춰 시작한다
     Pendulum,   // 시계추형: 홀수 라운드는 이른 시각, 짝수 라운드는 늦은 시각
     Pattern,    // 순서형: 덱의 태엽판을 위에서부터 차례대로 쓴다 (읽을 수 있는 패턴)
-    Berserker   // 광폭형: 체력이 절반 이하가 되면 라운드당 행동 +1
+    Berserker,  // 광폭형: 체력이 절반 이하가 되면 라운드당 행동 +1
+    DayNight    // 낮밤형: 아침(1~6시)엔 공격 태엽판, 밤(7~12시)엔 수비 태엽판 — 7시에 밤의 모습으로 바뀐다
 }
 
 /// <summary>
@@ -105,7 +110,8 @@ public enum EnemyTrait
     Nocturnal,  // 야행: 7~12시(밤) 칸에서 굴리면 위력 +n
     Martyr,     // 순교: 쓰러질 때 살아 있는 동료 모두 힘 n
     Ambush,     // 매복: 맞서는 칸이 없으면(일방 공격) 위력 +n
-    Hex         // 저주: 라운드 시작 시 상대에게 허약 n
+    Hex,        // 저주: 라운드 시작 시 상대에게 허약 n
+    Glutton     // 포식: 태엽판을 쓸 때마다 삼킨 태엽을 가시로 뱉어 피해 n. 쓴 태엽판은 사라지고, 다 뱉으면 홀쭉해져 굶는다
 }
 
 /// <summary>행동 유형 / 특성의 표시용 이름과 설명 (정보창)</summary>
@@ -124,6 +130,7 @@ public static class EnemyTypeInfo
             case EnemyBehavior.Pendulum:  return "시계추형";
             case EnemyBehavior.Pattern:   return "순서형";
             case EnemyBehavior.Berserker: return "광폭형";
+            case EnemyBehavior.DayNight:  return "낮밤형";
             default:                      return "";
         }
     }
@@ -138,6 +145,7 @@ public static class EnemyTypeInfo
             case EnemyBehavior.Pendulum:  return "한 라운드는 이르게, 다음 라운드는 늦게 움직인다";
             case EnemyBehavior.Pattern:   return "태엽판을 정해진 순서대로 쓴다";
             case EnemyBehavior.Berserker: return "체력이 절반 이하가 되면 행동 +1";
+            case EnemyBehavior.DayNight:  return "아침(1~6시)엔 공격형, 밤(7~12시)엔 수비형으로 모습이 바뀐다";
             default:                      return "";
         }
     }
@@ -162,6 +170,7 @@ public static class EnemyTypeInfo
             case EnemyTrait.Martyr:   return "순교";
             case EnemyTrait.Ambush:   return "매복";
             case EnemyTrait.Hex:      return "저주";
+            case EnemyTrait.Glutton:  return "포식";
             default:                  return "";
         }
     }
@@ -186,6 +195,7 @@ public static class EnemyTypeInfo
             case EnemyTrait.Martyr:   return $"쓰러질 때 동료 모두 힘 {n}";
             case EnemyTrait.Ambush:   return $"맞서는 칸이 없으면 위력 +{n}";
             case EnemyTrait.Hex:      return $"라운드마다 상대에게 허약 {n}";
+            case EnemyTrait.Glutton:  return $"태엽판을 쓸 때마다 삼킨 태엽을 가시로 뱉어 피해 {n}. 쓴 태엽판은 사라지고, 다 뱉으면 홀쭉해져 행동하지 못하고 모든 공격에 약점";
             default:                  return "";
         }
     }

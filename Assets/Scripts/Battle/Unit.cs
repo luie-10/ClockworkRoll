@@ -60,6 +60,13 @@ public class Unit : MonoBehaviour
     /// <summary>추가 특성 (에셋의 extraTraits + 무한 모드에서 덧붙는 특성)</summary>
     [NonSerialized] public List<EnemyTraitEntry> extraTraits = new List<EnemyTraitEntry>();
 
+    /// <summary>[포식] 전투를 시작할 때 삼키고 있던 태엽판 수 (뱃속이 얼마나 비었는지 재는 기준)</summary>
+    [NonSerialized] public int deckStart;
+    /// <summary>[포식] 배 모양 단계: 0 = 빵빵 · 1 = 덜 빵빵 · 2 = 홀쭉 (그림이 바뀐다)</summary>
+    [NonSerialized] public int bellyStage;
+    /// <summary>[낮밤형] 지금 밤의 모습인가 (7시에 밤, 라운드가 시작되면 아침)</summary>
+    [NonSerialized] public bool nightForm;
+
     /// <summary>그 특성의 수치 합 (없으면 0)</summary>
     public int TraitN(EnemyTrait t)
     {
@@ -106,6 +113,9 @@ public class Unit : MonoBehaviour
         maxHp = newMaxHp;
         Hp = newMaxHp;
         personalDeck = deck != null ? new List<CardData>(deck) : new List<CardData>();
+        deckStart = personalDeck.Count;
+        bellyStage = 0;
+        nightForm = false;
         if (newResistance != null) resistance = newResistance.Clone();
         patternStep = 0;
         powerBonus = 0;

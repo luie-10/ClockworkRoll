@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
   enemyName: "\uD070 \uD0DC\uC5FD\uC758 \uB9DD\uB839"
   nicknames: []
-  maxHp: 66
+  maxHp: 79
   resistance:
     slash: 0
     thrust: 1
@@ -45,4 +45,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 3862429a5a805f37ca023c8152cd6444, type: 2}
   - {fileID: 11400000, guid: 280d5f124f30f670d4f26912dbf81354, type: 2}
   - {fileID: 11400000, guid: ad3f2c68b1f5f0aca6c9d1b84755a801, type: 2}
+  - {fileID: 11400000, guid: 97ea8ed3ae8c862f1d82b9d6774e368e, type: 2}
+  highlightCards:
   - {fileID: 11400000, guid: 97ea8ed3ae8c862f1d82b9d6774e368e, type: 2}
