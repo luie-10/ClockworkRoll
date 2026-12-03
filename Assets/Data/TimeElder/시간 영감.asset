@@ -10,19 +10,19 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c432b655cc2ee62408eb86f1bf1d0dbc, type: 3}
-  m_Name: "시간 영감"
+  m_Name: "\uC2DC\uAC04 \uC601\uAC10"
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  enemyName: "시간 영감"
+  enemyName: "\uC2DC\uAC04 \uC601\uAC10"
   nicknames:
-  - "괘종 영감"
-  - "거꾸로 영감"
-  - "백 년 묵은 시계"
+  - "\uAD18\uC885 \uC601\uAC10"
+  - "\uAC70\uAFB8\uB85C \uC601\uAC10"
+  - "\uBC31 \uB144 \uBB35\uC740 \uC2DC\uACC4"
   maxHp: 92
   resistance:
     slash: 1
     thrust: 0
     blunt: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: 4dafa55a5ebba5246880bbf31d3221dc, type: 3}
   spriteHeight: 3.2
   poses:
     slash: {fileID: 0}
@@ -32,7 +32,7 @@ MonoBehaviour:
     evade: {fileID: 0}
     hit: {fileID: 0}
     down: {fileID: 0}
-  modelPrefab: {fileID: 0}
+  modelPrefab: {fileID: 2293550924884319482, guid: aaae0e4c3038e2941a98a3d309834b6b, type: 3}
   tintColor: {r: 0.45, g: 0.28, b: 0.16, a: 1}
   actionsPerRound: 2
   behavior: 2
@@ -48,20 +48,22 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 640460da03a541ca898d178b78bfb6a1, type: 2}
   - {fileID: 11400000, guid: f6c7eda6eb92490895eb13a212170e31, type: 2}
   - {fileID: 11400000, guid: b5afcd83cfb44d1da9029ea0cfe29cbf, type: 2}
-  barks:
-  - "허허, 시간이란 거꾸로 흘러야 제맛이지."
-  - "째깍... 깍째..."
-  - "젊은이, 아까 그 시각으로 돌아가 볼까?"
-  attackBarks:
-  - "되감아라!"
-  - "지난 시각이다!"
-  - "허허, 늦었구먼!"
-  hurtBarks:
-  - "에구구, 허리야."
-  - "시간이... 엉키는군."
-  deathBarks:
-  - "이제야... 제 시각이구나..."
-  - "종이... 마지막으로... 울린다..."
   highlightCards:
   - {fileID: 11400000, guid: 52c88495eaad40bc8c79eaf6e08e8208, type: 2}
   - {fileID: 11400000, guid: b5afcd83cfb44d1da9029ea0cfe29cbf, type: 2}
+  barks:
+  - "\uD5C8\uD5C8, \uC2DC\uAC04\uC774\uB780 \uAC70\uAFB8\uB85C \uD758\uB7EC\uC57C
+    \uC81C\uB9DB\uC774\uC9C0."
+  - "\uC9F8\uAE4D... \uAE4D\uC9F8..."
+  - "\uC80A\uC740\uC774, \uC544\uAE4C \uADF8 \uC2DC\uAC01\uC73C\uB85C \uB3CC\uC544\uAC00
+    \uBCFC\uAE4C?"
+  attackBarks:
+  - "\uB418\uAC10\uC544\uB77C!"
+  - "\uC9C0\uB09C \uC2DC\uAC01\uC774\uB2E4!"
+  - "\uD5C8\uD5C8, \uB2A6\uC5C8\uAD6C\uBA3C!"
+  hurtBarks:
+  - "\uC5D0\uAD6C\uAD6C, \uD5C8\uB9AC\uC57C."
+  - "\uC2DC\uAC04\uC774... \uC5C9\uD0A4\uB294\uAD70."
+  deathBarks:
+  - "\uC774\uC81C\uC57C... \uC81C \uC2DC\uAC01\uC774\uAD6C\uB098..."
+  - "\uC885\uC774... \uB9C8\uC9C0\uB9C9\uC73C\uB85C... \uC6B8\uB9B0\uB2E4..."

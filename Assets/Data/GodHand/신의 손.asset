@@ -49,6 +49,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 82fb62f3f32044948a3890049460dd18, type: 2}
   - {fileID: 11400000, guid: 412e292fa34e489592e39df8f8c5e50f, type: 2}
   - {fileID: 11400000, guid: eeb2f08715e94ef084f179a3db7b8c08, type: 2}
+  highlightCards:
+  - {fileID: 11400000, guid: d0bc026b765240318f1a8c334108a933, type: 2}
   barks:
   - "\uC9F8\uAE4D. \uC9F8\uAE4D. \uB124 \uC2DC\uAC04\uC744 \uC138\uACE0 \uC788\uB2E4."
   - "\uC190\uBC14\uB2E5 \uC704\uC5D0\uC11C \uCDA4\uCDB0\uB77C."
@@ -64,5 +66,3 @@ MonoBehaviour:
   deathBarks:
   - "\uC2DC\uAC04\uC774... \uBA48\uCD98\uB2E4..."
   - "\uC190\uC774... \uD3B4\uC9C4\uB2E4..."
-  highlightCards:
-  - {fileID: 11400000, guid: d0bc026b765240318f1a8c334108a933, type: 2}
