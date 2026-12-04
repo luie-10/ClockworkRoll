@@ -50,7 +50,7 @@ public class DebugWindow : MonoBehaviour
 
     void OnGUI()
     {
-        if (!visible || ClockDial.IsRunning) return;   // 시계가 도는 동안엔 시계판이 이 자리에 온다
+        if (!visible || ClockDial.IsRunning || PvMode.Active) return;   // 시계가 도는 동안엔 시계판이 이 자리에 온다 · PV 모드는 설명 상자가 이 자리에
 
         if (labelStyle == null)
         {

@@ -83,6 +83,16 @@ public class UnitStatusLabel : MonoBehaviour
         return label;
     }
 
+    /// <summary>이 유닛 이름표 상자의 위쪽 끝 (월드). 말풍선이 이름표를 덮지 않고 그 위에 뜨게 쓴다. 이름표가 안 보이면 false</summary>
+    public static bool TryGetTop(Unit unit, out Vector3 top)
+    {
+        top = Vector3.zero;
+        if (unit == null || !labels.TryGetValue(unit, out UnitStatusLabel l) || l == null || l.box == null || !l.isActiveAndEnabled) return false;
+        Bounds b = l.box.bounds;
+        top = new Vector3(b.center.x, b.max.y, b.center.z);
+        return true;
+    }
+
     /// <summary>모든 이름표를 켜고 끈다 (스토리 중에는 BattleHUD가 끈다).</summary>
     public static void SetAllVisible(bool visible)
     {

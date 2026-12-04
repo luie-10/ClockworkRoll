@@ -36,6 +36,7 @@ public class ClockDial : MonoBehaviour
     private readonly Cell[] cells = new Cell[Hours + 1];   // 1~12 사용
     private RectTransform hand, handShadow;
     private Text centerText, infoText;
+    private Image infoBack;   // 설명 줄 뒤의 어두운 판
     private readonly Text[] timeLabels = new Text[2];   // 문자판의 "아침" / "밤" — 시간대 태엽판을 고를 때만 보인다
     private int hoveredHour;
     private Text nowArrow;
@@ -84,6 +85,7 @@ public class ClockDial : MonoBehaviour
         for (int h = 1; h <= Hours; h++) cells[h].bg.raycastTarget = open;   // 카드 뒤에서는 칸을 못 누른다
         if (!open) hoveredHour = 0;
         infoText.gameObject.SetActive(open);
+        infoBack.gameObject.SetActive(open);
     }
 
     public void OnBodyEnter() { bodyHovered = true; }
@@ -188,6 +190,7 @@ public class ClockDial : MonoBehaviour
 
         for (int h = 1; h <= Hours; h++) cells[h].bg.raycastTarget = false;
         infoText.gameObject.SetActive(false);
+        infoBack.gameObject.SetActive(false);
     }
 
     private static readonly Color cellColor = UITheme.Raised;
@@ -303,15 +306,18 @@ public class ClockDial : MonoBehaviour
         nowArrow.raycastTarget = false;
         nowArrow.gameObject.SetActive(false);
 
-        // 아래쪽 설명 줄
+        // 아래쪽 설명 줄 — 흐린 손패 위에 그대로 얹히면 글자가 묻혀서, 어두운 판을 깔고 밝은 글자로
+        infoBack = UIBuilder.Panel("InfoBack", root, UITheme.Alpha(UITheme.Window, 0.95f));
+        infoBack.raycastTarget = false;
+        UIBuilder.Place(infoBack.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, -22f), new Vector2(-6f, 94f));
         infoText = UIBuilder.Label("Info", root, "", 18, UITheme.TextMain, TextAnchor.MiddleCenter);
-        UIBuilder.Place(infoText.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 2f), new Vector2(-20f, 84f));
+        UIBuilder.Place(infoText.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, -16f), new Vector2(-20f, 84f));
         infoText.raycastTarget = false;
         infoText.horizontalOverflow = HorizontalWrapMode.Wrap;
         infoText.resizeTextForBestFit = true;
         infoText.resizeTextMinSize = 12;
         infoText.resizeTextMaxSize = 18;
-        infoText.color = UITheme.TextMuted;
+        infoText.color = UITheme.TextMain;
 
         // 카드 뒤에 있을 때 시계 위에 뜨는 안내
         dockHint = UIBuilder.Label("DockHint", root, "눌러서 시계판 보기", 26, UITheme.Brass, TextAnchor.MiddleCenter);
@@ -360,8 +366,9 @@ public class ClockDial : MonoBehaviour
         // 칸 바깥(문자판 테 쪽)의 상태 표시
         c.badge = UIBuilder.Label("Badge", face, "", 17, Color.white, TextAnchor.MiddleCenter);
         c.badge.fontStyle = FontStyle.Bold;
-        c.badge.rectTransform.sizeDelta = new Vector2(34f, 24f);
-        c.badge.rectTransform.anchoredPosition = pos + c.dir * (SocketSize * 0.5f + 13f);
+        c.badge.rectTransform.sizeDelta = new Vector2(64f, 24f);
+        c.badge.horizontalOverflow = HorizontalWrapMode.Overflow;   // "맞물림"이 두 줄로 꺾이지 않게
+        c.badge.rectTransform.anchoredPosition = pos + c.dir * (SocketSize * 0.5f + 13f + Mathf.Abs(c.dir.x) * 16f);
         c.badge.raycastTarget = false;
 
         // 주사위 패: 둘레 색 = 누구의 주사위인가 (빨강 = 적, 파랑 = 나), 안쪽 색 = 주사위 종류
@@ -608,7 +615,7 @@ public class ClockDial : MonoBehaviour
         else
         {
             infoText.text = hoveredHour > 0 ? DescribeHour(bm, hoveredHour, showTime, showEnemy)
-                          : $"<color={UITheme.HexMuted}>적의 칸(주사위)과 같은 시각에 놓으면 맞물림(주사위 대결) · <color=#ff3a2e>빨간 테 = 적의 공격</color> · 칸에 마우스 = 예상 승률\n내 칸 위에서 숫자 키 = 대상 변경 · 바깥을 누르면 손패 뒤로</color>";
+                          : $"적의 칸과 같은 시각에 놓으면 맞물림 (주사위 대결)\n<color=#ff5a4e>빨간 테 = 적의 공격</color>  ·  칸에 마우스 = 예상 승률\n<color={UITheme.HexMuted}>숫자 키 = 대상 변경  ·  바깥 클릭 = 손패로</color>";
         }
     }
 

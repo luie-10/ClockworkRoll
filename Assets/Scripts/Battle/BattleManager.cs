@@ -308,7 +308,6 @@ public class BattleManager : MonoBehaviour
 
         // 시계판 UI (씬에 없으면 전투 HUD 안에 자동 생성) + 턴 종료 버튼은 "시계 진행" 버튼으로
         ClockDial.Ensure();
-        AffinityGuide.Ensure();   // 상성 삼각형 (오른쪽 아래, 늘 보임)
         DeckViewer.Ensure();   // 왼쪽 아래 [덱 보기] 버튼 (Tab)
         TensionGauge.Ensure(kiText);   // 기력 위의 장력 게이지
         KiGauge.Ensure(kiText);        // 기력: 숫자 대신 구슬
@@ -2836,6 +2835,40 @@ public class BattleManager : MonoBehaviour
         unit.TakeDamage(unit.Hp);
         UpdateHUD();
         if (!IsBusy) CheckBattleEnd();
+    }
+
+    /// <summary>PV 모드: 보스의 하이라이트 기술 연출만 보여 준다 (피해 · 진행 없음). 하이라이트 기술이 없으면 false</summary>
+    public bool ShowcaseHighlight(Unit boss)
+    {
+        if (boss == null || !boss.IsAlive || boss.enemyData == null || IsBusy) return false;
+        List<CardData> list = boss.enemyData.highlightCards;
+        CardData card = list != null ? list.Find(c => c != null) : null;
+        if (card == null) return false;
+        StartCoroutine(ShowcaseHighlightRoutine(boss, card));
+        return true;
+    }
+
+    private IEnumerator ShowcaseHighlightRoutine(Unit boss, CardData card)
+    {
+        IsBusy = true;
+        yield return BossHighlightRoutine(boss, card);
+        if (BattleCamera.Instance != null) BattleCamera.Instance.Release();
+        IsBusy = false;
+    }
+
+    /// <summary>PV 모드: 역행 시작 연출만 다시 보여 준다 (역행 특성을 가진 적이 살아 있을 때)</summary>
+    public bool ShowcaseRewind()
+    {
+        if (IsBusy || !RewindActive()) return false;
+        StartCoroutine(ShowcaseRewindRoutine());
+        return true;
+    }
+
+    private IEnumerator ShowcaseRewindRoutine()
+    {
+        IsBusy = true;
+        yield return RewindIntroRoutine();
+        IsBusy = false;
     }
 
     private bool CheckBattleEnd()

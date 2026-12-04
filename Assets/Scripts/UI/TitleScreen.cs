@@ -88,6 +88,17 @@ public class TitleScreen : MonoBehaviour
         Begin();
     }
 
+    /// <summary>PV 모드: 캐릭터 선택 없이 정한 캐릭터로 무한 모드를 시작한다</summary>
+    public static bool EndlessAs(CharacterData character)
+    {
+        if (instance == null || !IsOpen || instance.closing || instance.onEndless == null) return false;
+        CharacterSelect.Close();
+        GameManager.ChosenCharacter = character != null ? character : CharacterData.Default;
+        instance.onStart = instance.onEndless;
+        Begin();
+        return true;
+    }
+
     private IEnumerator Close()
     {
         yield return null;   // 누른 Enter · Space가 같은 프레임에 첫 대사까지 넘기지 않게
@@ -112,7 +123,7 @@ public class TitleScreen : MonoBehaviour
         {
             group.alpha = Mathf.MoveTowards(group.alpha, 1f, dt / 0.35f);
             // 뜨자마자 눌린 키로 넘어가지 않게 잠깐 기다린 뒤부터 받는다
-            if (Time.unscaledTime - shownAt > 0.25f && !RankingPanel.IsOpen && !CompendiumPanel.IsOpen && !CharacterSelect.IsOpen && !SettingsPanel.IsOpen && !ContentEditor.IsOpen &&
+            if (Time.unscaledTime - shownAt > 0.25f && !RankingPanel.IsOpen && !CompendiumPanel.IsOpen && !CharacterSelect.IsOpen && !SettingsPanel.IsOpen && !ContentEditor.IsOpen && !PvMode.Active &&
                 (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space)))
             {
                 if (onContinue != null) Continue();
@@ -211,8 +222,8 @@ public class TitleScreen : MonoBehaviour
         // 이어하기 · 무한 모드 옆에는 그 버튼이 이어 줄 것(어디까지 왔는지 · 최고 기록)을 적는다
         bool hasSave = continueInfo != null;
         bool hasEndless = endlessInfo != null;
-        const float btnW = 380f, btnH = 56f, step = 68f;
-        float y = 20f;
+        const float btnW = 380f, btnH = 54f, step = 62f;
+        float y = 44f;
 
         Button MenuButton(string id, string label, bool primary, Action onClick, string note)
         {
@@ -234,6 +245,7 @@ public class TitleScreen : MonoBehaviour
         if (hasEndless) MenuButton("EndlessButton", "무한 모드", false, Endless, endlessInfo);
         MenuButton("CompendiumButton", "사전", false, () => CompendiumPanel.Open(bg.transform), "모든 태엽판과 적");
         MenuButton("EditorButton", "편집기", false, ContentEditor.Open, "태엽판 · 적 · 무대 직접 만들기");
+        MenuButton("PvButton", "PV 모드", false, PvMode.Begin, "기능을 직접 보며 둘러보기 · 우클릭으로 넘긴다");
         if (hasEndless) MenuButton("RankingButton", "랭킹", false, () => RankingPanel.Open(bg.transform), null);
         MenuButton("SettingsButton", "설정", false, SettingsPanel.Open, "그래픽 · 화면");
         y -= 18f;   // 끝내기는 한 칸 떨어뜨려 실수로 누르지 않게

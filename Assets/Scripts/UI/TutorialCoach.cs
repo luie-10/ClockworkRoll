@@ -25,12 +25,38 @@ public class TutorialCoach : MonoBehaviour
     /// <summary>튜토리얼을 켜 두었는가 (기본 켬)</summary>
     public static bool Enabled
     {
-        get { try { return PlayerPrefs.GetInt(OffKey, 0) == 0; } catch { return true; } }
+        get
+        {
+            if (Suppressed) return false;
+            if (previewSeen != null) return true;
+            try { return PlayerPrefs.GetInt(OffKey, 0) == 0; } catch { return true; }
+        }
         set
         {
+            if (previewSeen != null) { if (!value) EndPreview(); return; }   // 미리 보기 중 [튜토리얼 끄기] = 미리 보기만 끝 (설정은 그대로)
             try { PlayerPrefs.SetInt(OffKey, value ? 0 : 1); PlayerPrefs.Save(); } catch { }
             if (!value && instance != null) instance.Hide();
         }
+    }
+
+    /// <summary>PV 모드: 켜 두면 튜토리얼이 뜨지 않는다 (저장된 설정은 건드리지 않는다)</summary>
+    public static bool Suppressed;
+
+    // PV 모드의 튜토리얼 미리 보기: 본 단계를 PlayerPrefs가 아니라 여기에만 적는다 → 플레이어의 진행은 그대로
+    private static HashSet<string> previewSeen;
+
+    /// <summary>PV 모드: 처음 하는 사람처럼 첫 단계부터 다시 보여 준다 (끝나면 EndPreview)</summary>
+    public static void BeginPreview()
+    {
+        previewSeen = new HashSet<string>();
+        if (instance != null) { instance.Hide(); instance.cooldown = 0f; }
+    }
+
+    public static void EndPreview()
+    {
+        if (previewSeen == null) return;
+        previewSeen = null;
+        if (instance != null) instance.Hide();
     }
 
     /// <summary>본 설명을 모두 잊는다 (멈춤 메뉴의 "처음부터 다시 보기")</summary>
@@ -384,8 +410,16 @@ public class TutorialCoach : MonoBehaviour
         Sfx.Play(SfxId.Tock);
     }
 
-    private static bool Seen(Step s) { try { return PlayerPrefs.GetInt(SeenPrefix + s.id, 0) == 1; } catch { return true; } }
-    private static void MarkSeen(Step s) { try { PlayerPrefs.SetInt(SeenPrefix + s.id, 1); PlayerPrefs.Save(); } catch { } }
+    private static bool Seen(Step s)
+    {
+        if (previewSeen != null) return previewSeen.Contains(s.id);
+        try { return PlayerPrefs.GetInt(SeenPrefix + s.id, 0) == 1; } catch { return true; }
+    }
+    private static void MarkSeen(Step s)
+    {
+        if (previewSeen != null) { previewSeen.Add(s.id); return; }
+        try { PlayerPrefs.SetInt(SeenPrefix + s.id, 1); PlayerPrefs.Save(); } catch { }
+    }
 
     /// <summary>다른 창이 덮고 있을 때는 설명을 띄우지 않는다</summary>
     private static bool Blocked

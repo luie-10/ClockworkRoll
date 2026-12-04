@@ -287,6 +287,15 @@ public class SpeechBubble : MonoBehaviour
     private Vector3 Anchor()
     {
         if (unit == null) return lastPos;
+        // 이름표가 떠 있으면 그 위쪽 끝에 꼬리가 닿게 (이름표는 화면 크기에 맞춰 커지고 겹치면 위로 비켜 서서,
+        // 머리에서 정해진 높이에 띄우면 이름 · 체력 · 다음 행동 줄을 덮었다)
+        if (UnitStatusLabel.TryGetTop(unit, out Vector3 top))
+        {
+            float half = box != null ? box.size.y * 0.5f : 0.3f;
+            Camera cam = Camera.main;
+            Vector3 up = cam != null ? cam.transform.up : Vector3.up;
+            return top + up * (half + 0.3f + 0.1f);   // 상자 반 + 꼬리 길이 + 틈
+        }
         if (unit.bodyRenderer != null)
         {
             Bounds b = unit.bodyRenderer.bounds;

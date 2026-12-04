@@ -33,7 +33,7 @@ public class ClashBanner : MonoBehaviour
         edge.color = color;
         back.color = new Color(color.r * 0.12f, color.g * 0.12f, color.b * 0.12f, 0.88f);
         group.gameObject.SetActive(true);
-        transform.SetAsLastSibling();
+        group.transform.SetAsLastSibling();
 
         float t = 0f, total = PopTime + Hold + FadeTime;
         while (t < total)
@@ -61,7 +61,9 @@ public class ClashBanner : MonoBehaviour
 
         RectTransform root = UIBuilder.Rect("Root", go.transform);
         UIBuilder.Stretch(root);
-        ClashBanner b = root.gameObject.AddComponent<ClashBanner>();
+        // 배너 자체(root)는 평소에 꺼 둔다 — 연출 코루틴은 늘 켜져 있는 캔버스 쪽에서 돌린다
+        // (꺼진 오브젝트에서는 코루틴이 시작되지 않아 배너가 한 번도 뜨지 않았다)
+        ClashBanner b = go.AddComponent<ClashBanner>();
         b.group = root.gameObject.AddComponent<CanvasGroup>();
         b.group.blocksRaycasts = false;
         b.group.interactable = false;

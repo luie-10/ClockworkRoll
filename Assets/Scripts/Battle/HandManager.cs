@@ -105,6 +105,16 @@ public class HandManager : MonoBehaviour
         return true;
     }
 
+    /// <summary>PV 모드: 시연할 태엽판을 손패에 바로 넣는다 (이번 전투에서만, 손패 한도와 상관없이)</summary>
+    public CardInstance ShowcaseAdd(CardData card)
+    {
+        if (card == null) return null;
+        CardInstance instance = new CardInstance(new DeckEntry(card, false, 0));
+        hand.Add(instance);
+        CreateView(instance);
+        return instance;
+    }
+
     private void CreateView(CardInstance instance)
     {
         if (cardViewPrefab == null)

@@ -934,12 +934,12 @@ public class GameManager : MonoBehaviour
     private static string testCaption;
 
     /// <summary>편집기(ContentEditor)에서 만든 무대로 시험 전투. 끝나면 시작 화면 → 편집기로 돌아온다</summary>
-    public void PlayCustomStage(BattleStageData stage)
+    public void PlayCustomStage(BattleStageData stage, string caption = null)
     {
         if (stage == null) return;
         stage.hideFlags = HideFlags.DontUnloadUnusedAsset;
         TestStage = stage;
-        testCaption = "직접 만든 무대 — 시험 전투";
+        testCaption = caption ?? "직접 만든 무대 — 시험 전투";
         Mode = RunMode.Story;
         Debug.Log($"시험 전투 (편집기): {stage.stageName}");
         RestartScene();

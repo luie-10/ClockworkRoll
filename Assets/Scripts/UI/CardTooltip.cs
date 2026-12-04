@@ -94,7 +94,9 @@ public class CardTooltip : MonoBehaviour
 
     void LateUpdate()
     {
-        bool show = current != null && current.gameObject.activeInHierarchy;
+        // 태엽판을 골라 시계판이 가운데로 나온 동안은 숨긴다 — 고른 카드 위에 뜬 정보창이 시계판과 설명 줄을 덮었다
+        // (고른 태엽판 이름은 시계판 가운데에 나온다)
+        bool show = current != null && current.gameObject.activeInHierarchy && !ClockDial.IsOpen;
         if (panel.gameObject.activeSelf != show) panel.gameObject.SetActive(show);
         if (!show) return;
 
