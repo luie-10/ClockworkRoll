@@ -442,6 +442,9 @@ public class Unit : MonoBehaviour
             }
             else SetBodyColor(deadColor);
         }
+
+        // 3D 적이 단 빛(시간 영감의 진자 창 등)도 꺼진다
+        foreach (Light l in GetComponentsInChildren<Light>()) l.enabled = false;
     }
 
     // 유닛을 마우스로 클릭 → BattleManager에 전달 (카드 사용 대상 지정)

@@ -26,6 +26,7 @@ public class Model3DEnemySetup : AssetPostprocessor
         public float scale;          // 프리팹에서의 크기
         public float colliderWidth;
         public Mat[] mats;
+        public Glow glow;            // 있으면 이 뼈에 점광원을 단다 (빛나는 부위가 주변을 실제로 비추게)
 
         public string Dir => "Assets/Art/Models/" + name;
         public string Fbx => $"{Dir}/{name}.fbx";
@@ -38,6 +39,14 @@ public class Model3DEnemySetup : AssetPostprocessor
     {
         public string name; public Color color; public float metal, gloss; public Color emit;
         public Mat(string n, Color c, float m, float g, Color e) { name = n; color = c; metal = m; gloss = g; emit = e; }
+    }
+
+    public class Glow
+    {
+        public string bone;          // 따라 움직일 뼈
+        public Vector3 offset;       // 프리팹 루트 기준 위치 (정면 = -X)
+        public Color color;
+        public float intensity, range;
     }
 
     static readonly Color None = Color.black;
@@ -92,17 +101,21 @@ public class Model3DEnemySetup : AssetPostprocessor
         {
             // 시간 영감 — 거꾸로 가는 괘종시계 (Rewind 클립 = 역행 연출)
             name = "TimeElder", enemyData = "Assets/Data/TimeElder/시간 영감.asset",
-            frontFrom = "root", frontTo = "facing", scale = 0.9f, colliderWidth = 1.1f,
+            frontFrom = "root", frontTo = "facing", scale = 1.0f, colliderWidth = 1.2f,
             mats = new[]
             {
-                new Mat("EL_Wood",     new Color(0.36f, 0.19f, 0.09f), 0f,    0.45f, None),
-                new Mat("EL_Gold",     new Color(1.00f, 0.74f, 0.30f), 0.9f,  0.7f,  new Color(0.12f, 0.07f, 0f)),
-                new Mat("EL_Dial",     new Color(0.94f, 0.90f, 0.80f), 0f,    0.55f, None),
+                // 푸른빛 조명 · 어두운 골목 배경에서도 마호가니로 보이게: 채도 높은 붉은 갈색 + 옻칠 광택
+                new Mat("EL_Wood",     new Color(0.56f, 0.24f, 0.08f), 0f,    0.5f,  None),
+                new Mat("EL_Gold",     new Color(1.00f, 0.74f, 0.30f), 0.9f,  0.72f, new Color(0.20f, 0.12f, 0.02f)),
+                new Mat("EL_Dial",     new Color(0.94f, 0.90f, 0.80f), 0f,    0.55f, new Color(0.20f, 0.17f, 0.11f)),   // 얼굴(문자판)이 어둠에 묻히지 않게 살짝 빛
                 new Mat("EL_Dark",     new Color(0.05f, 0.04f, 0.04f), 0.2f,  0.5f,  None),
-                new Mat("EL_White",    new Color(0.95f, 0.94f, 0.90f), 0f,    0.15f, None),
-                new Mat("EL_Glow",     new Color(0.55f, 0.92f, 1.00f), 0f,    0.6f,  new Color(0.4f, 0.85f, 1f) * 2.4f),
-                new Mat("EL_WoodDark", new Color(0.18f, 0.09f, 0.04f), 0f,    0.5f,  None),
-            }
+                new Mat("EL_White",    new Color(0.98f, 0.94f, 0.86f), 0f,    0.15f, None),
+                // 진자 창: 블룸에 몸통 · 수염 · 진자가 묻히지 않을 만큼만 (빛 번짐은 아래 glow 조명이 맡는다)
+                new Mat("EL_Glow",     new Color(0.30f, 0.70f, 0.85f), 0f,    0.6f,  new Color(0.4f, 0.85f, 1f) * 0.85f),
+                new Mat("EL_WoodDark", new Color(0.15f, 0.065f, 0.03f), 0f,   0.58f, None),
+            },
+            // 진자 창 앞의 푸른 점광원: 몸통 아래쪽과 바닥을 비춰 '시간의 빛' 오라
+            glow = new Glow { bone = "body", offset = new Vector3(-0.42f, 0.72f, 0f), color = new Color(0.45f, 0.85f, 1f), intensity = 1.6f, range = 2.8f },
         },
     };
 
@@ -384,6 +397,25 @@ public class Model3DEnemySetup : AssetPostprocessor
                 smr.updateWhenOffscreen = true;   // 크게 휘둘러 경계 밖으로 나가도 사라지지 않게
                 smr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
                 b.Encapsulate(smr.bounds);
+            }
+
+            if (m.glow != null)
+            {
+                Transform bone = FindDeep(body.transform, m.glow.bone);
+                if (bone == null) Debug.LogWarning($"[3D 적] {m.name}: 조명을 달 뼈 {m.glow.bone} 를 못 찾았습니다.");
+                else
+                {
+                    GameObject lg = new GameObject("GlowLight");
+                    lg.transform.SetParent(bone, false);
+                    lg.transform.position = root.transform.TransformPoint(m.glow.offset);
+                    Light l = lg.AddComponent<Light>();
+                    l.type = LightType.Point;
+                    l.color = m.glow.color;
+                    l.intensity = m.glow.intensity;
+                    l.range = m.glow.range;
+                    l.shadows = LightShadows.None;
+                    l.renderMode = LightRenderMode.ForcePixel;
+                }
             }
 
             // 클릭(대상 지정)용 콜라이더
