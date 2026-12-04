@@ -112,7 +112,7 @@ public class TitleScreen : MonoBehaviour
         {
             group.alpha = Mathf.MoveTowards(group.alpha, 1f, dt / 0.35f);
             // 뜨자마자 눌린 키로 넘어가지 않게 잠깐 기다린 뒤부터 받는다
-            if (Time.unscaledTime - shownAt > 0.25f && !RankingPanel.IsOpen && !CompendiumPanel.IsOpen && !CharacterSelect.IsOpen && !SettingsPanel.IsOpen &&
+            if (Time.unscaledTime - shownAt > 0.25f && !RankingPanel.IsOpen && !CompendiumPanel.IsOpen && !CharacterSelect.IsOpen && !SettingsPanel.IsOpen && !ContentEditor.IsOpen &&
                 (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space)))
             {
                 if (onContinue != null) Continue();
@@ -233,6 +233,7 @@ public class TitleScreen : MonoBehaviour
         screen.startButton = MenuButton("StartButton", hasSave ? "스토리 새로 시작" : "스토리 모드", !hasSave, Begin, null);
         if (hasEndless) MenuButton("EndlessButton", "무한 모드", false, Endless, endlessInfo);
         MenuButton("CompendiumButton", "사전", false, () => CompendiumPanel.Open(bg.transform), "모든 태엽판과 적");
+        MenuButton("EditorButton", "편집기", false, ContentEditor.Open, "태엽판 · 적 · 무대 직접 만들기");
         if (hasEndless) MenuButton("RankingButton", "랭킹", false, () => RankingPanel.Open(bg.transform), null);
         MenuButton("SettingsButton", "설정", false, SettingsPanel.Open, "그래픽 · 화면");
         y -= 18f;   // 끝내기는 한 칸 떨어뜨려 실수로 누르지 않게

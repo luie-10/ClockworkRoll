@@ -373,6 +373,10 @@ public class Unit : MonoBehaviour
         SpriteCharacter sc = GetComponent<SpriteCharacter>();
         if (sc != null) sc.SetPose(trigger);
 
+        // 편집기에서 부품으로 조립한 3D 적: 마디를 코드로 움직인다
+        PartsRig rig = GetComponentInChildren<PartsRig>();
+        if (rig != null) rig.Play(trigger);
+
         if (animator == null || animator.runtimeAnimatorController == null) return;
 
         foreach (AnimatorControllerParameter p in animator.parameters)

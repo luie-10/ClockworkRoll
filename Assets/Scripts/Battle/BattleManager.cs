@@ -2983,7 +2983,11 @@ public class BattleManager : MonoBehaviour
             if (info == null || info.enemy == null) continue;
 
             GameObject go;
-            if (info.enemy.modelPrefab != null)
+            if ((go = CustomContent.SpawnLook(info.enemy, info.spawnPosition)) != null)
+            {
+                // 편집기에서 만든 3D 적 (부품 조립 · 크기를 바꾼 기존 모델)
+            }
+            else if (info.enemy.modelPrefab != null)
             {
                 go = Instantiate(info.enemy.modelPrefab, info.spawnPosition, Quaternion.identity);
             }

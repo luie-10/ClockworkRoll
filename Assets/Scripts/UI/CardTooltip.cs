@@ -120,7 +120,7 @@ public class CardTooltip : MonoBehaviour
         panel.anchoredPosition = pos;
     }
 
-    private static string BuildText(CardData d, DeckEntry entry)
+    public static string BuildText(CardData d, DeckEntry entry)
     {
         bool absorbed = entry != null && entry.absorbed;
 

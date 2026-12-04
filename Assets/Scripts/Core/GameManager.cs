@@ -194,6 +194,7 @@ public class GameManager : MonoBehaviour
                              save != null ? (Action)(() => { Mode = RunMode.Story; resume = save; BeginGame(false); }) : null,
                              () => { Mode = RunMode.Endless; BeginGame(false); },
                              best > 0 ? $"최고 기록 {best}회차" : "점점 강해지는 적 · 정체를 알 수 없는 보스");
+            if (ContentEditor.ReopenOnTitle) ContentEditor.Open();   // 편집기에서 시험 전투를 하고 나왔으면 편집기로
         }
         else
             BeginGame(restarted);
@@ -217,7 +218,7 @@ public class GameManager : MonoBehaviour
         SaveData save = resume;
         resume = null;
         ApplyCharacter();
-        if (TestStage != null) { EnterBattle(TestStage, "시험 전투 (디버그)"); return; }
+        if (TestStage != null) { EnterBattle(TestStage, testCaption ?? "시험 전투 (디버그)"); return; }
         if (IsEndless) { StartEndless(); return; }
         if (save != null && Restore(save)) return;
         NextChapter();
@@ -929,8 +930,48 @@ public class GameManager : MonoBehaviour
     public static BattleStageData TestStage { get; private set; }
     public static bool IsTestBattle { get { return TestStage != null; } }
 
+    /// <summary>시험 전투 화면 위쪽에 띄울 문구 (편집기에서 만든 무대면 그 이름)</summary>
+    private static string testCaption;
+
+    /// <summary>편집기(ContentEditor)에서 만든 무대로 시험 전투. 끝나면 시작 화면 → 편집기로 돌아온다</summary>
+    public void PlayCustomStage(BattleStageData stage)
+    {
+        if (stage == null) return;
+        stage.hideFlags = HideFlags.DontUnloadUnusedAsset;
+        TestStage = stage;
+        testCaption = "직접 만든 무대 — 시험 전투";
+        Mode = RunMode.Story;
+        Debug.Log($"시험 전투 (편집기): {stage.stageName}");
+        RestartScene();
+    }
+
+    /// <summary>편집기의 참조 목록: 이 이야기에 나오는 모든 태엽판</summary>
+    public List<CardData> CatalogCards() { return AllCards(); }
+
+    /// <summary>편집기의 참조 목록: 이 이야기에 나오는 모든 적 (챕터 순서)</summary>
+    public List<EnemyData> CatalogEnemies()
+    {
+        List<EnemyData> all = new List<EnemyData>();
+        void AddStage(BattleStageData s)
+        {
+            if (s == null || s.enemies == null) return;
+            foreach (EnemySpawnInfo info in s.enemies)
+                if (info != null && info.enemy != null && !all.Contains(info.enemy)) all.Add(info.enemy);
+        }
+        foreach (ChapterData ch in chapters)
+        {
+            if (ch == null) continue;
+            AddStage(ch.battle);
+            if (ch.routeFights != null) foreach (BattleStageData s in ch.routeFights) AddStage(s);
+            if (ch.routeElites != null) foreach (BattleStageData s in ch.routeElites) AddStage(s);
+            if (ch.endlessBosses != null) foreach (BattleStageData s in ch.endlessBosses) AddStage(s);
+        }
+        return all;
+    }
+
     public void DebugTestFight(EnemyData enemy, BattleStageData source)
     {
+        testCaption = null;
         if (enemy == null) return;
         BattleStageData st = ScriptableObject.CreateInstance<BattleStageData>();
         st.hideFlags = HideFlags.DontUnloadUnusedAsset;   // 씬을 다시 불러도 사라지지 않게
