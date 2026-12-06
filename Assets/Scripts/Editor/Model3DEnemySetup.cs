@@ -51,7 +51,7 @@ public class Model3DEnemySetup : AssetPostprocessor
 
     static readonly Color None = Color.black;
 
-    public static readonly Model[] Models =
+    static readonly Model[] HandMade =
     {
         new Model
         {
@@ -118,6 +118,70 @@ public class Model3DEnemySetup : AssetPostprocessor
             glow = new Glow { bone = "body", offset = new Vector3(-0.42f, 0.72f, 0f), color = new Color(0.45f, 0.85f, 1f), intensity = 1.6f, range = 2.8f },
         },
     };
+
+    public static readonly Model[] Models = HandMade.Concat(RelicModels()).ToArray();
+
+    // ─────────────────────────── 떠도는 유물 (일반 적 12종) ───────────────────────────
+    // Blender/Relics/build_relic.py — 왕관 · 도장 · 낫 · 총 · 도끼 · 단검, 저마다 낡은 것(Old) · 새것(New).
+    // 재질 이름은 모두 같고(RL_*), 색은 개념 · 나이에 따라 여기서 칠한다.
+
+    static readonly string[] RelicConcepts = { "Crown", "Seal", "Scythe", "Gun", "Axe", "Dagger" };
+    static readonly string[,] RelicNames =
+    {
+        { "낡은 왕관", "빛나는 왕관" }, { "금 간 도장", "번쩍이는 관인" }, { "녹슨 낫", "벼린 낫" },
+        { "구식 화승총", "새 장총" }, { "이 빠진 도끼", "벼린 도끼" }, { "녹슨 단검", "새 단검" },
+    };
+
+    static IEnumerable<Model> RelicModels()
+    {
+        for (int i = 0; i < RelicConcepts.Length; i++)
+            for (int age = 0; age < 2; age++)
+            {
+                bool old = age == 0;
+                yield return new Model
+                {
+                    name = $"Relic{RelicConcepts[i]}{(old ? "Old" : "New")}",
+                    enemyData = $"Assets/Data/Relics/{RelicNames[i, age]}.asset",
+                    frontFrom = "root", frontTo = "facing", scale = 0.85f, colliderWidth = 0.9f,
+                    mats = RelicMats(RelicConcepts[i], old),
+                };
+            }
+    }
+
+    static Mat[] RelicMats(string concept, bool old)
+    {
+        // 몸 (첫 재질 = 피격 번쩍임 · 사망 회색): 날붙이는 녹 / 강철, 왕관은 빛바랜 금 / 금, 도장은 돌 / 놋쇠, 총은 놋쇠 / 검은 강철
+        Color main; float metal, gloss;
+        switch (concept + (old ? "Old" : "New"))
+        {
+            case "CrownOld": main = new Color(0.55f, 0.42f, 0.2f); metal = 0.8f; gloss = 0.4f; break;
+            case "CrownNew": main = new Color(1f, 0.78f, 0.3f); metal = 0.95f; gloss = 0.8f; break;
+            case "SealOld":  main = new Color(0.45f, 0.42f, 0.38f); metal = 0f; gloss = 0.1f; break;
+            case "SealNew":  main = new Color(0.9f, 0.7f, 0.35f); metal = 0.9f; gloss = 0.75f; break;
+            case "GunOld":   main = new Color(0.6f, 0.45f, 0.22f); metal = 0.8f; gloss = 0.5f; break;
+            case "GunNew":   main = new Color(0.2f, 0.21f, 0.24f); metal = 0.85f; gloss = 0.7f; break;
+            default:         main = old ? new Color(0.48f, 0.28f, 0.16f) : new Color(0.86f, 0.88f, 0.93f); metal = old ? 0.4f : 0.9f; gloss = old ? 0.18f : 0.8f; break;
+        }
+        return old
+            ? new[]
+            {
+                new Mat("RL_Main",   main, metal, gloss, None),
+                new Mat("RL_Accent", new Color(0.47f, 0.37f, 0.2f), 0.7f, 0.4f, None),
+                new Mat("RL_Dark",   new Color(0.07f, 0.06f, 0.05f), 0.3f, 0.3f, None),
+                new Mat("RL_Glow",   new Color(1f, 0.45f, 0.15f), 0f, 0.5f, new Color(1f, 0.38f, 0.1f) * 1.8f),
+                new Mat("RL_Wood",   new Color(0.28f, 0.18f, 0.11f), 0f, 0.1f, None),
+                new Mat("RL_Ink",    new Color(0.45f, 0.12f, 0.1f), 0f, 0.2f, None),
+            }
+            : new[]
+            {
+                new Mat("RL_Main",   main, metal, gloss, None),
+                new Mat("RL_Accent", new Color(1f, 0.76f, 0.3f), 0.9f, 0.75f, new Color(0.1f, 0.06f, 0f)),
+                new Mat("RL_Dark",   new Color(0.04f, 0.04f, 0.05f), 0.4f, 0.6f, None),
+                new Mat("RL_Glow",   new Color(0.5f, 0.9f, 1f), 0f, 0.6f, new Color(0.4f, 0.85f, 1f) * 2.4f),
+                new Mat("RL_Wood",   new Color(0.35f, 0.17f, 0.08f), 0f, 0.55f, None),
+                new Mat("RL_Ink",    new Color(0.85f, 0.08f, 0.1f), 0f, 0.5f, new Color(0.3f, 0f, 0f)),
+            };
+    }
 
     // Unit.PlayAnim에 들어오는 트리거 (DiceDetail 5종 + Hit + Down)
     static readonly string[] Actions = { "Slash", "Thrust", "Blunt", "Guard", "Evade", "Hit" };

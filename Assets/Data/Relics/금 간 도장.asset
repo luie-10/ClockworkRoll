@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c432b655cc2ee62408eb86f1bf1d0dbc, type: 3}
+  m_Name: "금 간 도장"
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  enemyName: "금 간 도장"
+  nicknames: []
+  maxHp: 34
+  resistance:
+    slash: 0
+    thrust: 0
+    blunt: 1
+  sprite: {fileID: 0}
+  spriteHeight: 2.0
+  poses:
+    slash: {fileID: 0}
+    thrust: {fileID: 0}
+    blunt: {fileID: 0}
+    guard: {fileID: 0}
+    evade: {fileID: 0}
+    hit: {fileID: 0}
+    down: {fileID: 0}
+  modelPrefab: {fileID: 0}
+  tintColor: {r: 0.45, g: 0.42, b: 0.38, a: 1}
+  actionsPerRound: 1
+  behavior: 5
+  trait: 1
+  traitAmount: 1
+  extraTraits: []
+  deck:
+  - {fileID: 11400000, guid: 461b847e2fe04e8ab78633856766826e, type: 2}
+  - {fileID: 11400000, guid: 262ecbd4daa84e26af489a615db21c40, type: 2}
+  - {fileID: 11400000, guid: a87d4cf5d50142b081e03bb12d75556e, type: 2}
+  barks:
+  - "...쿵."
+  - "서류는 어디 있지."
+  attackBarks:
+  - "반려!"
+  hurtBarks:
+  - "금이... 더..."
+  deathBarks:
+  - "효력... 정지..."
