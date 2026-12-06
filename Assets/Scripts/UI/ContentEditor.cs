@@ -1116,7 +1116,7 @@ public class ContentEditor : MonoBehaviour
         Vector2 size = new Vector2(580f, 300f);
         Vector2 ToMap(float x, float z) { return new Vector2((x - minX) / (maxX - minX) * size.x, (z - minZ) / (maxZ - minZ) * size.y); }
 
-        Text label = UIBuilder.Label("Label", mapArea, "위에서 본 자리 (아래 = 카메라 쪽)", 15, UITheme.TextDim, TextAnchor.UpperLeft, false);
+        Text label = UIBuilder.Label("Label", mapArea, "위에서 본 자리 (아래 = 카메라 쪽)", 16, UITheme.TextDim, TextAnchor.UpperLeft, false);
         UIBuilder.Place(label.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(10f, -6f), new Vector2(400f, 22f));
 
         void Dot(Vector2 p, Color c, string txt)

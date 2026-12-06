@@ -184,7 +184,7 @@ public class VictoryScreen : MonoBehaviour
             CardHover hover = frame.gameObject.AddComponent<CardHover>();
             hover.card = card;
             label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = 12;
+            label.resizeTextMinSize = 15;
             label.resizeTextMaxSize = 19;
             label.verticalOverflow = VerticalWrapMode.Truncate;
         }
@@ -199,6 +199,7 @@ public class VictoryScreen : MonoBehaviour
         art.sizeDelta = new Vector2(-24f, 86f);
         Image img = art.gameObject.AddComponent<Image>();
         img.sprite = card.cardArt != null ? card.cardArt : Illustrator.CardArt(card);
+        img.preserveAspect = true;   // 그림 비율 유지 (찌그러지지 않게)
         img.raycastTarget = false;
         Outline o = art.gameObject.AddComponent<Outline>();
         o.effectColor = UITheme.Alpha(Color.black, 0.8f);

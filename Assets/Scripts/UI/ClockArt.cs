@@ -46,6 +46,16 @@ public static class ClockArt
 
     // ─────────────────────────── 문자판 ───────────────────────────
 
+    /// <summary>
+    /// 부드러운 경계 (셰이더의 smoothstep): x가 e0에서 e1로 갈 때 0 → 1. e0 &gt; e1이면 거꾸로.
+    /// Mathf.SmoothStep(from, to, t)는 "두 값 사이 보간"이라 이 용도로 쓰면 원판 바깥까지 반투명 검정이 칠해진다 (시계판 뒤 네모의 원인).
+    /// </summary>
+    private static float Edge(float e0, float e1, float x)
+    {
+        float t = Mathf.Clamp01((x - e0) / (e1 - e0));
+        return t * t * (3f - 2f * t);
+    }
+
     public static Color[] PaintFace(int size)
     {
         Color[] px = new Color[size * size];
@@ -67,7 +77,7 @@ public static class ClockArt
 
                 // 바닥 그림자 (원판 밖으로 번진다, 아래쪽이 조금 더 짙다)
                 float shadowR = Mathf.Sqrt(u * u + (v + 0.03f) * (v + 0.03f));
-                Over(ref c, new Color(0f, 0f, 0f, 1f), 0.5f * Mathf.SmoothStep(FacePad, 0.96f, shadowR));
+                Over(ref c, new Color(0f, 0f, 0f, 1f), 0.5f * Edge(FacePad, 0.96f, shadowR));
 
                 // 칸이 놓이는 바깥 고리 (어두운 판)
                 float track = 0.062f + 0.02f * Mathf.InverseLerp(InnerRingOuter, 1f, r);
@@ -78,7 +88,7 @@ public static class ClockArt
                 {
                     float k = r / InnerRingInner;
                     float lum = Mathf.Lerp(0.105f, 0.04f, k * k) + 0.006f * Mathf.Sin(r * 260f);
-                    lum *= Mathf.Lerp(1f, 0.5f, Mathf.SmoothStep(0.86f, 1f, k));   // 테 안쪽에 지는 그늘 → 움푹 들어가 보인다
+                    lum *= Mathf.Lerp(1f, 0.5f, Edge(0.86f, 1f, k));   // 테 안쪽에 지는 그늘 → 움푹 들어가 보인다
                     Color enamel = new Color(lum * 0.92f, lum * 0.95f, lum * 1.22f, 0.97f);
                     Over(ref c, enamel, Step(InnerRingInner - r, aa));
 
@@ -96,7 +106,7 @@ public static class ClockArt
 
                     // 유리에 비친 빛 (왼쪽 위의 초승달)
                     float du = u - 0.14f, dv = v + 0.2f;
-                    float crescent = Mathf.SmoothStep(0.56f, 0.7f, Mathf.Sqrt(du * du + dv * dv)) * Step(InnerRingInner - 0.02f - r, 0.03f);
+                    float crescent = Edge(0.56f, 0.7f, Mathf.Sqrt(du * du + dv * dv)) * Step(InnerRingInner - 0.02f - r, 0.03f);
                     Over(ref c, new Color(0.75f, 0.85f, 1f, 1f), 0.075f * crescent);
                 }
 
@@ -189,7 +199,7 @@ public static class ClockArt
                 Vector2 dir = r > 0.001f ? new Vector2(u / r, v / r) : Vector2.zero;
                 float shade = Mathf.Clamp01(0.62f + 0.6f * Vector2.Dot(dir, LightDir) * r + 0.25f * (1f - r));
                 Color c = shade < 0.5f ? Color.Lerp(BrassLo, BrassMid, shade * 2f) : Color.Lerp(BrassMid, BrassHi, shade * 2f - 1f);
-                c = Color.Lerp(c, BrassLo, Mathf.SmoothStep(0.82f, 0.96f, r) * 0.8f);                      // 둘레의 어두운 선
+                c = Color.Lerp(c, BrassLo, Edge(0.82f, 0.96f, r) * 0.8f);                      // 둘레의 어두운 선
                 c = Color.Lerp(c, new Color(0.12f, 0.08f, 0.05f), Mathf.Clamp01((0.15f - r) * half));     // 나사 구멍
                 float spec = Mathf.Clamp01(1f - new Vector2(u + 0.32f, v - 0.4f).magnitude / 0.22f);
                 c = Color.Lerp(c, Color.white, spec * spec * 0.8f);
@@ -231,7 +241,7 @@ public static class ClockArt
             {
                 float u = (x + 0.5f - half) / half, v = (y + 0.5f - half) / half;
                 float r = Mathf.Sqrt(u * u + v * v);
-                float lum = Mathf.Lerp(bottom, top, Mathf.SmoothStep(-0.9f, 0.9f, v + (top < bottom ? r * r * 0.5f : -r * r * 0.3f)));
+                float lum = Mathf.Lerp(bottom, top, Edge(-0.9f, 0.9f, v + (top < bottom ? r * r * 0.5f : -r * r * 0.3f)));
                 px[y * size + x] = new Color(lum, lum, lum, Mathf.Clamp01((0.98f - r) * half));
             }
         }

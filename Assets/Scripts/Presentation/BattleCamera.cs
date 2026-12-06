@@ -242,6 +242,8 @@ public class BattleCamera : MonoBehaviour
     /// <summary>덱 보기 버튼 위에 조작 안내 한 줄 (전투 HUD 안 — 스토리 중엔 같이 숨겨짐)</summary>
     private void EnsureHint(bool show)
     {
+        return;   // 조작 안내 줄은 화면을 어지럽혀 끈다 (조작 자체 — 우클릭 드래그 · 휠 · Home — 은 그대로 된다)
+#pragma warning disable CS0162
         if (hint == null)
         {
             BattleHUD hud = FindAnyObjectByType<BattleHUD>();
@@ -251,5 +253,6 @@ public class BattleCamera : MonoBehaviour
         }
         bool moved = yaw != 0f || pitch != 0f || pan != Vector2.zero || zoom != 1f;
         hint.color = moved ? UITheme.Brass : UITheme.TextMuted;   // 둘러보는 중이면 강조 (Home으로 돌아갈 수 있음을 알림)
+#pragma warning restore CS0162
     }
 }

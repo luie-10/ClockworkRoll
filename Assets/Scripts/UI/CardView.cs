@@ -138,7 +138,7 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
             UITheme.StyleText(nameText, 19, UITheme.TextMain, FontStyle.Bold);
             nameText.alignment = TextAnchor.MiddleLeft;
 
-            metaText = UIBuilder.Label("MetaText", transform, "", 15, UITheme.TextMuted, TextAnchor.MiddleLeft, false);
+            metaText = UIBuilder.Label("MetaText", transform, "", 16, UITheme.TextMuted, TextAnchor.MiddleLeft, false);
             RectTransform m = metaText.rectTransform;
             m.anchorMin = new Vector2(0f, 1f); m.anchorMax = Vector2.one; m.pivot = new Vector2(0f, 1f);
             m.anchoredPosition = new Vector2(40f, -33f);
@@ -169,6 +169,7 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
         art.anchoredPosition = new Vector2(0f, -58f);
         art.sizeDelta = new Vector2(-16f, 62f);
         artImage = art.gameObject.AddComponent<Image>();
+        artImage.preserveAspect = true;   // 직접 그린 태엽판 그림의 비율이 칸과 달라도 찌그러지지 않게
         artImage.raycastTarget = false;
         Outline frame = art.gameObject.AddComponent<Outline>();
         frame.effectColor = UITheme.Alpha(Color.black, 0.8f);

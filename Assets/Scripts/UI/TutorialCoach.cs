@@ -337,13 +337,13 @@ public class TutorialCoach : MonoBehaviour
         Button ok = UIBuilder.Button("Ok", bg.transform, "알겠어", UITheme.BrassFill, 20);
         UITheme.StyleButton(ok, true, 20);
         okLabel = ok.GetComponentInChildren<Text>();
-        UIBuilder.Place((RectTransform)ok.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-18f, 14f), new Vector2(150f, 40f));
+        UIBuilder.Place((RectTransform)ok.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-18f, 12f), new Vector2(150f, 44f));
         ok.onClick.AddListener(Dismiss);
         okButton = ok;
 
         Button off = UIBuilder.Button("Off", bg.transform, "튜토리얼 끄기", UITheme.InkSolid, 17);
         UITheme.StyleButton(off, false, 17);
-        UIBuilder.Place((RectTransform)off.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-180f, 14f), new Vector2(150f, 40f));
+        UIBuilder.Place((RectTransform)off.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-180f, 12f), new Vector2(150f, 44f));
         off.onClick.AddListener(() => Enabled = false);
 
         root.SetActive(false);

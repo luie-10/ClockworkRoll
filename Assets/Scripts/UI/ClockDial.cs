@@ -36,7 +36,6 @@ public class ClockDial : MonoBehaviour
     private readonly Cell[] cells = new Cell[Hours + 1];   // 1~12 사용
     private RectTransform hand, handShadow;
     private Text centerText, infoText;
-    private Image infoBack;   // 설명 줄 뒤의 어두운 판
     private readonly Text[] timeLabels = new Text[2];   // 문자판의 "아침" / "밤" — 시간대 태엽판을 고를 때만 보인다
     private int hoveredHour;
     private Text nowArrow;
@@ -85,7 +84,6 @@ public class ClockDial : MonoBehaviour
         for (int h = 1; h <= Hours; h++) cells[h].bg.raycastTarget = open;   // 카드 뒤에서는 칸을 못 누른다
         if (!open) hoveredHour = 0;
         infoText.gameObject.SetActive(open);
-        infoBack.gameObject.SetActive(open);
     }
 
     public void OnBodyEnter() { bodyHovered = true; }
@@ -190,7 +188,6 @@ public class ClockDial : MonoBehaviour
 
         for (int h = 1; h <= Hours; h++) cells[h].bg.raycastTarget = false;
         infoText.gameObject.SetActive(false);
-        infoBack.gameObject.SetActive(false);
     }
 
     private static readonly Color cellColor = UITheme.Raised;
@@ -306,16 +303,16 @@ public class ClockDial : MonoBehaviour
         nowArrow.raycastTarget = false;
         nowArrow.gameObject.SetActive(false);
 
-        // 아래쪽 설명 줄 — 흐린 손패 위에 그대로 얹히면 글자가 묻혀서, 어두운 판을 깔고 밝은 글자로
-        infoBack = UIBuilder.Panel("InfoBack", root, UITheme.Alpha(UITheme.Window, 0.95f));
-        infoBack.raycastTarget = false;
-        UIBuilder.Place(infoBack.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, -22f), new Vector2(-6f, 94f));
+        // 아래쪽 설명 줄 — 시계판 뒤로 네모난 판이 비치지 않게 판 없이, 짙은 테두리로 글자를 띄운다
         infoText = UIBuilder.Label("Info", root, "", 18, UITheme.TextMain, TextAnchor.MiddleCenter);
+        Outline infoEdge = infoText.gameObject.AddComponent<Outline>();
+        infoEdge.effectColor = new Color(0f, 0f, 0f, 0.85f);
+        infoEdge.effectDistance = new Vector2(1.5f, -1.5f);
         UIBuilder.Place(infoText.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, -16f), new Vector2(-20f, 84f));
         infoText.raycastTarget = false;
         infoText.horizontalOverflow = HorizontalWrapMode.Wrap;
         infoText.resizeTextForBestFit = true;
-        infoText.resizeTextMinSize = 12;
+        infoText.resizeTextMinSize = 14;
         infoText.resizeTextMaxSize = 18;
         infoText.color = UITheme.TextMain;
 
@@ -498,16 +495,16 @@ public class ClockDial : MonoBehaviour
     public static string ForecastLine(int hour, BattleManager.HourForecast f)
     {
         if (f.mine == null) return "";
-        string me = DieRange(f.mine, f.myMin, f.myMax) + (string.IsNullOrEmpty(f.myWhy) ? "" : $" <size=14>({f.myWhy})</size>");
+        string me = DieRange(f.mine, f.myMin, f.myMax) + (string.IsNullOrEmpty(f.myWhy) ? "" : $" <size=16>({f.myWhy})</size>");
         if (f.theirs == null)
             return f.mine.diceType == DiceType.Attack
                 ? $"<b>{hour}시</b> 내 {me} → <color={UITheme.HexGood}>일방 공격 (맞서는 칸 없음)</color>"
                 : $"<b>{hour}시</b> 내 {me} → <color={UITheme.HexMuted}>막을 공격이 없다</color>";
-        string foe = DieRange(f.theirs, f.foeMin, f.foeMax) + (string.IsNullOrEmpty(f.foeWhy) ? "" : $" <size=14>({f.foeWhy})</size>");
+        string foe = DieRange(f.theirs, f.foeMin, f.foeMax) + (string.IsNullOrEmpty(f.foeWhy) ? "" : $" <size=16>({f.foeWhy})</size>");
         if (!f.Clash) return $"<b>{hour}시</b> 내 {me} vs 적 {foe} → <color={UITheme.HexMuted}>서로 막기만 한다</color>";
         string word = f.mine.diceType == DiceType.Defense ? (f.mine.diceDetail == DiceDetail.Evade ? "피할 확률" : "막을 확률") : "승률";
-        string luck = f.luck ? " <size=14>(운 효과 제외)</size>" : "";
-        string tie = f.tie >= 0.05f ? $" <size=14>· 동점 {Mathf.RoundToInt(f.tie * 100)}%</size>" : "";
+        string luck = f.luck ? " <size=16>(운 효과 제외)</size>" : "";
+        string tie = f.tie >= 0.05f ? $" <size=16>· 동점 {Mathf.RoundToInt(f.tie * 100)}%</size>" : "";
         return $"<b>{hour}시</b> 내 {me} vs 적 {foe} → <color={OddsHex(f.win)}><b>{word} {Mathf.RoundToInt(f.win * 100)}%</b></color>{tie}{luck}";
     }
 
@@ -601,7 +598,13 @@ public class ClockDial : MonoBehaviour
             : pending != null ? $"<color={UITheme.HexKi}>{pending.cardName}</color>\n{previewLength}칸" : "계획";
         if (bm.ClockReversed) centerText.text += "\n<color=#8fe6ff><size=17>↺ 역행 12→1시</size></color>";   // 시간 영감: 이번 라운드는 거꾸로
 
-        if (pending != null && hoveredHour > 0)
+        if (pending != null && !bm.CanChooseTime(pending))
+        {
+            // 경고: 정밀 미만 태엽판은 시계판에 직접 놓을 수 없다 (적을 눌러 놓는다)
+            infoText.text = $"<color={UITheme.HexBad}><b>[{pending.cardName}]은(는) 시계판에 놓을 수 없다</b></color>\n" +
+                            $"<color={UITheme.HexBad}>{DiceInfo.RarityName(bm.timeChoiceRarity)} 이상 태엽판만 시각을 골라 놓는다 · 노릴 적을 누르세요</color>";
+        }
+        else if (pending != null && hoveredHour > 0)
         {
             // 맞물림 예측: 고른 태엽판이 이 시각에 놓이면 칸마다 어떻게 붙는가 (최대 3줄)
             System.Collections.Generic.List<string> lines = new System.Collections.Generic.List<string>();

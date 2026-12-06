@@ -82,7 +82,9 @@ public class UnitTooltip : MonoBehaviour
     void LateUpdate()
     {
         bool inBattle = GameManager.Instance == null || GameManager.Instance.State == GameManager.GameState.Battle;
-        bool show = current != null && current.gameObject.activeInHierarchy && inBattle;
+        // 시계가 도는 동안(전투 진행 중)에는 띄우지 않는다 — 맞물림 연출을 가려 화면이 어지러워진다
+        bool clockRunning = BattleManager.Instance != null && BattleManager.Instance.Phase == BattleManager.BattlePhase.EnemyTurn;
+        bool show = current != null && current.gameObject.activeInHierarchy && inBattle && !clockRunning;
         if (panel.gameObject.activeSelf != show) panel.gameObject.SetActive(show);
         if (!show) return;
 
@@ -113,7 +115,16 @@ public class UnitTooltip : MonoBehaviour
         string kind = !string.IsNullOrEmpty(u.kindName) && u.kindName != u.unitName ? $" <color={UITheme.HexMuted}>{u.kindName}</color>" : "";
         string s = $"<size=26><b><color={nameColor}>{u.unitName}</color></b></size>{kind}    HP {u.Hp}/{u.MaxHp}";
         string status = DiceInfo.StatusLine(u);
-        if (status.Length > 0) s += "\n" + status + $"  <color={UITheme.HexDim}>(괄호 = 다음 턴)</color>";
+        if (status.Length > 0)
+        {
+            s += "\n" + status + $"  <color={UITheme.HexDim}>(괄호 = 다음 턴)</color>";
+            // 걸린 상태이상마다 무슨 뜻인지 한 줄 (녹 → 최댓값이 깎이고 굴릴 때마다 벗겨진다 …)
+            foreach (DiceInfo.StatusEntry e in DiceInfo.StatusEntries(u))
+            {
+                string why = DiceInfo.StatusExplain(e);
+                if (why.Length > 0) s += $"\n  <color={e.hex}>{e.name}</color> <size=18><color={UITheme.HexMuted}>{why}</color></size>";
+            }
+        }
 
         // 적 유형: 행동 유형 + 특성
         if (!u.isPlayer)

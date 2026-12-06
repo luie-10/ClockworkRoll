@@ -656,14 +656,14 @@ public class CompendiumPanel : MonoBehaviour
 
         // 태엽판 거르기
         RectTransform filters = UIBuilder.Rect("Filters", window.transform);
-        UIBuilder.Place(filters, topLeft, topLeft, topLeft, new Vector2(36f, -150f), new Vector2(420f, 40f));
+        UIBuilder.Place(filters, topLeft, topLeft, topLeft, new Vector2(36f, -148f), new Vector2(420f, 44f));
         panel.filterRow = filters.gameObject;
         string[] names = { "전체", "내 태엽판", "적의 태엽판" };
         for (int i = 0; i < names.Length; i++)
         {
             int idx = i;
             Button f = UIBuilder.Button("Filter" + i, filters, names[i], UITheme.InkSolid, 17);
-            UIBuilder.Place((RectTransform)f.transform, topLeft, topLeft, topLeft, new Vector2(i * 138f, 0f), new Vector2(130f, 38f));
+            UIBuilder.Place((RectTransform)f.transform, topLeft, topLeft, topLeft, new Vector2(i * 138f, 0f), new Vector2(130f, 44f));
             f.onClick.AddListener(() => { panel.filter = (CardFilter)idx; panel.ShowTab(Tab.Cards); });
             panel.filterButtons.Add(f);
         }

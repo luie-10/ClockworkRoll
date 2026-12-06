@@ -1497,7 +1497,7 @@ public class RouteScreen : MonoBehaviour
         VictoryScreen.AddCardArt(frame.rectTransform, card);
         frame.gameObject.AddComponent<CardHover>().card = card;
         label.resizeTextForBestFit = true;
-        label.resizeTextMinSize = 12;
+        label.resizeTextMinSize = 15;
         label.resizeTextMaxSize = 19;
         label.verticalOverflow = VerticalWrapMode.Truncate;
     }
@@ -1516,9 +1516,9 @@ public class RouteScreen : MonoBehaviour
         band.raycastTarget = false;
         UIBuilder.Place(band.rectTransform, Vector2.zero, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(6f, 0f), new Vector2(5f, -14f));
 
-        string name = e.absorbed ? $"<color={UITheme.HexAbsorb}>❖ {e.data.cardName}</color>  <size=14><color={UITheme.HexAbsorb}>뒤틀림 {e.corruption}</color></size>" : e.data.cardName;
+        string name = e.absorbed ? $"<color={UITheme.HexAbsorb}>❖ {e.data.cardName}</color>  <size=16><color={UITheme.HexAbsorb}>뒤틀림 {e.corruption}</color></size>" : e.data.cardName;
         Text t = UIBuilder.Label("Text", tile.transform,
-            $"<b>{name}</b>\n<size=15><color={UITheme.HexKi}>기력 {e.data.cost}</color>  {DiceInfo.Summary(e.data)}</size>",
+            $"<b>{name}</b>\n<size=16><color={UITheme.HexKi}>기력 {e.data.cost}</color>  {DiceInfo.Summary(e.data)}</size>",
             19, UITheme.TextMain, TextAnchor.MiddleLeft);
         UIBuilder.Stretch(t.rectTransform);
         t.rectTransform.offsetMin = new Vector2(20f, 6f);

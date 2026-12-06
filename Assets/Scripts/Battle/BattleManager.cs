@@ -313,8 +313,15 @@ public class BattleManager : MonoBehaviour
         KiGauge.Ensure(kiText);        // 기력: 숫자 대신 구슬
         if (endTurnButton != null)
         {
+            // [시계 진행]: 오른쪽 아래 구석으로 내리고 크게 — 계획을 마치면 눈이 바로 가는 곳 (주 버튼 황동)
+            RectTransform endRt = (RectTransform)endTurnButton.transform;
+            endRt.anchorMin = endRt.anchorMax = endRt.pivot = new Vector2(1f, 0f);
+            endRt.anchoredPosition = new Vector2(-26f, 26f);
+            endRt.sizeDelta = new Vector2(320f, 112f);
+            UITheme.StyleButton(endTurnButton, true, 40);
+            endRt.SetAsLastSibling();   // 손패 위에 (카드가 버튼을 가리지 않게)
             Text label = endTurnButton.GetComponentInChildren<Text>();
-            if (label != null) label.text = "시계 진행 ▶";
+            if (label != null) { label.text = "시계 진행 ▶"; label.fontSize = 40; label.fontStyle = FontStyle.Bold; }
             EndTurnNudge.Ensure(endTurnButton);   // 낼 카드가 없으면 버튼 둘레가 빛나 재촉한다
             EnsureAutoButton();
         }
@@ -1249,6 +1256,9 @@ public class BattleManager : MonoBehaviour
             if (!CanChooseTime(pendingCard.data))
             {
                 Log($"[{pendingCard.data.cardName}]은(는) 시각을 고를 수 없다 ({DiceInfo.RarityName(timeChoiceRarity)} 이상만). 적을 클릭하세요.");
+                ClashBanner.Show("시계판에 놓을 수 없다",
+                    $"{DiceInfo.RarityName(timeChoiceRarity)} 이상 태엽판만 시계판에 직접 놓는다  ·  노릴 적을 누르세요", UITheme.Bad);
+                Sfx.Play(SfxId.CardReturn, 0.8f);
                 return;
             }
             int length = TimedAction.LengthOf(pendingCard.data);
@@ -3193,7 +3203,7 @@ public class BattleManager : MonoBehaviour
         {
             switch (Phase)
             {
-                case BattlePhase.PlayerTurn: phaseText.text = $"<color={UITheme.HexKi}>계획: 태엽판을 시계판에</color>"; break;
+                case BattlePhase.PlayerTurn: phaseText.text = ""; break;   // 계획 중엔 안내 글 없이 (화면을 비워 둔다)
                 case BattlePhase.EnemyTurn:  phaseText.text = $"<color={UITheme.HexBrass}>시계 진행 {CurrentHour}시</color>"; break;
                 case BattlePhase.End:        phaseText.text = "전투 종료"; break;
                 default:                     phaseText.text = ""; break;
