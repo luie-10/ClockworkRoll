@@ -6,7 +6,13 @@
 //   POST /api/endless/run/checkpoint  { runId, loop, sig } → { nonce, best, rank }
 //   POST /api/endless/run/end         { runId, sig }       → { rank, best, total }
 //   POST /api/player/name             { id, name, sig }    → { ok }
-// 환경: DB (D1), RANK_SECRET (wrangler secret, 없으면 게임에 든 기본 키), MIN_LOOP_SECONDS
+//   POST /api/room/create             { mode: "duel"|"adventure" } → { code }
+//   GET  /api/room/:code              → { mode, count, max, started }
+//   GET  /api/room/:code/ws           → WebSocket (프로토콜은 room.js 머리말)
+// 환경: DB (D1), ROOMS (Durable Object), RANK_SECRET (wrangler secret, 없으면 게임에 든 기본 키), MIN_LOOP_SECONDS
+
+import { Room, MODES } from "./room.js";
+export { Room };
 
 const DEFAULT_SECRET = "4S_zgTNx1Sbt0WH9INUBgqlIfdXnN2WS2ACpe4HzQnU";
 const RUN_TTL_MS = 24 * 3600 * 1000;
@@ -166,18 +172,56 @@ const routes = {
     ]);
     return reply(200, { ok: true });
   },
+
+  "POST /api/room/create": async (req, env, url, ip) => {
+    if (limited(ip, "room", 30, 3600 * 1000)) return reply(429, { error: "too many rooms" });
+    const b = await body(req);
+    const mode = b && b.mode;
+    if (!Object.hasOwn(MODES, mode)) return reply(400, { error: "bad mode" });
+    for (let i = 0; i < 20; i++) {
+      const code = roomCode();
+      const r = await roomStub(env, code).fetch("https://room/init", { method: "POST", body: JSON.stringify({ mode, code }) });
+      if (r.status === 201) return reply(200, { code });
+      if (r.status !== 409) return reply(500, { error: "server error" });
+    }
+    return reply(503, { error: "no free code" });
+  },
 };
+
+// ─────────────────────────── 방 ───────────────────────────
+
+// 헷갈리는 글자(0 O 1 I L) 뺀 31자
+const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const CODE_RE = /^\/api\/room\/([A-Za-z0-9]{4})(\/ws)?$/;
+function roomCode() {
+  let c = "";
+  for (const b of crypto.getRandomValues(new Uint8Array(4))) c += CODE_CHARS[b % CODE_CHARS.length];
+  return c;
+}
+const roomStub = (env, code) => env.ROOMS.get(env.ROOMS.idFromName(code));
+
+/** GET /api/room/:code , GET /api/room/:code/ws → 그 방의 Durable Object 로 */
+async function roomRoute(req, env, url) {
+  const m = CODE_RE.exec(url.pathname);
+  if (!m || req.method !== "GET") return null;
+  const code = m[1].toUpperCase();
+  if (![...code].every((ch) => CODE_CHARS.includes(ch))) return reply(404, { error: "no such room" });
+  const stub = roomStub(env, code);
+  if (m[2]) return stub.fetch(new Request("https://room/ws", req));
+  const r = await stub.fetch("https://room/info");
+  return reply(r.status, await r.json());
+}
 
 export default {
   async fetch(req, env) {
     if (req.method === "OPTIONS") return reply(204, {});
     const url = new URL(req.url);
-    const route = routes[`${req.method} ${url.pathname}`];
+    const route = routes[`${req.method} ${url.pathname}`] || (url.pathname.startsWith("/api/room/") ? roomRoute : null);
     if (!route) return reply(404, { error: "not found" });
     const ip = req.headers.get("cf-connecting-ip") || "?";
     if (limited(ip, "any", 300, 60 * 1000)) return reply(429, { error: "slow down" });
     try {
-      return await route(req, env, url, ip);
+      return (await route(req, env, url, ip)) || reply(404, { error: "not found" });
     } catch (e) {
       console.error(e);
       return reply(500, { error: "server error" });

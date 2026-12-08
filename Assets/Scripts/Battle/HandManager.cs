@@ -16,6 +16,9 @@ public class HandManager : MonoBehaviour
     [Header("설정")]
     public int handLimit = 7;         // 손패 최대 장수
 
+    /// <summary>이 손패의 자리 번호 — 덱 섞기는 이 자리의 난수 흐름(BattleRng.Seat)으로 한다</summary>
+    [System.NonSerialized] public int seat;
+
     private readonly List<DeckEntry> drawPile = new List<DeckEntry>();     // 뽑을 더미
     private readonly List<DeckEntry> discardPile = new List<DeckEntry>();  // 버린 더미
     private readonly List<CardInstance> hand = new List<CardInstance>();   // 현재 손패
@@ -181,7 +184,7 @@ public class HandManager : MonoBehaviour
     {
         for (int i = list.Count - 1; i > 0; i--)
         {
-            int j = Random.Range(0, i + 1);
+            int j = BattleRng.Range(BattleRng.Seat(seat), 0, i + 1);   // 자리마다 따로 도는 흐름 (멀티에서 모두가 같은 순서로 섞는다)
             DeckEntry temp = list[i];
             list[i] = list[j];
             list[j] = temp;

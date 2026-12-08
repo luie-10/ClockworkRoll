@@ -11,6 +11,15 @@ binding = "DB"
 database_name = "clockworkroll-ranking"
 database_id = "84534fa8-ab07-4a9e-af16-0328f36b1e97"
 
+# 멀티 방 — 방 하나가 Durable Object 하나 (SQLite 저장이라 무료 플랜에서 된다)
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
 # 매시간 24시간 지난 판을 치운다
 [triggers]
 crons = ["17 * * * *"]

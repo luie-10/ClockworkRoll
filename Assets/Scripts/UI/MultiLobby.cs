@@ -1,0 +1,561 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// 멀티 모드 대기실 (시작 화면 [멀티 모드]).
+///   첫 화면: 내 이름 · [대전] / [모험] 중 골라 방 만들기 · 방 코드로 들어가기
+///   방 화면: 방 코드 · 참가자(방장 · 준비 · 끊김) · 내 캐릭터 · [준비] 또는 (방장) [시작] · [나가기]
+/// 고른 캐릭터는 방 안에 msg(kind "pick")로 알리고, 방장이 시작하면 모두의 것을 start에 모아 보낸다.
+/// </summary>
+public class MultiLobby : MonoBehaviour
+{
+    private const int MaxRows = 3;
+
+    private static MultiLobby instance;
+
+    public static bool IsOpen { get { return instance != null && instance.gameObject.activeSelf; } }
+
+    private GameObject choosePage, roomPage;
+    private InputField nameInput, codeInput;
+    private Text chooseStatus;
+    private Button[] createButtons = new Button[2];
+
+    private Text codeText, modeText, roomStatus, startHint;
+    private readonly Text[] rowName = new Text[MaxRows], rowState = new Text[MaxRows];
+    private readonly Image[] rowBg = new Image[MaxRows];
+    private Transform characterRow;
+    private readonly List<Button> characterButtons = new List<Button>();
+    private Button readyButton, startButton, leaveButton;
+
+    private bool busy;              // 방을 만드는 중 · 찾는 중
+    private bool myReady;
+    private string myCharacter;
+    private int lastMemberCount;
+    private readonly Dictionary<int, NetPick> picks = new Dictionary<int, NetPick>();
+
+    // ─────────────────────────── 열기 · 닫기 ───────────────────────────
+
+    public static void Open()
+    {
+        if (instance == null) instance = Create();
+        instance.gameObject.SetActive(true);
+        instance.Hook(true);
+        instance.nameInput.text = Ranking.PlayerName;
+        if (NetClient.InRoom) instance.ShowRoom(); else instance.ShowChoose("");
+    }
+
+    public static void Close()
+    {
+        if (instance == null) return;
+        if (NetClient.InRoom && !MultiSession.Active) NetClient.Instance.Leave();
+        instance.Hook(false);
+        instance.gameObject.SetActive(false);
+    }
+
+    private bool hooked;
+    private void Hook(bool on)
+    {
+        NetClient net = NetClient.Ensure();
+        if (on == hooked) return;
+        hooked = on;
+        if (on)
+        {
+            net.RosterChanged += OnRoster;
+            net.StatusChanged += OnStatus;
+            net.Failed += OnFailed;
+            net.Received += OnReceived;
+        }
+        else
+        {
+            net.RosterChanged -= OnRoster;
+            net.StatusChanged -= OnStatus;
+            net.Failed -= OnFailed;
+            net.Received -= OnReceived;
+        }
+    }
+
+    void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.Escape) && choosePage.activeSelf && !nameInput.isFocused && !codeInput.isFocused) Close();
+    }
+
+    void OnDestroy()
+    {
+        if (hooked && NetClient.Instance != null) Hook(false);
+        if (instance == this) instance = null;
+    }
+
+    // ─────────────────────────── 첫 화면 ───────────────────────────
+
+    private void ShowChoose(string status)
+    {
+        choosePage.SetActive(true);
+        roomPage.SetActive(false);
+        chooseStatus.text = status;
+        SetBusy(false);
+    }
+
+    private void SetBusy(bool b)
+    {
+        busy = b;
+        foreach (Button c in createButtons) c.interactable = !b;
+    }
+
+    private void SaveName()
+    {
+        if (!string.IsNullOrEmpty(nameInput.text)) Ranking.PlayerName = nameInput.text;
+        nameInput.text = Ranking.PlayerName;
+    }
+
+    private void CreateRoom(string mode)
+    {
+        if (busy) return;
+        SaveName();
+        SetBusy(true);
+        chooseStatus.text = NetModes.Label(mode) + " 방을 만드는 중…";
+        NetClient.Ensure().CreateRoom(mode, (code, error) =>
+        {
+            if (this == null) return;
+            if (code == null) { ShowChoose(Bad(error)); return; }
+            EnterRoom(code);
+        });
+    }
+
+    private void JoinByCode()
+    {
+        if (busy) return;
+        string code = (codeInput.text ?? "").Trim().ToUpperInvariant();
+        if (code.Length != 4) { chooseStatus.text = Bad("방 코드는 네 글자다"); return; }
+        SaveName();
+        SetBusy(true);
+        chooseStatus.text = "방을 찾는 중…";
+        NetClient.Ensure().RoomInfo(code, (info, error) =>
+        {
+            if (this == null) return;
+            if (info == null) { ShowChoose(Bad(error)); return; }
+            if (info.started) { ShowChoose(Bad("이미 시작한 방이다")); return; }
+            if (info.count >= info.max) { ShowChoose(Bad($"방이 가득 찼다 ({info.count}/{info.max})")); return; }
+            EnterRoom(code);
+        });
+    }
+
+    private void EnterRoom(string code)
+    {
+        picks.Clear();
+        myReady = false;
+        lastMemberCount = 0;
+        if (string.IsNullOrEmpty(myCharacter) && CharacterData.Default != null) myCharacter = CharacterData.Default.characterName;
+        NetClient.Ensure().Join(code);
+        ShowRoom();
+    }
+
+    // ─────────────────────────── 방 화면 ───────────────────────────
+
+    private void ShowRoom()
+    {
+        SetBusy(false);
+        choosePage.SetActive(false);
+        roomPage.SetActive(true);
+        BuildCharacterButtons();
+        Refresh();
+    }
+
+    private void OnStatus()
+    {
+        if (roomPage.activeSelf) Refresh();
+    }
+
+    private void OnRoster()
+    {
+        NetClient net = NetClient.Instance;
+        // 새로 들어온 사람도 내 고름을 알도록, 사람 수가 늘면 다시 알린다
+        int count = net.Members.Length;
+        if (net.Status == NetClient.Link.Online && count != lastMemberCount) SendPick();
+        lastMemberCount = count;
+        // 끊겼다 다시 붙으면 서버의 준비 표시를 따른다
+        foreach (NetMember m in net.Members) if (m.seat == net.Seat) myReady = m.ready;
+        if (roomPage.activeSelf) Refresh();
+    }
+
+    private void OnFailed(string code)
+    {
+        string why;
+        switch (code)
+        {
+            case "full": why = "방이 가득 찼다"; break;
+            case "started": why = "이미 시작한 방이다"; break;
+            case "gone": why = "방이 사라졌다"; break;
+            default: why = "서버에 닿지 못했다 · 인터넷 연결을 확인하자"; break;
+        }
+        ShowChoose(Bad(why));
+    }
+
+    private void OnReceived(NetMessage m)
+    {
+        if (m.t == "msg" && m.payload != null && m.payload.kind == "pick")
+        {
+            picks[m.from] = new NetPick { seat = m.from, character = m.payload.character, deck = m.payload.deck };
+            if (roomPage.activeSelf) Refresh();
+        }
+        else if (m.t == "start")
+        {
+            MultiSession.Begin(m, NetClient.Instance.Seat);
+            if (roomPage.activeSelf) Refresh();
+        }
+    }
+
+    private void SendPick()
+    {
+        NetClient.Instance.Send(new NetPayload { kind = "pick", character = myCharacter });
+    }
+
+    private void Pick(string character)
+    {
+        if (MultiSession.Active) return;
+        myCharacter = character;
+        SendPick();
+        Refresh();
+    }
+
+    private void ToggleReady()
+    {
+        myReady = !myReady;
+        NetClient.Instance.SetReady(myReady);
+        Refresh();
+    }
+
+    private void StartGame()
+    {
+        NetClient net = NetClient.Instance;
+        if (!CanStart(out _)) return;
+        List<NetPick> all = new List<NetPick>();
+        foreach (NetMember m in net.Members)
+        {
+            NetPick p;
+            picks.TryGetValue(m.seat, out p);
+            string character = m.seat == net.Seat ? myCharacter : p != null ? p.character : null;
+            if (string.IsNullOrEmpty(character) && CharacterData.Default != null) character = CharacterData.Default.characterName;
+            all.Add(new NetPick { seat = m.seat, name = m.name, character = character, deck = p != null ? p.deck : null });
+        }
+        net.StartGame(new NetPayload { kind = "start", mode = net.Mode, picks = all.ToArray() });
+        startButton.interactable = false;
+    }
+
+    /// <summary>시작할 수 있는가: 방장 · 모두 연결 · (방장 말고) 모두 준비 · 대전은 꼭 두 명</summary>
+    private bool CanStart(out string why)
+    {
+        NetClient net = NetClient.Instance;
+        why = "";
+        if (net == null || net.Status != NetClient.Link.Online || MultiSession.Active) return false;
+        if (!net.IsHost) { why = "방장이 시작하기를 기다린다"; return false; }
+        int n = net.Members.Length;
+        if (net.Mode == NetModes.Duel && n < 2) { why = "상대가 들어오기를 기다린다"; return false; }
+        foreach (NetMember m in net.Members)
+        {
+            if (!m.connected) { why = m.name + " 의 연결이 끊겼다"; return false; }
+            if (m.seat != net.Seat && !m.ready) { why = m.name + " 이(가) 아직 준비하지 않았다"; return false; }
+        }
+        why = net.Mode == NetModes.Adventure && n == 1 ? "혼자서도 떠날 수 있다 · 친구에게 코드를 알려 주자" : "모두 준비됐다";
+        return true;
+    }
+
+    private void Refresh()
+    {
+        NetClient net = NetClient.Instance;
+        if (net == null) return;
+
+        codeText.text = net.RoomCode ?? "";
+        string mode = string.IsNullOrEmpty(net.Mode) ? "" : NetModes.Label(net.Mode);
+        int max = string.IsNullOrEmpty(net.Mode) ? MaxRows : NetModes.Max(net.Mode);
+        modeText.text = mode + (net.Mode == NetModes.Adventure ? $"   <color={UITheme.HexMuted}>인원이 많을수록 적이 강해진다</color>" : "");
+
+        switch (net.Status)
+        {
+            case NetClient.Link.Connecting: roomStatus.text = "방에 들어가는 중…"; break;
+            case NetClient.Link.Reconnecting: roomStatus.text = $"<color={UITheme.HexTension}>연결이 끊겨 다시 붙는 중…</color>"; break;
+            case NetClient.Link.Online:
+                roomStatus.text = MultiSession.Active ? $"<color={UITheme.HexGood}>판이 시작됐다</color>"
+                    : $"<color={UITheme.HexMuted}>친구에게 방 코드를 알려 주자 ({net.Members.Length}/{max})</color>";
+                break;
+            default: roomStatus.text = ""; break;
+        }
+
+        // 참가자 줄 (자리 순서)
+        for (int i = 0; i < MaxRows; i++)
+        {
+            bool shown = i < max;
+            rowBg[i].gameObject.SetActive(shown);
+            if (!shown) continue;
+            NetMember m = null;
+            foreach (NetMember x in net.Members) if (x.seat == i) m = x;
+            if (m == null)
+            {
+                rowName[i].text = $"<color={UITheme.HexDim}>빈 자리</color>";
+                rowState[i].text = "";
+                UITheme.StylePanel(rowBg[i], UITheme.Inset, null);
+                continue;
+            }
+            bool mine = m.seat == net.Seat, host = m.id == net.HostId;
+            string character = mine ? myCharacter : picks.TryGetValue(m.seat, out NetPick p) ? p.character : null;
+            rowName[i].text = $"<color={(mine ? UITheme.HexPlayer : UITheme.HexText)}>{m.name}</color>"
+                + (host ? $"  <color={UITheme.HexBrass}><size=16>방장</size></color>" : "")
+                + (mine ? $"  <color={UITheme.HexDim}><size=16>나</size></color>" : "")
+                + (string.IsNullOrEmpty(character) ? "" : $"\n<size=17><color={UITheme.HexMuted}>{character}</color></size>");
+            rowState[i].text = !m.connected ? $"<color={UITheme.HexBad}>연결 끊김</color>"
+                : host ? $"<color={UITheme.HexBrass}>방장</color>"
+                : m.ready ? $"<color={UITheme.HexGood}>준비 완료</color>"
+                : $"<color={UITheme.HexDim}>고르는 중</color>";
+            UITheme.StylePanel(rowBg[i], mine ? UITheme.BrassDeep : UITheme.Raised, mine ? (Color?)UITheme.BrassLine : null);
+        }
+
+        // 캐릭터 버튼: 고른 것만 황동
+        foreach (Button b in characterButtons)
+        {
+            bool on = b.name == "Char " + myCharacter;
+            UITheme.StyleButton(b, on, 21);
+            b.interactable = !MultiSession.Active && !(myReady && !net.IsHost);
+        }
+
+        bool online = net.Status == NetClient.Link.Online && !MultiSession.Active;
+        readyButton.gameObject.SetActive(!net.IsHost);
+        startButton.gameObject.SetActive(net.IsHost);
+        readyButton.interactable = online;
+        SetLabel(readyButton, myReady ? "준비 풀기" : "준비");
+        UITheme.StyleButton(readyButton, !myReady, 24);
+        bool can = CanStart(out string why);
+        startButton.interactable = can;
+        startHint.text = MultiSession.Active ? "" : net.IsHost ? why : myReady ? "방장이 시작하기를 기다린다" : "캐릭터를 고르고 [준비]를 누르자";
+    }
+
+    private static void SetLabel(Button b, string text)
+    {
+        Text t = b.GetComponentInChildren<Text>(true);
+        if (t != null) t.text = text;
+    }
+
+    private static string Bad(string s) { return $"<color={UITheme.HexBad}>{s}</color>"; }
+
+    private void BuildCharacterButtons()
+    {
+        if (characterButtons.Count > 0) return;
+        List<CharacterData> all = CharacterData.All;
+        float w = 330f, gap = 18f;
+        float x0 = -(all.Count - 1) * (w + gap) * 0.5f;
+        Vector2 c = new Vector2(0.5f, 0.5f);
+        for (int i = 0; i < all.Count; i++)
+        {
+            CharacterData ch = all[i];
+            if (ch == null) continue;
+            string label = string.IsNullOrEmpty(ch.epithet) ? ch.characterName : ch.characterName + $"   <size=16>{ch.epithet}</size>";
+            Button b = UIBuilder.Button("Char " + ch.characterName, characterRow, label, UITheme.InkSolid, 21);
+            Text t = b.GetComponentInChildren<Text>(true);
+            if (t != null) t.supportRichText = true;
+            UIBuilder.Place((RectTransform)b.transform, c, c, c, new Vector2(x0 + i * (w + gap), 0f), new Vector2(w, 52f));
+            string name = ch.characterName;
+            b.onClick.AddListener(() => Pick(name));
+            characterButtons.Add(b);
+        }
+    }
+
+    private void Leave()
+    {
+        if (NetClient.Instance != null) NetClient.Instance.Leave();
+        MultiSession.End();
+        ShowChoose("");
+    }
+
+    // ─────────────────────────── 생성 ───────────────────────────
+
+    private static MultiLobby Create()
+    {
+        GameObject go = new GameObject("MultiLobbyCanvas");
+        Canvas canvas = go.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 920;   // 시작 화면(900) 위, 편집기(930) · 로딩 화면(950) 아래
+        CanvasScaler scaler = go.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
+        go.AddComponent<GraphicRaycaster>();
+        MultiLobby lobby = go.AddComponent<MultiLobby>();
+
+        Vector2 center = new Vector2(0.5f, 0.5f), top = new Vector2(0.5f, 1f), bottom = new Vector2(0.5f, 0f);
+
+        Image dim = UIBuilder.Panel("Dim", go.transform, UITheme.Scrim, false);
+        dim.sprite = null;
+        UIBuilder.Stretch(dim.rectTransform);
+        dim.raycastTarget = true;
+
+        Image window = UIBuilder.Panel("Window", dim.transform, UITheme.Window);
+        UIBuilder.Place(window.rectTransform, center, center, center, Vector2.zero, new Vector2(1080f, 760f));
+        UITheme.Elevate(window, 0.7f);
+        UIPop.Ensure(window.gameObject, 0.95f, 0.16f);
+
+        Text title = UIBuilder.Label("Title", window.transform, "멀티 모드", 40, UITheme.Brass, TextAnchor.MiddleCenter);
+        title.fontStyle = FontStyle.Bold;
+        UIBuilder.Place(title.rectTransform, top, top, top, new Vector2(0f, -30f), new Vector2(600f, 54f));
+
+        // ── 첫 화면 ──
+        RectTransform choose = UIBuilder.Rect("Choose", window.transform);
+        UIBuilder.Stretch(choose);
+        lobby.choosePage = choose.gameObject;
+
+        Text nameLabel = UIBuilder.Label("NameLabel", choose, "내 이름", 20, UITheme.TextMuted, TextAnchor.MiddleRight);
+        UIBuilder.Place(nameLabel.rectTransform, top, top, top, new Vector2(-190f, -104f), new Vector2(120f, 44f));
+        lobby.nameInput = Field(choose, top, new Vector2(20f, -104f), new Vector2(280f, 44f), "이름 (16자까지)", 16);
+        lobby.nameInput.onEndEdit.AddListener(_ => lobby.SaveName());
+
+        ModeTile(lobby, choose, 0, NetModes.Duel, "대전", "친구와 1:1\n편집기로 만든 덱을 들고 싸운다\n둘이 몰래 계획하고 함께 시계를 돌린다", new Vector2(-250f, 40f));
+        ModeTile(lobby, choose, 1, NetModes.Adventure, "모험", "최대 3명이 함께\n무한 모드처럼 갈래길을 오른다\n인원이 많을수록 적이 강해진다", new Vector2(250f, 40f));
+
+        Text codeLabel = UIBuilder.Label("CodeLabel", choose, "방 코드", 20, UITheme.TextMuted, TextAnchor.MiddleRight);
+        UIBuilder.Place(codeLabel.rectTransform, bottom, bottom, bottom, new Vector2(-250f, 168f), new Vector2(120f, 50f));
+        lobby.codeInput = Field(choose, bottom, new Vector2(-70f, 168f), new Vector2(200f, 50f), "ABCD", 4);
+        lobby.codeInput.textComponent.fontSize = 28;
+        lobby.codeInput.textComponent.alignment = TextAnchor.MiddleCenter;
+        ((Text)lobby.codeInput.placeholder).alignment = TextAnchor.MiddleCenter;
+        lobby.codeInput.onValidateInput = (text, index, ch) =>
+        {
+            ch = char.ToUpperInvariant(ch);
+            return (ch >= 'A' && ch <= 'Z') || (ch >= '2' && ch <= '9') ? ch : '\0';
+        };
+        lobby.codeInput.onEndEdit.AddListener(_ =>
+        {
+            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) lobby.JoinByCode();
+        });
+        Button join = UIBuilder.Button("Join", choose, "들어가기", UITheme.InkSolid, 22);
+        UITheme.StyleButton(join, false, 22);
+        UIBuilder.Place((RectTransform)join.transform, bottom, bottom, bottom, new Vector2(130f, 168f), new Vector2(170f, 50f));
+        join.onClick.AddListener(lobby.JoinByCode);
+
+        lobby.chooseStatus = UIBuilder.Label("Status", choose, "", 20, UITheme.TextMain, TextAnchor.MiddleCenter);
+        lobby.chooseStatus.supportRichText = true;
+        UIBuilder.Place(lobby.chooseStatus.rectTransform, bottom, bottom, bottom, new Vector2(0f, 106f), new Vector2(900f, 34f));
+
+        Button close = UIBuilder.Button("Close", choose, "닫기 (Esc)", UITheme.InkSolid, 20);
+        UITheme.StyleButton(close, false, 20);
+        UIBuilder.Place((RectTransform)close.transform, bottom, bottom, bottom, new Vector2(0f, 30f), new Vector2(200f, 46f));
+        close.onClick.AddListener(Close);
+
+        // ── 방 화면 ──
+        RectTransform room = UIBuilder.Rect("Room", window.transform);
+        UIBuilder.Stretch(room);
+        lobby.roomPage = room.gameObject;
+
+        Text codeCaption = UIBuilder.Label("CodeCaption", room, "방 코드", 20, UITheme.TextMuted, TextAnchor.MiddleCenter);
+        UIBuilder.Place(codeCaption.rectTransform, top, top, top, new Vector2(-120f, -92f), new Vector2(200f, 30f));
+        lobby.codeText = UIBuilder.Label("Code", room, "", 64, UITheme.Gold, TextAnchor.MiddleCenter);
+        lobby.codeText.fontStyle = FontStyle.Bold;
+        UIBuilder.Place(lobby.codeText.rectTransform, top, top, top, new Vector2(-120f, -138f), new Vector2(260f, 76f));
+        Button copy = UIBuilder.Button("Copy", room, "코드 복사", UITheme.InkSolid, 19);
+        UITheme.StyleButton(copy, false, 19);
+        UIBuilder.Place((RectTransform)copy.transform, top, top, top, new Vector2(110f, -138f), new Vector2(150f, 44f));
+        copy.onClick.AddListener(() =>
+        {
+            if (NetClient.Instance == null) return;
+            GUIUtility.systemCopyBuffer = NetClient.Instance.RoomCode;
+            lobby.startHint.text = "방 코드를 복사했다";
+        });
+
+        lobby.modeText = UIBuilder.Label("Mode", room, "", 22, UITheme.TextMain, TextAnchor.MiddleCenter);
+        lobby.modeText.supportRichText = true;
+        UIBuilder.Place(lobby.modeText.rectTransform, top, top, top, new Vector2(0f, -222f), new Vector2(900f, 32f));
+        lobby.roomStatus = UIBuilder.Label("RoomStatus", room, "", 19, UITheme.TextMain, TextAnchor.MiddleCenter);
+        lobby.roomStatus.supportRichText = true;
+        UIBuilder.Place(lobby.roomStatus.rectTransform, top, top, top, new Vector2(0f, -254f), new Vector2(900f, 28f));
+
+        for (int i = 0; i < MaxRows; i++)
+        {
+            Image row = UIBuilder.Panel("Seat " + i, room, UITheme.Raised);
+            UIBuilder.Place(row.rectTransform, top, top, top, new Vector2(0f, -300f - i * 70f), new Vector2(760f, 62f));
+            Text no = UIBuilder.Label("No", row.transform, (i + 1).ToString(), 26, UITheme.TextDim, TextAnchor.MiddleCenter);
+            UIBuilder.Place(no.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(50f, 60f));
+            Text name = UIBuilder.Label("Name", row.transform, "", 22, UITheme.TextMain, TextAnchor.MiddleLeft);
+            name.supportRichText = true;
+            UIBuilder.Place(name.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(70f, 0f), new Vector2(480f, 60f));
+            Text state = UIBuilder.Label("State", row.transform, "", 20, UITheme.TextMain, TextAnchor.MiddleRight);
+            state.supportRichText = true;
+            UIBuilder.Place(state.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-20f, 0f), new Vector2(200f, 60f));
+            lobby.rowBg[i] = row;
+            lobby.rowName[i] = name;
+            lobby.rowState[i] = state;
+        }
+
+        Text charCaption = UIBuilder.Label("CharCaption", room, "내 캐릭터", 19, UITheme.TextMuted, TextAnchor.MiddleCenter);
+        UIBuilder.Place(charCaption.rectTransform, bottom, bottom, bottom, new Vector2(0f, 196f), new Vector2(300f, 26f));
+        RectTransform chars = UIBuilder.Rect("Characters", room);
+        UIBuilder.Place(chars, bottom, bottom, bottom, new Vector2(0f, 140f), new Vector2(900f, 56f));
+        lobby.characterRow = chars;
+
+        lobby.startHint = UIBuilder.Label("Hint", room, "", 19, UITheme.TextMuted, TextAnchor.MiddleCenter);
+        lobby.startHint.supportRichText = true;
+        UIBuilder.Place(lobby.startHint.rectTransform, bottom, bottom, bottom, new Vector2(0f, 92f), new Vector2(900f, 28f));
+
+        lobby.leaveButton = UIBuilder.Button("Leave", room, "나가기", UITheme.InkSolid, 22);
+        UITheme.StyleButton(lobby.leaveButton, false, 22);
+        UIBuilder.Place((RectTransform)lobby.leaveButton.transform, bottom, bottom, bottom, new Vector2(-130f, 30f), new Vector2(220f, 52f));
+        lobby.leaveButton.onClick.AddListener(lobby.Leave);
+
+        lobby.readyButton = UIBuilder.Button("Ready", room, "준비", UITheme.BrassFill, 24);
+        UITheme.StyleButton(lobby.readyButton, true, 24);
+        UIBuilder.Place((RectTransform)lobby.readyButton.transform, bottom, bottom, bottom, new Vector2(130f, 30f), new Vector2(220f, 52f));
+        lobby.readyButton.onClick.AddListener(lobby.ToggleReady);
+
+        lobby.startButton = UIBuilder.Button("Start", room, "시작", UITheme.BrassFill, 24);
+        UITheme.StyleButton(lobby.startButton, true, 24);
+        UIBuilder.Place((RectTransform)lobby.startButton.transform, bottom, bottom, bottom, new Vector2(130f, 30f), new Vector2(220f, 52f));
+        lobby.startButton.onClick.AddListener(lobby.StartGame);
+
+        room.gameObject.SetActive(false);
+        go.SetActive(false);
+        return lobby;
+    }
+
+    /// <summary>모드 하나: 이름 · 설명 · [방 만들기]</summary>
+    private static void ModeTile(MultiLobby lobby, Transform parent, int index, string mode, string name, string desc, Vector2 pos)
+    {
+        Vector2 c = new Vector2(0.5f, 0.5f), top = new Vector2(0.5f, 1f), bottom = new Vector2(0.5f, 0f);
+        Image tile = UIBuilder.Panel("Tile " + mode, parent, UITheme.Raised);
+        UIBuilder.Place(tile.rectTransform, c, c, c, pos, new Vector2(440f, 300f));
+        UITheme.Border(tile, UITheme.BrassLine);
+
+        Text n = UIBuilder.Label("Name", tile.transform, name, 36, UITheme.Brass, TextAnchor.MiddleCenter);
+        n.fontStyle = FontStyle.Bold;
+        UIBuilder.Place(n.rectTransform, top, top, top, new Vector2(0f, -22f), new Vector2(400f, 48f));
+        Text cap = UIBuilder.Label("Max", tile.transform, mode == NetModes.Duel ? "2명" : "1~3명", 18, UITheme.TextDim, TextAnchor.MiddleCenter);
+        UIBuilder.Place(cap.rectTransform, top, top, top, new Vector2(0f, -68f), new Vector2(400f, 24f));
+        Text d = UIBuilder.Label("Desc", tile.transform, desc, 20, UITheme.TextMain, TextAnchor.UpperCenter);
+        d.horizontalOverflow = HorizontalWrapMode.Wrap;
+        d.lineSpacing = 1.15f;
+        UIBuilder.Place(d.rectTransform, top, top, top, new Vector2(0f, -104f), new Vector2(400f, 100f));
+
+        Button b = UIBuilder.Button("Create " + mode, tile.transform, "방 만들기", UITheme.BrassFill, 24);
+        UITheme.StyleButton(b, true, 24);
+        UIBuilder.Place((RectTransform)b.transform, bottom, bottom, bottom, new Vector2(0f, 22f), new Vector2(240f, 54f));
+        b.onClick.AddListener(() => lobby.CreateRoom(mode));
+        lobby.createButtons[index] = b;
+    }
+
+    /// <summary>한 줄 입력칸 (UIBuilder에 입력칸이 없어 직접 만든다)</summary>
+    private static InputField Field(Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, string hint, int limit)
+    {
+        Image bg = UIBuilder.Panel("Field", parent, UITheme.InkSolid);
+        UIBuilder.Place(bg.rectTransform, anchor, anchor, anchor, pos, size);
+        bg.raycastTarget = true;
+
+        Text text = UIBuilder.Label("Text", bg.transform, "", 21, UITheme.TextMain, TextAnchor.MiddleLeft);
+        text.supportRichText = false;
+        UIBuilder.Stretch(text.rectTransform, 10f);
+        Text placeholder = UIBuilder.Label("Placeholder", bg.transform, hint, 21, UITheme.TextDim, TextAnchor.MiddleLeft);
+        UIBuilder.Stretch(placeholder.rectTransform, 10f);
+
+        InputField field = bg.gameObject.AddComponent<InputField>();
+        field.textComponent = text;
+        field.placeholder = placeholder;
+        field.characterLimit = limit;
+        field.lineType = InputField.LineType.SingleLine;
+        field.targetGraphic = bg;
+        return field;
+    }
+}

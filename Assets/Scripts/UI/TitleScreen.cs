@@ -222,8 +222,8 @@ public class TitleScreen : MonoBehaviour
         // 이어하기 · 무한 모드 옆에는 그 버튼이 이어 줄 것(어디까지 왔는지 · 최고 기록)을 적는다
         bool hasSave = continueInfo != null;
         bool hasEndless = endlessInfo != null;
-        const float btnW = 380f, btnH = 54f, step = 62f;
-        float y = 44f;
+        const float btnW = 380f, btnH = 54f, step = 58f;   // 메뉴 열 개까지 화면 안에 들어오게
+        float y = 60f;
 
         Button MenuButton(string id, string label, bool primary, Action onClick, string note)
         {
@@ -243,6 +243,7 @@ public class TitleScreen : MonoBehaviour
         if (hasSave) MenuButton("ContinueButton", "이어하기", true, Continue, continueInfo);
         screen.startButton = MenuButton("StartButton", hasSave ? "스토리 새로 시작" : "스토리 모드", !hasSave, Begin, null);
         if (hasEndless) MenuButton("EndlessButton", "무한 모드", false, Endless, endlessInfo);
+        MenuButton("MultiButton", "멀티 모드", false, MultiLobby.Open, "친구와 대전 · 함께 모험 (방 코드)");
         MenuButton("CompendiumButton", "사전", false, () => CompendiumPanel.Open(bg.transform), "모든 태엽판과 적");
         MenuButton("EditorButton", "편집기", false, ContentEditor.Open, "태엽판 · 적 · 무대 직접 만들기");
         MenuButton("PvButton", "PV 모드", false, PvMode.Begin, "기능을 직접 보며 둘러보기 · 우클릭으로 넘긴다");

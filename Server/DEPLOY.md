@@ -20,6 +20,56 @@
 
 무료 한도는 하루 요청 10만 번입니다. 기록 보기: `npx wrangler d1 execute clockworkroll-ranking --remote --command "SELECT * FROM players ORDER BY loop DESC"`
 
+### 멀티 방 (대전 · 모험)
+
+같은 Worker에 **방(Room)** 기능이 들어 있습니다. 방 하나가 Durable Object 하나이고, SQLite 저장 방식이라 무료 플랜에서 됩니다. 따로 할 일 없이 `Server/cloudflare` 폴더에서 다시 배포하면 됩니다.
+
+```
+npx wrangler deploy
+```
+
+`wrangler.toml`의 `[[durable_objects.bindings]]`(ROOMS)와 `[[migrations]] tag = "v1"`이 처음 배포할 때 Room 클래스를 만듭니다. 이 migration 항목은 지우거나 고치지 말고, 나중에 바꿀 일이 생기면 `v2`를 새로 덧붙입니다.
+
+로컬에서 확인하기:
+
+```
+npx wrangler dev                       # http://127.0.0.1:8787
+node test/room-test.mjs                # 다른 창에서. 다른 주소면 node test/room-test.mjs http://주소
+```
+
+서버는 게임 규칙을 모릅니다 (lockstep). 모든 클라이언트가 같은 씨앗으로 같은 전투를 계산하고, 서버는 입력 메시지에 순번을 붙여 모두에게 같은 순서로 중계만 합니다.
+
+**HTTP**
+
+| 요청 | 응답 |
+|---|---|
+| `POST /api/room/create` `{"mode":"duel"}` 또는 `"adventure"` | `{"code":"K7QX"}` — 4자리, `0 O 1 I L` 없음. 한 주소당 시간당 30개 |
+| `GET /api/room/:code` | `{"mode","count","max","started"}` — `count`는 지금 연결된 사람 수. 없는 방은 404 |
+| `GET /api/room/:code/ws` | WebSocket (`wss://…`). 없는 방은 404 |
+
+정원은 대전 2명, 모험 3명입니다. 코드는 소문자로 넣어도 됩니다.
+
+**WebSocket** (JSON 텍스트, 32KB 넘는 메시지는 무시)
+
+| 보냄 (클라이언트 → 서버) | 받음 |
+|---|---|
+| `{"t":"hello","id":"<플레이어 id>","name":"<이름>"}` (맨 처음) | 나에게 `{"t":"welcome","seat":0,"mode":"duel","host":"<방장 id>","members":[…],"started":false}` |
+| | 정원 초과 `{"t":"error","code":"full"}`, 시작된 방에 새 사람 `{"t":"error","code":"started"}` — 그 뒤 서버가 닫음 |
+| | 이미 있는 id로 다시 오면 같은 seat. 시작된 방이면 welcome 뒤에 `{"t":"replay","log":[…]}` |
+| `{"t":"ready","ready":true}` | 모두에게 `{"t":"members","host":"<id>","members":[…]}` |
+| `{"t":"start","payload":{…}}` (방장만, 한 번) | 모두에게 `{"t":"start","seq":n,"seed":<int>,"payload":{…}}`. 이후 새 사람은 못 들어옴 |
+| `{"t":"msg","payload":{…}}` | 보낸 사람 포함 모두에게 `{"t":"msg","seq":n,"from":<seat>,"payload":{…}}` |
+| `{"t":"ping"}` | 나에게 `{"t":"pong"}` |
+
+- `members`의 한 사람: `{"id","name","seat","ready","connected"}`, seat 순서. 명단이 바뀔 때(입장 · 퇴장 · 재접속 · ready)마다 모두에게 갑니다.
+- `seq`는 방 안에서 1씩 늘고(start도 하나 차지) 모두 같은 순서로 받습니다. 받은 순서대로 처리하면 됩니다.
+- `seed`는 부호 있는 32비트 정수(C# `int`)입니다.
+- `replay.log`에는 시작 뒤 뿌린 `start`와 `msg`가 순서대로 들어 있습니다. 판이 아주 길면(약 512KB 넘게) `replay`가 여러 통으로 나뉘어 올 수 있으니, 온 순서대로 이어 처리합니다.
+- 시작 전에 끊긴 사람은 명단에 `connected:false`로 남고, 방이 차 있을 때 새 사람이 오면 그 자리를 내줍니다. 시작 뒤에는 자리를 계속 지킵니다.
+- 같은 id로 새 연결이 오면 옛 연결은 닫힙니다 (close code 4000).
+- 방장이 나가면 연결된 사람 중 seat가 가장 작은 사람이 방장이 됩니다.
+- 아무도 연결되지 않은 채 2시간이 지나면 방이 지워지고, 그 코드는 다시 쓰일 수 있습니다.
+
 ## Render (한국에서 가까운 싱가포르, HTTPS 자동)
 
 1. https://render.com 에 가입하고 GitHub 계정을 연결합니다.

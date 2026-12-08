@@ -285,8 +285,15 @@ public class BattleManager : MonoBehaviour
     // ─────────────────────────── 전투 시작 ───────────────────────────
 
     /// <summary>GameManager가 전투를 걸 때 호출.</summary>
+    /// <summary>다음 전투의 난수 씨앗 (멀티: 서버가 준 값을 넣는다 — 한 번 쓰면 비운다). 0이면 아무 씨앗</summary>
+    public static int NextSeed;
+
     public void StartBattle(BattleStageData stageData, Unit player)
     {
+        // 규칙 난수의 씨앗: 멀티에서는 모두가 같은 값으로 같은 전투를 계산한다
+        if (NextSeed != 0) BattleRng.Seed(NextSeed); else BattleRng.SeedRandom();
+        NextSeed = 0;
+
         stage = stageData;
         playerUnit = player;
         battleMaxKi = 0;
@@ -493,7 +500,7 @@ public class BattleManager : MonoBehaviour
                 if (glutton)
                 {
                     if (belly.Count == 0) break;
-                    int pick = Random.Range(0, belly.Count);
+                    int pick = BattleRng.Range(0, belly.Count);
                     card = new CardInstance(belly[pick]);
                     belly.RemoveAt(pick);
                 }
@@ -596,18 +603,18 @@ public class BattleManager : MonoBehaviour
         if (e.personalDeck == null || e.personalDeck.Count == 0) return null;
         List<CardData> pool = e.personalDeck.FindAll(c => c != null && IsAttackCard(c) == attack);
         if (pool.Count == 0) pool = e.personalDeck;
-        return new CardInstance(pool[Random.Range(0, pool.Count)]);
+        return new CardInstance(pool[BattleRng.Range(0, pool.Count)]);
     }
 
     /// <summary>공격 태엽판은 아침(1~6시) 안에, 수비 태엽판은 밤(7~12시) 안에서 시작 시각을 고른다</summary>
     private int PickDayNightHour(CardData card, int length, int attempt)
     {
         int maxStart = Mathf.Max(1, ClockHours - length + 1);
-        if (attempt >= 12) return Random.Range(1, maxStart + 1);
+        if (attempt >= 12) return BattleRng.Range(1, maxStart + 1);
         bool attack = IsAttackCard(card);
         int lo = attack ? 1 : NightStartHour;
         int hi = attack ? Mathf.Max(1, NightStartHour - length) : maxStart;
-        return Random.Range(lo, Mathf.Max(lo, hi) + 1);
+        return BattleRng.Range(lo, Mathf.Max(lo, hi) + 1);
     }
 
     /// <summary>낮밤형 적의 모습을 바꾼다 (night = 밤). 이미 그 모습이면 아무 일 없음</summary>
@@ -638,7 +645,7 @@ public class BattleManager : MonoBehaviour
     private int PickEnemyHour(Unit e, int length, int attempt)
     {
         int maxStart = Mathf.Max(1, ClockHours - length + 1);
-        int anyHour = Random.Range(1, maxStart + 1);
+        int anyHour = BattleRng.Range(1, maxStart + 1);
         if (attempt >= 12) return anyHour;
 
         EnemyBehavior b = e.behavior;
@@ -647,15 +654,15 @@ public class BattleManager : MonoBehaviour
         switch (b)
         {
             case EnemyBehavior.Rusher:
-                return Random.Range(1, Mathf.Min(4, maxStart) + 1);
+                return BattleRng.Range(1, Mathf.Min(4, maxStart) + 1);
 
             case EnemyBehavior.Lurker:
-                return Random.Range(Mathf.Max(1, maxStart - 3), maxStart + 1);
+                return BattleRng.Range(Mathf.Max(1, maxStart - 3), maxStart + 1);
 
             case EnemyBehavior.Chimer:
                 List<int> chimes = new List<int>();
                 for (int h = 3; h <= maxStart; h += 3) chimes.Add(h);
-                return chimes.Count > 0 ? chimes[Random.Range(0, chimes.Count)] : anyHour;
+                return chimes.Count > 0 ? chimes[BattleRng.Range(0, chimes.Count)] : anyHour;
 
             default:
                 return anyHour;
@@ -1538,7 +1545,7 @@ public class BattleManager : MonoBehaviour
         if (card.entry == null || !card.entry.absorbed || !playerUnit.IsAlive) return false;
 
         float chance = GameManager.Instance.CorruptionChance(card.entry.corruption);
-        if (Random.value >= chance) return false;
+        if (BattleRng.Value >= chance) return false;
 
         int damage = corruptionBaseDamage + Mathf.Max(0, card.entry.corruption - 1);
         Log($"뒤틀림! [{card.data.cardName}]에 남은 원한이 새어 나온다.");
@@ -1565,7 +1572,7 @@ public class BattleManager : MonoBehaviour
         int max = self.RustedMax(die);
         if (max < die.maxRoll) Log($"  → {self.unitName}의 칸이 녹슬었다! 최댓값 {die.maxRoll} → {max}");
         self.WearRust();   // 굴릴 때마다 녹이 1 벗겨진다
-        return Random.Range(die.minRoll, max + 1);
+        return BattleRng.Range(die.minRoll, max + 1);
     }
 
     private readonly Dictionary<Unit, int> diceRolled = new Dictionary<Unit, int>();   // 이번 라운드에 굴린 칸 수 ([연쇄]용)
@@ -1892,7 +1899,7 @@ public class BattleManager : MonoBehaviour
                         if (roll >= mine.maxRoll) { gain = fx.amount; why = "대박"; }
                         break;
                     case DiceEffectType.Gamble:
-                        if (Random.value < 0.5f) { gain = fx.amount; why = "도박 성공"; }
+                        if (BattleRng.Value < 0.5f) { gain = fx.amount; why = "도박 성공"; }
                         else
                         {
                             bonus -= fx.amount;
@@ -1905,7 +1912,7 @@ public class BattleManager : MonoBehaviour
                         if (self.isPlayer && UsesWater) { gain = Mathf.Min(fx.amount, Water / 2); why = "밀물"; }
                         break;
                     case DiceEffectType.DoubleOrNothing:
-                        if (Random.value < 0.5f) { gain = roll; why = "모! 두 배"; }
+                        if (BattleRng.Value < 0.5f) { gain = roll; why = "모! 두 배"; }
                         else
                         {
                             zeroOut = true;   // 최종 위력 0
@@ -2146,7 +2153,7 @@ public class BattleManager : MonoBehaviour
     {
         if (self == null || !self.IsAlive) return;
         n = Mathf.Max(1, n);
-        int slot = Random.Range(0, 6);
+        int slot = BattleRng.Range(0, 6);
         string result;
         bool good = slot < 4;
         switch (slot)
@@ -2436,7 +2443,7 @@ public class BattleManager : MonoBehaviour
                 break;
 
             case DiceEffectType.CoinFlip:
-                if (Random.value < 0.5f)
+                if (BattleRng.Value < 0.5f)
                 {
                     int heads = opponent != null && opponent.IsAlive ? DealExtraDamage(opponent, fx.amount, "앞면!", statusBuffColor) : 0;
                     Log($"  동전 던지기: 앞면! {(opponent != null ? opponent.unitName : "")}에게 피해 {heads}");
@@ -2994,7 +3001,7 @@ public class BattleManager : MonoBehaviour
             List<string> added = new List<string>();
             for (int i = 0; i < count && options.Count > 0; i++)
             {
-                EnemyTrait t = options[UnityEngine.Random.Range(0, options.Count)];
+                EnemyTrait t = options[BattleRng.Range(0, options.Count)];
                 options.Remove(t);
                 e.extraTraits.Add(new EnemyTraitEntry { trait = t, amount = amount });
                 added.Add(EnemyTypeInfo.Name(t));
@@ -3099,7 +3106,7 @@ public class BattleManager : MonoBehaviour
                 if (!string.IsNullOrWhiteSpace(n) && !used.Contains(n)) free.Add(n);
             }
         }
-        string name = free.Count > 0 ? free[Random.Range(0, free.Count)] : data.enemyName;
+        string name = free.Count > 0 ? free[BattleRng.Range(0, free.Count)] : data.enemyName;
         used.Add(name);
         return name;
     }
@@ -3168,7 +3175,7 @@ public class BattleManager : MonoBehaviour
     private CardInstance GetRandomEnemyCard(Unit enemy)
     {
         if (enemy.personalDeck == null || enemy.personalDeck.Count == 0) return null;
-        CardData data = enemy.personalDeck[Random.Range(0, enemy.personalDeck.Count)];
+        CardData data = enemy.personalDeck[BattleRng.Range(0, enemy.personalDeck.Count)];
         return new CardInstance(data);
     }
 
