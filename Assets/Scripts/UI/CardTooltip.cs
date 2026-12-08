@@ -92,6 +92,8 @@ public class CardTooltip : MonoBehaviour
         return tip;
     }
 
+    private static readonly Vector3[] Corners = new Vector3[4];
+
     void LateUpdate()
     {
         // 태엽판을 골라 시계판이 가운데로 나온 동안은 숨긴다 — 고른 카드 위에 뜬 정보창이 시계판과 설명 줄을 덮었다
@@ -106,7 +108,7 @@ public class CardTooltip : MonoBehaviour
         Camera cam = cardCanvas != null && cardCanvas.renderMode != RenderMode.ScreenSpaceOverlay
             ? cardCanvas.worldCamera : null;
 
-        Vector3[] corners = new Vector3[4];
+        Vector3[] corners = Corners;   // 매 프레임 새 배열을 만들지 않게
         cardRect.GetWorldCorners(corners);   // 0 왼쪽 아래, 1 왼쪽 위, 2 오른쪽 위, 3 오른쪽 아래
         Vector2 screenTop = RectTransformUtility.WorldToScreenPoint(cam, (corners[1] + corners[2]) * 0.5f);
 

@@ -33,8 +33,13 @@ public class UnitStatusLabel : MonoBehaviour
     private const float IconSize = 0.22f;
     private const float NameY = 0.11f;
     private const float IntentY = 0.47f;
-    private class StatusCell { public GameObject root; public SpriteRenderer icon; public TextMesh amount; }
+    private class StatusCell { public GameObject root; public SpriteRenderer icon; public TextMesh amount; public MeshRenderer amountRenderer; }
     private readonly List<StatusCell> cells = new List<StatusCell>();
+    private readonly List<float> cellWidths = new List<float>();          // 매 프레임 배열을 새로 만들지 않게 다시 쓴다
+    private readonly System.Text.StringBuilder statusKey = new System.Text.StringBuilder();
+    private MeshRenderer nameRenderer, intentTitleRenderer, intentDiceRenderer;   // GetComponent를 매 프레임 부르지 않게
+    private int statusTick;   // 상태이상 목록은 몇 프레임에 한 번만 다시 모은다 (이름표마다 어긋나게)
+    private static readonly List<DiceInfo.StatusEntry> NoEntries = new List<DiceInfo.StatusEntry>();
     private int activeCells;
     private float statusRowWidth;
     private int lastHp = -1;
@@ -157,6 +162,13 @@ public class UnitStatusLabel : MonoBehaviour
     private float lift, targetLift;          // 위로 비켜 선 거리 (월드, 카메라 위쪽 방향). lift는 targetLift를 부드럽게 따라간다
     private static int resolvedFrame = -1;
 
+    // 겹침 계산용 목록 — 매 프레임 새로 만들면 쓰레기가 쌓여 GC가 잦아진다
+    private static readonly List<UnitStatusLabel> overlapLabels = new List<UnitStatusLabel>();
+    private static readonly List<Rect> overlapRects = new List<Rect>(), overlapPlaced = new List<Rect>();
+    private static readonly List<float> overlapPpw = new List<float>();
+    private static readonly List<int> overlapOrder = new List<int>();
+    private static readonly System.Comparison<int> ByBottom = (a, b) => overlapRects[a].yMin.CompareTo(overlapRects[b].yMin);
+
     private Vector3 BasePosition()
     {
         if (target.bodyRenderer == null) return target.transform.position + Vector3.up * 2.2f;
@@ -175,9 +187,9 @@ public class UnitStatusLabel : MonoBehaviour
         if (cam == null) return;
 
         const float marginPx = 4f;
-        List<UnitStatusLabel> list = new List<UnitStatusLabel>();
-        List<Rect> rects = new List<Rect>();
-        List<float> pxPerWorld = new List<float>();
+        List<UnitStatusLabel> list = overlapLabels; list.Clear();
+        List<Rect> rects = overlapRects; rects.Clear();
+        List<float> pxPerWorld = overlapPpw; pxPerWorld.Clear();
         foreach (UnitStatusLabel l in labels.Values)
         {
             if (l == null || l.target == null || !l.isActiveAndEnabled || l.box == null) continue;
@@ -196,11 +208,11 @@ public class UnitStatusLabel : MonoBehaviour
         }
 
         // 화면 아래쪽 이름표부터 자리를 잡는다
-        List<int> order = new List<int>();
+        List<int> order = overlapOrder; order.Clear();
         for (int i = 0; i < list.Count; i++) order.Add(i);
-        order.Sort((a, b) => rects[a].yMin.CompareTo(rects[b].yMin));
+        order.Sort(ByBottom);
 
-        List<Rect> placed = new List<Rect>();
+        List<Rect> placed = overlapPlaced; placed.Clear();
         foreach (int i in order)
         {
             Rect r = rects[i];
@@ -272,10 +284,16 @@ public class UnitStatusLabel : MonoBehaviour
 
     private void UpdateStatus()
     {
-        List<DiceInfo.StatusEntry> entries = target.IsAlive ? DiceInfo.StatusEntries(target) : new List<DiceInfo.StatusEntry>();
+        // 상태이상 목록은 4프레임에 한 번만 다시 모은다 (목록 · 글자 열쇠를 매 프레임 만들면 이름표마다 쓰레기가 쌓인다)
+        if (statusTick == 0) statusTick = 1 + (GetInstanceID() & 3);
+        bool rescan = lastStatus == null || cells.Count < activeCells || (Time.frameCount + statusTick) % 4 == 0;
+        if (!rescan) { LayoutStatusRow(); return; }
+
+        List<DiceInfo.StatusEntry> entries = target.IsAlive ? DiceInfo.StatusEntries(target) : NoEntries;
 
         // 바뀐 게 없으면 그대로 (매 프레임 글자를 새로 넣지 않게)
-        System.Text.StringBuilder key = new System.Text.StringBuilder();
+        System.Text.StringBuilder key = statusKey;
+        key.Length = 0;
         foreach (DiceInfo.StatusEntry e in entries) key.Append((int)e.kind).Append(':').Append(e.now).Append('/').Append(e.next).Append(';');
         string status = key.ToString();
         if (cells.Count < activeCells) lastStatus = null;   // 플레이 중 스크립트 다시 불러오기로 칸 목록만 비었으면 다시 만든다
@@ -315,13 +333,15 @@ public class UnitStatusLabel : MonoBehaviour
 
         const float gapIconText = 0.03f, gapCells = 0.1f;
         float s = Mathf.Max(0.01f, transform.lossyScale.x);
-        float[] widths = new float[activeCells];
+        List<float> widths = cellWidths;
+        widths.Clear();
         float total = 0f;
         for (int i = 0; i < activeCells; i++)
         {
-            float textW = string.IsNullOrEmpty(cells[i].amount.text) ? 0f
-                : cells[i].amount.GetComponent<MeshRenderer>().bounds.size.x / s;
-            widths[i] = IconSize + (textW > 0f ? gapIconText + textW : 0f);
+            StatusCell cell = cells[i];
+            if (cell.amountRenderer == null) cell.amountRenderer = cell.amount.GetComponent<MeshRenderer>();
+            float textW = string.IsNullOrEmpty(cell.amount.text) ? 0f : cell.amountRenderer.bounds.size.x / s;
+            widths.Add(IconSize + (textW > 0f ? gapIconText + textW : 0f));
             total += widths[i] + (i > 0 ? gapCells : 0f);
         }
 
@@ -366,11 +386,13 @@ public class UnitStatusLabel : MonoBehaviour
 
         // bounds는 월드 크기라 이름표 배율(ScreenScale)로 나눠서 잰다
         float s = Mathf.Max(0.01f, transform.lossyScale.x);
-        float width = Mathf.Max(Width, nameText.GetComponent<MeshRenderer>().bounds.size.x / s + 0.24f);   // 긴 별명도 상자 안에
+        if (nameRenderer == null) nameRenderer = nameText.GetComponent<MeshRenderer>();
+        if (intentTitleRenderer == null) intentTitleRenderer = intentTitle.GetComponent<MeshRenderer>();
+        if (intentDiceRenderer == null) intentDiceRenderer = intentDice.GetComponent<MeshRenderer>();
+        float width = Mathf.Max(Width, nameRenderer.bounds.size.x / s + 0.24f);   // 긴 별명도 상자 안에
         if (hasIntent)
         {
-            float textWidth = Mathf.Max(intentTitle.GetComponent<MeshRenderer>().bounds.size.x,
-                                        intentDice.GetComponent<MeshRenderer>().bounds.size.x) / s;
+            float textWidth = Mathf.Max(intentTitleRenderer.bounds.size.x, intentDiceRenderer.bounds.size.x) / s;
             width = Mathf.Max(width, textWidth + 0.24f);
         }
         if (hasStatus)

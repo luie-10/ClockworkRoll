@@ -28,6 +28,7 @@ public class BossSkillCutIn : MonoBehaviour
         if (owner == null || card == null) return 0f;
         if (instance == null) instance = Build();
         if (instance.running != null) instance.StopCoroutine(instance.running);
+        instance.gameObject.SetActive(true);   // 꺼진 오브젝트에선 코루틴이 안 돌아 컷인이 한 번도 안 나왔다
         instance.running = instance.StartCoroutine(instance.Run(owner, card, color));
         return Total - 0.2f;
     }

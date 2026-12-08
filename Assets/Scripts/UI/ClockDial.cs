@@ -139,9 +139,17 @@ public class ClockDial : MonoBehaviour
         }
     }
 
+    private int blurAge = -1;   // 흐린 배경을 찍은 뒤 지난 프레임 (-1 = 아직 안 찍음)
+
     void LateUpdate()
     {
-        if (focus > 0f) RefreshBlur();
+        // 흐린 배경은 무대를 한 번 더 그리는 일이라 비싸다: 처음 열릴 때 바로 찍고, 그 뒤로는 3프레임에 한 번만 (뿌옇게 번진 그림이라 차이가 안 보인다)
+        if (focus <= 0f) { blurAge = -1; return; }
+        if (blurAge < 0 || ++blurAge >= 3)
+        {
+            RefreshBlur();
+            blurAge = 0;
+        }
     }
 
     /// <summary>무대를 작게 찍어 여러 번 줄인 뒤 크게 펼친다 → 뿌옇게 번진 배경 (셰이더 없이)</summary>
@@ -598,7 +606,7 @@ public class ClockDial : MonoBehaviour
 
         centerText.text = bm.Phase == BattleManager.BattlePhase.EnemyTurn
             ? $"<b>{bm.CurrentHour}시</b>"
-            : pending != null ? $"<color={UITheme.HexKi}>{pending.cardName}</color>\n{previewLength}칸" : "계획";
+            : pending != null ? $"<color={UITheme.HexKi}>{pending.cardName}</color>\n{previewLength}칸" : "";
         if (bm.ClockReversed) centerText.text += "\n<color=#8fe6ff><size=17>↺ 역행 12→1시</size></color>";   // 시간 영감: 이번 라운드는 거꾸로
 
         if (pending != null && hoveredHour > 0)

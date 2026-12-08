@@ -27,7 +27,7 @@ public class VictoryScreen : MonoBehaviour
     private Text bannerText, subText, hintText;
     private RectTransform cardRow, cardScroll;   // cardRow = 격자 (스크롤되는 내용), cardScroll = 보이는 창
     private ScrollRect scroll;
-    private Button confirmButton;
+    private Button confirmButton, skipButton;
     private Text confirmLabel;
 
     private readonly List<CardData> pool = new List<CardData>();
@@ -75,6 +75,7 @@ public class VictoryScreen : MonoBehaviour
         root.gameObject.SetActive(true);
         cardScroll.gameObject.SetActive(false);
         confirmButton.gameObject.SetActive(false);
+        skipButton.gameObject.SetActive(false);
         subText.text = "";
         hintText.text = "";
 
@@ -119,11 +120,12 @@ public class VictoryScreen : MonoBehaviour
         {
             subText.text = pickCount > 1
                 ? $"쓰러뜨린 적의 기억을 삼킨다: <color={UITheme.HexGold}>최대 {pickCount}장</color> 고르기"
-                : $"쓰러뜨린 적의 기억을 삼킨다: <color={UITheme.HexGold}>{pickCount}장</color> 고르기";
+                : $"쓰러뜨린 적의 기억 <color={UITheme.HexGold}>한 장</color>을 삼킬 수 있다  <color={UITheme.HexMuted}>· 싫으면 건너뛰기</color>";
             BuildCards(ownedSources);
             cardScroll.gameObject.SetActive(true);
             scroll.verticalNormalizedPosition = 1f;   // 맨 위부터
             confirmButton.gameObject.SetActive(true);
+            skipButton.gameObject.SetActive(true);
             RefreshPicks();
             while (!confirmed)
             {
@@ -205,6 +207,13 @@ public class VictoryScreen : MonoBehaviour
         o.effectDistance = new Vector2(1f, -1f);
     }
 
+    /// <summary>[건너뛰기]: 고른 것을 비우고 아무것도 삼키지 않은 채 넘어간다</summary>
+    private void SkipPick()
+    {
+        picked.Clear();
+        confirmed = true;
+    }
+
     private void Toggle(int index)
     {
         CardData card = pool[index];
@@ -223,10 +232,11 @@ public class VictoryScreen : MonoBehaviour
             cardFrames[i].GetComponent<CardHover>().baseScale = on ? 1.06f : 1f;
         }
 
-        // 장력으로 늘어난 장수는 "최대" — 뒤틀림이 무서우면 덜 삼켜도 된다 (최소 1장)
+        // 고르면 [흡수]가 켜진다. 안 삼키고 싶으면 옆의 [건너뛰기]
         bool ready = picked.Count >= 1 && picked.Count <= pickCount;
         confirmButton.interactable = ready;
-        confirmLabel.text = ready ? $"흡수 ({picked.Count}/{pickCount}장)" : $"0 / {pickCount}장 선택";
+        confirmLabel.text = !ready ? (pickCount > 1 ? $"0 / {pickCount}장 선택" : "1장 고르기")
+                          : pickCount > 1 ? $"흡수 ({picked.Count}/{pickCount}장)" : "흡수";
         hintText.text = pool.Count > 6
             ? $"마우스를 올리면 자세히 · 클릭해서 고르기 · <color={UITheme.HexBrass}>마우스 휠로 스크롤해서 더 보기</color>"
             : "마우스를 올리면 자세히 · 클릭해서 고르기";
@@ -309,11 +319,17 @@ public class VictoryScreen : MonoBehaviour
         screen.hintText = UIBuilder.Label("Hint", dim.transform, "", 22, UITheme.TextMuted, TextAnchor.MiddleCenter);
         UIBuilder.Place(screen.hintText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -240f), new Vector2(1100f, 40f));
 
+        // [흡수] (고른 기억을 삼킨다) · [건너뛰기] (아무것도 안 삼키고 넘어간다 — 뒤틀림이 싫거나 덱을 가볍게 두고 싶을 때)
         screen.confirmButton = UIBuilder.Button("Confirm", dim.transform, "흡수", UITheme.BrassFill, 32);
         UITheme.StyleButton(screen.confirmButton, true, 28);
-        UIBuilder.Place((RectTransform)screen.confirmButton.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -300f), new Vector2(300f, 72f));
+        UIBuilder.Place((RectTransform)screen.confirmButton.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-160f, -300f), new Vector2(300f, 72f));
         screen.confirmLabel = screen.confirmButton.GetComponentInChildren<Text>();
         screen.confirmButton.onClick.AddListener(() => screen.confirmed = true);
+
+        screen.skipButton = UIBuilder.Button("Skip", dim.transform, "건너뛰기", UITheme.InkSolid, 28);
+        UITheme.StyleButton(screen.skipButton, false, 26);
+        UIBuilder.Place((RectTransform)screen.skipButton.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(160f, -300f), new Vector2(300f, 72f));
+        screen.skipButton.onClick.AddListener(screen.SkipPick);
 
         dim.gameObject.SetActive(false);
         return screen;

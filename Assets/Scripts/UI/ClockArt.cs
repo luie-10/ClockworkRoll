@@ -67,7 +67,7 @@ public static class ClockArt
 
                 // 바닥 그림자 (원판 밖으로 번진다, 아래쪽이 조금 더 짙다)
                 float shadowR = Mathf.Sqrt(u * u + (v + 0.03f) * (v + 0.03f));
-                Over(ref c, new Color(0f, 0f, 0f, 1f), 0.5f * Mathf.SmoothStep(FacePad, 0.96f, shadowR));
+                Over(ref c, new Color(0f, 0f, 0f, 1f), 0.5f * Fade(0.96f, FacePad, shadowR));
 
                 // 칸이 놓이는 바깥 고리 (어두운 판)
                 float track = 0.062f + 0.02f * Mathf.InverseLerp(InnerRingOuter, 1f, r);
@@ -239,6 +239,14 @@ public static class ClockArt
     }
 
     // ─────────────────────────── 도우미 ───────────────────────────
+
+    /// <summary>x가 inner 안쪽이면 1, outer 바깥이면 0, 그 사이는 부드럽게 줄어든다.
+    /// (Mathf.SmoothStep은 GLSL smoothstep이 아니라 두 값 사이의 보간이라 그림자 끝이 0으로 안 떨어졌다 → 문자판 뒤 네모)</summary>
+    private static float Fade(float inner, float outer, float x)
+    {
+        float t = Mathf.Clamp01((x - inner) / (outer - inner));
+        return 1f - t * t * (3f - 2f * t);
+    }
 
     /// <summary>d가 0을 넘는 곳이 1, 경계는 폭 aa로 부드럽게</summary>
     private static float Step(float d, float aa)

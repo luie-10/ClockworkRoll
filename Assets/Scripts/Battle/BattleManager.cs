@@ -15,7 +15,7 @@ using UnityEngine.UI;
 ///        - 동점은 양쪽 모두 무효
 ///        - 회피 성공 보상은 태엽판마다 회피 칸의 [맞물림 승리시] 효과로 정한다
 /// [장력] 서로의 칸이 맞부딪힐 때마다 차오른다 (0~3단계, 전투 동안 유지).
-///        단계만큼 승리 시 삼킬 수 있는 태엽판이 늘고, 장력 단계가 필요한 태엽판을 낼 수 있게 된다.
+///        장력 단계가 필요한 태엽판을 낼 수 있게 된다. (승리 보상은 장력과 상관없이 언제나 1장)
 /// [뒤틀림] 흡수 카드(◈) 사용 시 확률적으로 발동해 사용자가 피해를 입는다.
 /// [연출] 공격자가 응답자 곁으로 이동, 카메라 포커스.
 /// </summary>
@@ -315,6 +315,9 @@ public class BattleManager : MonoBehaviour
         {
             Text label = endTurnButton.GetComponentInChildren<Text>();
             if (label != null) label.text = "시계 진행 ▶";
+            // 오른쪽 아래 구석 (손패 부채꼴의 오른쪽 빈자리) — 화면 가운데 높이에 떠 있으면 무대와 겹쳐 잘 안 보인다
+            RectTransform endRt = (RectTransform)endTurnButton.transform;
+            UIBuilder.Place(endRt, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-28f, 26f), new Vector2(260f, 84f));
             EndTurnNudge.Ensure(endTurnButton);   // 낼 카드가 없으면 버튼 둘레가 빛나 재촉한다
             EnsureAutoButton();
         }
@@ -1014,7 +1017,7 @@ public class BattleManager : MonoBehaviour
         TensionPoints = Mathf.Min(max, TensionPoints + amount);
         if (TensionStage > before)
         {
-            Log($"<color={UITheme.HexTension}>장력 {TensionStage}단계!</color> 삼킬 수 있는 기억 +{TensionStage}");
+            Log($"<color={UITheme.HexTension}>장력 {TensionStage}단계!</color> 장력이 필요한 태엽판을 쓸 수 있다");
             TensionGauge.Pulse();
             if (StageLighting.Instance != null) StageLighting.Instance.SetEmotion(TensionStage);   // 장력이 오를수록 무대 조명이 달아오른다
             if (clashFx && playerUnit != null) StatusPopup(playerUnit, $"장력 {TensionStage}단계!", tensionColor);
@@ -2923,9 +2926,8 @@ public class BattleManager : MonoBehaviour
         }
 
         List<CardData> picked = null;
-        int pickCount = 1 + TensionStage;   // 장력 단계만큼 더 삼킬 수 있다
-        Log(TensionStage > 0 ? $"장력 {TensionStage}단계: 적의 기억 {pickCount}개를 삼킬 수 있다."
-                             : "적의 기억 하나를 삼킬 수 있다.");
+        const int pickCount = 1;   // 언제나 한 장 (장력으로 늘지 않는다) — 고르지 않고 넘어가도 된다
+        Log("적의 기억 하나를 삼킬 수 있다 (안 삼키고 넘어가도 된다).");
         yield return VictoryScreen.Play(this, pickCount, spoils, GameManager.Instance.AbsorbedSourceNames(), p => picked = p);
 
         GameManager.Instance.OnBattleWon(picked);
@@ -3193,7 +3195,7 @@ public class BattleManager : MonoBehaviour
         {
             switch (Phase)
             {
-                case BattlePhase.PlayerTurn: phaseText.text = $"<color={UITheme.HexKi}>계획: 태엽판을 시계판에</color>"; break;
+                case BattlePhase.PlayerTurn: phaseText.text = ""; break;   // 계획 단계는 따로 적지 않는다 (시계판과 손패가 말해 준다)
                 case BattlePhase.EnemyTurn:  phaseText.text = $"<color={UITheme.HexBrass}>시계 진행 {CurrentHour}시</color>"; break;
                 case BattlePhase.End:        phaseText.text = "전투 종료"; break;
                 default:                     phaseText.text = ""; break;

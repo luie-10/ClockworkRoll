@@ -81,6 +81,9 @@ public class UIScale : MonoBehaviour
         float v = Value;
         bool changed = force || !Mathf.Approximately(v, applied);
         applied = v;
+        // 배율 100%면 새 캔버스도 손댈 게 없다 → 장면 전체를 뒤지는 검색을 건너뛴다 (0.25초마다 돌던 비싼 검색)
+        // 나중에 배율을 바꾸면 그때 모든 캔버스의 원래 값을 처음 기록하는데, 100%인 동안엔 안 건드렸으니 그대로 원래 값이다
+        if (!changed && Mathf.Approximately(v, 1f)) return;
 
         CanvasScaler[] scalers = FindObjectsByType<CanvasScaler>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (CanvasScaler s in scalers)

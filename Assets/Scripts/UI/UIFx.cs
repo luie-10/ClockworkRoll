@@ -250,8 +250,8 @@ public class PhaseBanner : MonoBehaviour
             bool inBattle = GameManager.Instance == null || GameManager.Instance.State == GameManager.GameState.Battle;
             if (inBattle && !VictoryScreen.IsOpen)
             {
-                if (lastPhase == BattleManager.BattlePhase.PlayerTurn) Play("계  획", UITheme.Ki);
-                else if (lastPhase == BattleManager.BattlePhase.EnemyTurn) Play("시 계  진 행", UITheme.Brass);
+                // 계획 단계는 배너 없이 바로 (시계 진행만 알린다)
+                if (lastPhase == BattleManager.BattlePhase.EnemyTurn) Play("시 계  진 행", UITheme.Brass);
             }
         }
 

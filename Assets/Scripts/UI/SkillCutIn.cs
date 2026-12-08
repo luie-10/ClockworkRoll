@@ -38,6 +38,7 @@ public class SkillCutIn : MonoBehaviour
         if (instance.running != null) instance.StopCoroutine(instance.running);
         bool fromLeft = owner == null || owner.isPlayer;
         bool artTier = IsMasterwork(card);
+        instance.gameObject.SetActive(true);   // 꺼진 오브젝트에선 코루틴이 안 돌아 컷인이 한 번도 안 나왔다
         instance.running = instance.StartCoroutine(instance.Run(card, owner, fromLeft, artTier));
         return artTier ? 0.85f : 0.55f;
     }
