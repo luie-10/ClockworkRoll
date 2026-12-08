@@ -122,6 +122,28 @@ public class MultiLobby : MonoBehaviour
         });
     }
 
+    /// <summary>시험용 (MultiTestBot): 대기실을 열고 이 코드의 방으로 들어간다</summary>
+    public static void JoinCode(string code)
+    {
+        Open();
+        instance.codeInput.text = code;
+        instance.JoinByCode();
+    }
+
+    /// <summary>시험용: 방장이고 minPlayers명 이상 모두 준비됐으면 시작</summary>
+    public static void StartIfReady(int minPlayers)
+    {
+        if (instance == null || NetClient.Instance == null || NetClient.Instance.Members.Length < minPlayers) return;
+        string why;
+        if (instance.CanStart(out why)) instance.StartGame();
+    }
+
+    /// <summary>시험용: 아직 준비하지 않았으면 준비</summary>
+    public static void ReadyUp()
+    {
+        if (instance != null && !instance.myReady && NetClient.InRoom && !MultiSession.Active) instance.ToggleReady();
+    }
+
     private void JoinByCode()
     {
         if (busy) return;
@@ -201,6 +223,7 @@ public class MultiLobby : MonoBehaviour
         else if (m.t == "start")
         {
             MultiSession.Begin(m, NetClient.Instance.Seat);
+            if (MultiSession.IsAdventure) { CoopRun.StartRun(); return; }   // 모험: 무한 모드식 지도를 함께
             if (roomPage.activeSelf) Refresh();
         }
     }

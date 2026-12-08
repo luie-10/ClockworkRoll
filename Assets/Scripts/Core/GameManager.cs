@@ -260,6 +260,13 @@ public class GameManager : MonoBehaviour
     private void EnterBattle(BattleStageData stage, string caption)
     {
         if (IsEndless) ApplyEndlessBoost(endlessBossBattle);
+        if (CoopRun.Active)
+        {
+            // 협동: 다른 사람의 자리를 세우고, 모두 같은 씨앗으로 같은 전투를 계산한다
+            BattleManager.NextAllies = CoopRun.BuildAllies();
+            BattleManager.NextLocalSeat = MultiSession.MySeat;
+            BattleManager.NextSeed = CoopRun.NextBattleSeed();
+        }
         Action begin = () =>
         {
             SetState(GameState.Battle);
@@ -619,12 +626,7 @@ public class GameManager : MonoBehaviour
         };
         if (routePath != null) s.routePath.AddRange(routePath);
         foreach (RunItem item in OwnedItems) if (item != null) s.items.Add(item.name);
-        foreach (DeckEntry e in OwnedDeck)
-        {
-            if (e == null || e.data == null) continue;
-            // 흡수한 태엽판은 실행 중에 만든 복제본이라 원본의 카드 이름으로 적어 둔다
-            s.deck.Add(new SavedCard { card = e.absorbed ? e.sourceName : e.data.name, absorbed = e.absorbed, corruption = e.corruption, sourceName = e.sourceName });
-        }
+        s.deck.AddRange(SavedDeck());   // 흡수한 태엽판은 실행 중에 만든 복제본이라 원본의 카드 이름으로 적어 둔다
         SaveSystem.Write(s);
     }
 
@@ -633,32 +635,7 @@ public class GameManager : MonoBehaviour
     {
         if (s.chapterIndex < 0 || s.chapterIndex >= chapters.Count || playerUnit == null) return false;
 
-        // 덱: 이름으로 태엽판 에셋을 다시 찾는다
-        Dictionary<string, CardData> byAsset = new Dictionary<string, CardData>(), byName = new Dictionary<string, CardData>();
-        foreach (CardData card in AllCards())
-        {
-            if (!byAsset.ContainsKey(card.name)) byAsset[card.name] = card;
-            if (!string.IsNullOrEmpty(card.cardName) && !byName.ContainsKey(card.cardName)) byName[card.cardName] = card;
-        }
-        List<DeckEntry> deck = new List<DeckEntry>();
-        foreach (SavedCard sc in s.deck)
-        {
-            if (sc == null || string.IsNullOrEmpty(sc.card)) continue;
-            CardData card;
-            if (sc.absorbed ? !byName.TryGetValue(sc.card, out card) && !byAsset.TryGetValue(sc.card, out card)
-                            : !byAsset.TryGetValue(sc.card, out card) && !byName.TryGetValue(sc.card, out card))
-            {
-                Debug.LogWarning($"이어하기: 태엽판 [{sc.card}]을(를) 찾지 못해 덱에서 뺐습니다.");
-                continue;
-            }
-            if (sc.absorbed)
-            {
-                CardData clone = Instantiate(card);
-                clone.name = card.cardName + " ❖";
-                deck.Add(new DeckEntry(clone, true, Mathf.Max(1, sc.corruption), sc.sourceName));
-            }
-            else deck.Add(new DeckEntry(card, false, 0));
-        }
+        List<DeckEntry> deck = DeckFromSaved(s.deck);
         if (deck.Count == 0) return false;
 
         OwnedDeck = deck;
@@ -692,6 +669,62 @@ public class GameManager : MonoBehaviour
         return true;
     }
 
+    /// <summary>덱을 이름 목록으로 (저장 · 멀티 모험에서 다른 사람에게 알릴 때). 흡수한 태엽판은 원본의 카드 이름으로</summary>
+    public List<SavedCard> SavedDeck()
+    {
+        List<SavedCard> list = new List<SavedCard>();
+        if (OwnedDeck == null) return list;
+        foreach (DeckEntry e in OwnedDeck)
+        {
+            if (e == null || e.data == null) continue;
+            list.Add(new SavedCard { card = e.absorbed ? e.sourceName : e.data.name, absorbed = e.absorbed, corruption = e.corruption, sourceName = e.sourceName });
+        }
+        return list;
+    }
+
+    /// <summary>이름 목록 → 덱 (태엽판 에셋을 이름으로 다시 찾는다. 못 찾은 장은 뺀다)</summary>
+    public List<DeckEntry> DeckFromSaved(List<SavedCard> saved)
+    {
+        Dictionary<string, CardData> byAsset = new Dictionary<string, CardData>(), byName = new Dictionary<string, CardData>();
+        foreach (CardData card in AllCards())
+        {
+            if (!byAsset.ContainsKey(card.name)) byAsset[card.name] = card;
+            if (!string.IsNullOrEmpty(card.cardName) && !byName.ContainsKey(card.cardName)) byName[card.cardName] = card;
+        }
+        List<DeckEntry> deck = new List<DeckEntry>();
+        if (saved == null) return deck;
+        foreach (SavedCard sc in saved)
+        {
+            if (sc == null || string.IsNullOrEmpty(sc.card)) continue;
+            CardData card;
+            if (sc.absorbed ? !byName.TryGetValue(sc.card, out card) && !byAsset.TryGetValue(sc.card, out card)
+                            : !byAsset.TryGetValue(sc.card, out card) && !byName.TryGetValue(sc.card, out card))
+            {
+                Debug.LogWarning($"태엽판 [{sc.card}]을(를) 찾지 못해 덱에서 뺐습니다.");
+                continue;
+            }
+            if (sc.absorbed)
+            {
+                CardData clone = Instantiate(card);
+                clone.name = card.cardName + " ❖";
+                deck.Add(new DeckEntry(clone, true, Mathf.Max(1, sc.corruption), sc.sourceName));
+            }
+            else deck.Add(new DeckEntry(card, false, 0));
+        }
+        return deck;
+    }
+
+    /// <summary>캐릭터의 시작 덱 (캐릭터에 덱이 없으면 이야기의 시작 덱)</summary>
+    public List<DeckEntry> StartingDeckOf(CharacterData ch)
+    {
+        List<CardData> cards = ch != null && ch.startingDeck != null && ch.startingDeck.Count > 0
+            ? ch.startingDeck
+            : story != null ? story.startingDeck : startingDeck;
+        List<DeckEntry> deck = new List<DeckEntry>();
+        if (cards != null) foreach (CardData c in cards) if (c != null) deck.Add(new DeckEntry(c, false, 0));
+        return deck;
+    }
+
     /// <summary>이 이야기에 나오는 모든 태엽판 (시작 덱 · 보상 · 적의 덱)</summary>
     private List<CardData> AllCards()
     {
@@ -723,9 +756,18 @@ public class GameManager : MonoBehaviour
         return all;
     }
 
+    /// <summary>멀티 판에서 나간다 (방을 떠나고 판 정보를 비운다)</summary>
+    private static void LeaveMulti()
+    {
+        if (!MultiSession.Active) return;
+        if (NetClient.Instance != null) NetClient.Instance.Leave();
+        MultiSession.End();
+    }
+
     /// <summary>[저장하고 나가기] — 시작 화면으로 돌아간다. 진행은 이미 저장돼 있다 (챕터 시작 · 갈래길 칸마다)</summary>
     public void QuitToTitle()
     {
+        LeaveMulti();
         TestStage = null;
         Time.timeScale = 1f;
         skipTitleOnce = false;
@@ -800,7 +842,7 @@ public class GameManager : MonoBehaviour
         lastEndlessBoss = null;
         constraintStacks.Clear();
         constraintOrder.Clear();
-        if (!string.IsNullOrEmpty(rankingServerUrl)) Ranking.BeginRun();   // 서버에 판을 연다 (기록은 이 판의 회차 통과로만 오른다)
+        if (!string.IsNullOrEmpty(rankingServerUrl) && !CoopRun.Active) Ranking.BeginRun();   // 협동 모험은 랭킹에 올리지 않는다   // 서버에 판을 연다 (기록은 이 판의 회차 통과로만 오른다)
         ChapterIndex = Mathf.Max(0, chapters.FindIndex(c => c != null && c.battle != null));
         NextEndlessLoop();
     }
@@ -823,7 +865,15 @@ public class GameManager : MonoBehaviour
         pendingEndlessBoss = PickEndlessBoss(true);
         string bossLabel = DemoReveal && pendingEndlessBoss != null ? pendingEndlessBoss.stageName : BattleManager.HiddenName;
         SetState(GameState.Route);
-        RouteScreen.Play(routeRows, fallback, fights, elites, $"{EndlessLoop}회차 · {bossLabel}", EndlessBoss, backdrops: backdrops);
+        string label = CoopRun.Active ? $"함께 {EndlessLoop}회차 · {bossLabel}" : $"{EndlessLoop}회차 · {bossLabel}";
+        RouteScreen.Play(routeRows, fallback, fights, elites, label, EndlessBoss,
+                         resumeSeed: CoopRun.Active ? CoopRun.MapSeed(EndlessLoop) : 0, backdrops: backdrops);   // 협동: 모두 같은 지도
+    }
+
+    /// <summary>모두가 같아야 하는 무작위 (협동 모험이면 판의 공용 난수, 아니면 보통 난수)</summary>
+    public static int SharedRange(int min, int max)
+    {
+        return CoopRun.Active ? CoopRun.Range(min, max) : UnityEngine.Random.Range(min, max);
     }
 
     /// <summary>챕터 보스 무대 중 하나 (방금 나온 보스는 되도록 피한다)</summary>
@@ -838,7 +888,7 @@ public class GameManager : MonoBehaviour
         }
         if (bosses.Count == 0) return null;
         if (bosses.Count > 1 && lastEndlessBoss != null) bosses.Remove(lastEndlessBoss);
-        BattleStageData pick = bosses[UnityEngine.Random.Range(0, bosses.Count)];
+        BattleStageData pick = bosses[SharedRange(0, bosses.Count)];
         if (remember) lastEndlessBoss = pick;
         return pick;
     }
@@ -850,13 +900,14 @@ public class GameManager : MonoBehaviour
         pendingEndlessBoss = null;
         if (boss == null) { NextEndlessLoop(); return; }
         endlessBossBattle = true;
-        BattleManager.NextBackdrop = (BackdropType)UnityEngine.Random.Range(0, Enum.GetValues(typeof(BackdropType)).Length);
+        BattleManager.NextBackdrop = (BackdropType)SharedRange(0, Enum.GetValues(typeof(BackdropType)).Length);
         EnterBattle(boss, DemoReveal ? $"{EndlessLoop}회차 보스: {boss.stageName}" : $"{EndlessLoop}회차 보스: 정체 불명");
     }
 
     /// <summary>쓰러졌을 때: 서버의 판을 닫고 순위를 패배 화면에 덧붙인다</summary>
     private void EndEndlessRun()
     {
+        if (CoopRun.Active) { GameStatePanel.ExtraLine = $"<color={UITheme.HexMuted}>함께 {EndlessLoop}회차까지 올라갔다</color>"; return; }
         if (string.IsNullOrEmpty(rankingServerUrl)) return;
         GameStatePanel.ExtraLine = $"<color={UITheme.HexMuted}>랭킹 서버에 기록을 올리는 중…</color>";
         Ranking.EndRun(r =>
@@ -894,6 +945,12 @@ public class GameManager : MonoBehaviour
     /// <summary>무한 모드에서 이겼을 때: 지도 전투면 지도로, 보스면 기록 · 회복하고 다음 회차</summary>
     private void OnEndlessWon(List<CardData> absorbed)
     {
+        // 협동: 싸우다 쓰러진 사람은 편이 이기면 체력 30%로 일어난다
+        if (CoopRun.Active && playerUnit != null && !playerUnit.IsAlive)
+        {
+            playerUnit.RestoreVitals(playerUnit.MaxHp, Mathf.Max(1, Mathf.CeilToInt(playerUnit.MaxHp * 0.3f)));
+            Debug.Log($"[모험] 쓰러졌던 {playerUnit.unitName}이(가) 일어났다 (체력 {playerUnit.Hp})");
+        }
         if (absorbed != null && absorbed.Count > 0) AbsorbCards(absorbed);
         foreach (RunItem item in OwnedItems)
             if (item != null && item.onBattleWon != null) item.onBattleWon(this);
@@ -909,6 +966,13 @@ public class GameManager : MonoBehaviour
 
         endlessBossBattle = false;
         if (lastEndlessBoss != null) Debug.Log($"{EndlessLoop}회차 보스의 정체: {lastEndlessBoss.stageName}");
+        if (CoopRun.Active)
+        {
+            // 협동: 기록 · 제약 없이 회복하고 다음 회차 (쓰러진 사람은 위에서 이미 일어났다)
+            if (playerUnit != null && endlessLoopHealRatio > 0f) playerUnit.Heal(Mathf.CeilToInt(playerUnit.MaxHp * endlessLoopHealRatio));
+            NextEndlessLoop();
+            return;
+        }
         if (EndlessLoop > EndlessBest) { try { PlayerPrefs.SetInt(EndlessBestKey, EndlessLoop); PlayerPrefs.Save(); } catch { } }
         if (!string.IsNullOrEmpty(rankingServerUrl)) Ranking.Checkpoint(EndlessLoop);   // 보스를 넘길 때마다 서명해서 올린다 (도중에 꺼도 기록이 남게)
         float healRatio = endlessLoopHealRatio;
@@ -990,6 +1054,7 @@ public class GameManager : MonoBehaviour
     /// <summary>패배 UI의 버튼에 연결해서 사용. 씬을 다시 불러 덱·챕터까지 처음부터 시작한다.</summary>
     public void RestartScene()
     {
+        if (MultiSession.Active) { QuitToTitle(); return; }   // 멀티 판은 혼자 다시 시작할 수 없다 — 시작 화면으로
         Time.timeScale = 1f;   // 히트스톱 중에 끝났어도 멈춘 시간이 다음 판으로 넘어가지 않게
         skipTitleOnce = true;  // 다시 시작은 시작 화면 없이 바로
         UnityEngine.SceneManagement.SceneManager.LoadScene(

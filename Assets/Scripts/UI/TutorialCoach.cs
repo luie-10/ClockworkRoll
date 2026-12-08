@@ -397,6 +397,7 @@ public class TutorialCoach : MonoBehaviour
 
     private void Hold()
     {
+        if (MultiSession.Active) return;   // 멀티: 혼자 시간을 멈출 수 없다 (설명 상자만 띄운다)
         holding = true;
         Time.timeScale = 0f;   // 히트스톱 등이 1로 돌려놓아도 매 프레임 다시 멈춘다
     }

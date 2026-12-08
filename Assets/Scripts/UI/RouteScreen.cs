@@ -225,34 +225,44 @@ public class RouteScreen : MonoBehaviour
             MapNode chosen = null;
             SetMapMode(true);
             RefreshMap();
-            foreach (MapNode n in reachable)
+            if (CoopRun.Active)
             {
-                MapNode node = n;
-                Button b = node.view.GetComponent<Button>();
-                b.onClick.RemoveAllListeners();
-                b.onClick.AddListener(() => chosen = node);
+                // 협동: 모두 이 칸에 모이면 방장이 고르고, 모두 같은 칸으로 간다
+                yield return CoopPick();
+                chosen = coopChosen;
+                if (chosen == boss) break;
             }
-            autoAction = () => chosen = PreferFight
-                ? (reachable.Find(r => r.type == NodeType.Fight || r.type == NodeType.Elite) ?? reachable[0])
-                : reachable[0];
-            debugStage = null; debugBoss = false;
-            waitingPick = true;
-            while (chosen == null && debugStage == null && !debugBoss) yield return null;
-            waitingPick = false;
-            foreach (MapNode n in reachable) n.view.GetComponent<Button>().onClick.RemoveAllListeners();
-
-            if (debugBoss) { debugBoss = false; chosen = boss; }
-            if (chosen == null && debugStage != null)
+            else
             {
-                // 시연: 칸을 밟지 않고 고른 무대와 싸운 뒤 같은 자리로 돌아온다
-                BattleStageData s = debugStage;
-                debugStage = null;
-                SetMapMode(false);
-                yield return RunFight(s, false, false, debugBackdrop);
-                continue;
-            }
+                foreach (MapNode n in reachable)
+                {
+                    MapNode node = n;
+                    Button b = node.view.GetComponent<Button>();
+                    b.onClick.RemoveAllListeners();
+                    b.onClick.AddListener(() => chosen = node);
+                }
+                autoAction = () => chosen = PreferFight
+                    ? (reachable.Find(r => r.type == NodeType.Fight || r.type == NodeType.Elite) ?? reachable[0])
+                    : reachable[0];
+                debugStage = null; debugBoss = false;
+                waitingPick = true;
+                while (chosen == null && debugStage == null && !debugBoss) yield return null;
+                waitingPick = false;
+                foreach (MapNode n in reachable) n.view.GetComponent<Button>().onClick.RemoveAllListeners();
 
-            if (chosen == boss) break;
+                if (debugBoss) { debugBoss = false; chosen = boss; }
+                if (chosen == null && debugStage != null)
+                {
+                    // 시연: 칸을 밟지 않고 고른 무대와 싸운 뒤 같은 자리로 돌아온다
+                    BattleStageData s = debugStage;
+                    debugStage = null;
+                    SetMapMode(false);
+                    yield return RunFight(s, false, false, debugBackdrop);
+                    continue;
+                }
+
+                if (chosen == boss) break;
+            }
 
             chosen.visited = true;
             Sfx.Play(SfxId.MapStep);
@@ -277,6 +287,56 @@ public class RouteScreen : MonoBehaviour
         root.gameObject.SetActive(false);
         IsOpen = false;
         if (onDone != null) onDone();
+    }
+
+    // ─────────────────────────── 협동: 함께 고르기 ───────────────────────────
+
+    private MapNode coopChosen;
+
+    private int CodeOf(MapNode n) { return n == boss ? CoopRun.BossCode : n.row * 100 + n.col; }
+
+    private MapNode NodeOf(int code)
+    {
+        if (code == CoopRun.BossCode) return boss;
+        int r = code / 100, c = code % 100;
+        return r >= 0 && r < rows.Length ? rows[r].Find(n => n.col == c) : null;
+    }
+
+    /// <summary>내 상태를 알리고, 방장의 고르기를 기다린다 (방장이면 모두 모인 뒤 칸을 누를 수 있다)</summary>
+    private IEnumerator CoopPick()
+    {
+        coopChosen = null;
+        CoopRun.ArriveAtStep();
+        string baseTitle = statusTitle;
+        foreach (MapNode n in reachable)
+        {
+            MapNode node = n;
+            Button b = node.view.GetComponent<Button>();
+            b.onClick.RemoveAllListeners();
+            b.onClick.AddListener(() => CoopRun.ChooseRoute(CodeOf(node)));
+        }
+        Action pickFirst = () => CoopRun.ChooseRoute(CodeOf(PreferFight
+            ? (reachable.Find(r => r.type == NodeType.Fight || r.type == NodeType.Elite) ?? reachable[0])
+            : reachable[0]));
+
+        int code;
+        while (true)
+        {
+            if (autoAction == null) autoAction = pickFirst;   // 자동 진행: 아직 모두 안 모였으면 다음 번에 다시
+            if (CoopRun.TryGetRoute(out code))
+            {
+                coopChosen = NodeOf(code);
+                if (coopChosen != null && (reachable.Contains(coopChosen) || coopChosen == boss)) break;
+                Debug.LogWarning($"[모험] 방장이 고른 칸 {code}이(가) 내 지도에서 갈 수 없는 칸이다 — 어긋남");
+                coopChosen = coopChosen ?? (reachable.Count > 0 ? reachable[0] : boss);
+                break;
+            }
+            statusTitle = baseTitle + "   ·   " + CoopRun.WaitLine();
+            yield return null;
+        }
+        statusTitle = baseTitle;
+        autoAction = null;
+        foreach (MapNode n in reachable) n.view.GetComponent<Button>().onClick.RemoveAllListeners();
     }
 
     // ─────────────────────────── 지도 만들기 ───────────────────────────
@@ -662,7 +722,7 @@ public class RouteScreen : MonoBehaviour
         bool temporary = false;
         if (groups.Count > 0)
         {
-            stage = groups[UnityEngine.Random.Range(0, groups.Count)];
+            stage = groups[GameManager.SharedRange(0, groups.Count)];   // 협동이면 모두 같은 무리
             lastGroup = stage;
         }
         else
@@ -673,7 +733,7 @@ public class RouteScreen : MonoBehaviour
             stage.stageName = fightStage.stageName + (elite ? " (강적)" : " (잔당)");
             stage.backdrop = fightStage.backdrop;
             if (elite) stage.enemies.AddRange(fightStage.enemies);
-            else stage.enemies.Add(fightStage.enemies[UnityEngine.Random.Range(0, fightStage.enemies.Count)]);
+            else stage.enemies.Add(fightStage.enemies[GameManager.SharedRange(0, fightStage.enemies.Count)]);
         }
 
         yield return RunFight(stage, temporary, elite, PickBackdrop());   // 챕터마다 다른 배경 (방금 본 배경은 피한다)
@@ -700,7 +760,7 @@ public class RouteScreen : MonoBehaviour
         if (backdropPool == null || backdropPool.Count == 0) return null;
         List<BackdropType> pool = new List<BackdropType>(backdropPool);
         if (pool.Count > 1 && lastBackdrop.HasValue) pool.Remove(lastBackdrop.Value);
-        BackdropType pick = pool[UnityEngine.Random.Range(0, pool.Count)];
+        BackdropType pick = pool[GameManager.SharedRange(0, pool.Count)];
         lastBackdrop = pick;
         return pick;
     }

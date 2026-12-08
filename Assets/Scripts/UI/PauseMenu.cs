@@ -209,7 +209,7 @@ public class PauseMenu : MonoBehaviour
     {
         if (panel.activeSelf == open) return;
         panel.SetActive(open);
-        Time.timeScale = open ? 0f : 1f;   // 열려 있는 동안 전투 · 대사가 흘러가지 않게
+        Time.timeScale = open && !MultiSession.Active ? 0f : 1f;   // 열려 있는 동안 전투 · 대사가 흘러가지 않게 (멀티는 멈추지 않는다)
 
         if (open && refreshOnOpen != null) refreshOnOpen();
         if (open && GameManager.Instance != null && GameManager.Instance.IsEndless)
