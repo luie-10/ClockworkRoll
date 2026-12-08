@@ -19,6 +19,11 @@ public class HandManager : MonoBehaviour
     /// <summary>이 손패의 자리 번호 — 덱 섞기는 이 자리의 난수 흐름(BattleRng.Seat)으로 한다</summary>
     [System.NonSerialized] public int seat;
 
+    /// <summary>화면에 그리지 않는 손패 (멀티에서 다른 사람 자리 — 데이터로만 돈다)</summary>
+    [System.NonSerialized] public bool headless;
+
+    private int nextUid;   // 뽑은 카드에 붙이는 번호 (전투마다 1부터)
+
     private readonly List<DeckEntry> drawPile = new List<DeckEntry>();     // 뽑을 더미
     private readonly List<DeckEntry> discardPile = new List<DeckEntry>();  // 버린 더미
     private readonly List<CardInstance> hand = new List<CardInstance>();   // 현재 손패
@@ -39,13 +44,17 @@ public class HandManager : MonoBehaviour
         drawPile.Clear();
         discardPile.Clear();
         hand.Clear();
+        nextUid = 0;
 
         // 이전 전투의 손패 UI 정리
+        if (!headless)
+        {
         Transform panel = handPanel != null ? handPanel : transform;
         for (int i = panel.childCount - 1; i >= 0; i--)
             Destroy(panel.GetChild(i).gameObject);
 
         if (panel.GetComponent<HandFan>() == null) panel.gameObject.AddComponent<HandFan>();   // 손패는 부채꼴로
+        }
 
         if (deck != null) drawPile.AddRange(deck);
         Shuffle(drawPile);
@@ -102,7 +111,7 @@ public class HandManager : MonoBehaviour
         DeckEntry entry = drawPile[0];
         drawPile.RemoveAt(0);
 
-        CardInstance instance = new CardInstance(entry);
+        CardInstance instance = new CardInstance(entry) { uid = ++nextUid };
         hand.Add(instance);
         CreateView(instance);
         return true;
@@ -112,7 +121,7 @@ public class HandManager : MonoBehaviour
     public CardInstance ShowcaseAdd(CardData card)
     {
         if (card == null) return null;
-        CardInstance instance = new CardInstance(new DeckEntry(card, false, 0));
+        CardInstance instance = new CardInstance(new DeckEntry(card, false, 0)) { uid = ++nextUid };
         hand.Add(instance);
         CreateView(instance);
         return instance;
@@ -120,6 +129,7 @@ public class HandManager : MonoBehaviour
 
     private void CreateView(CardInstance instance)
     {
+        if (headless) return;
         if (cardViewPrefab == null)
         {
             Debug.LogError("HandManager에 CardView 프리팹이 지정되지 않았습니다.");
@@ -163,8 +173,17 @@ public class HandManager : MonoBehaviour
     public void ReturnToHand(CardInstance card)
     {
         if (card == null) return;
-        hand.Add(card);
+        // 뽑은 순서 자리로 (멀티에서 손패 순서가 모두에게 같도록 — 회수한 카드가 맨 끝으로 가지 않게)
+        int at = hand.FindIndex(c => c.uid > card.uid);
+        if (at < 0) hand.Add(card); else hand.Insert(at, card);
         CreateView(card);
+        if (card.view != null && at >= 0) card.view.transform.SetSiblingIndex(at);
+    }
+
+    /// <summary>번호로 손패의 카드를 찾는다 (멀티: 다른 사람이 낸 카드)</summary>
+    public CardInstance FindInHand(int uid)
+    {
+        return hand.Find(c => c.uid == uid);
     }
 
     /// <summary>응수로 쓴 카드를 버림패로 보낸다. 소멸 키워드가 있어 사라졌으면 true</summary>

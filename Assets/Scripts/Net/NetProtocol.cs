@@ -38,8 +38,8 @@ public class NetCmd
 /// start · msg에 실려 다니는 내용. 종류(kind)마다 쓰는 칸이 다르다 (안 쓰는 칸은 기본값).
 ///   pick    character, deck          — 대기실: 내가 고른 것
 ///   start   mode, picks              — 방장이 시작하며 (start 메시지의 payload)
-///   commit  round, cmds              — 계획을 마쳤다 (시계 진행)
-///   hash    round, text              — 라운드가 끝난 뒤의 상태 요약 (어긋남 확인)
+///   commit  battle, round, node(자리), cmds, choice(지정한 적), text("auto" = 방장이 끊긴 자리 대신)
+///   hash    battle, round, node, text — 라운드 시작 상태 요약 (어긋남 확인)
 ///   route   node                     — 방장이 고른 갈래길
 ///   reward  round, choice            — 보상 고르기 (-1 = 건너뛰기)
 /// </summary>
@@ -47,6 +47,7 @@ public class NetCmd
 public class NetPayload
 {
     public string kind;
+    public int battle;   // 이 판에서 몇 번째 전투 (1부터)
     public int round;
     public string mode;
     public string character;

@@ -33,6 +33,7 @@ public static class MultiSession
         MySeat = mySeat;
         Picks = start.payload != null && start.payload.picks != null ? start.payload.picks : new NetPick[0];
         Array.Sort(Picks, (a, b) => a.seat.CompareTo(b.seat));
+        MultiBattle.Ensure();   // 전투의 라운드 맞추기 (Began보다 먼저 — 전투 번호를 0으로)
         UnityEngine.Debug.Log($"[멀티] 판 시작 — {NetModes.Label(Mode)} · {Picks.Length}명 · 내 자리 {mySeat} · 씨앗 {Seed}");
         Began?.Invoke();
     }

@@ -211,6 +211,7 @@ public class ClockDial : MonoBehaviour
     private static readonly Color spentColor = UITheme.Spent;
     private static readonly Color enemyColor = UITheme.Enemy;
     private static readonly Color playerColor = UITheme.Player;
+    private static readonly Color allyColor = UITheme.Good;   // 멀티: 동료의 칸 (내 칸이 없는 시각에만 그 자리에 보인다)
     private static readonly Color clashColor = UITheme.Gold;
     private static readonly Color validColor = UITheme.Alpha(UITheme.Good, 0.95f);
     private static readonly Color invalidColor = UITheme.Alpha(UITheme.Danger, 0.95f);
@@ -537,6 +538,7 @@ public class ClockDial : MonoBehaviour
             Cell c = cells[h];
             TimedAction enemy = showEnemy ? FindCovering(bm.EnemyActions, h) : null;
             TimedAction mine = FindCovering(bm.PlayerActions, h);
+            TimedAction ally = mine == null ? FindAlly(bm, h) : null;
             bool past = bm.CurrentHour > 0 && (bm.ClockReversed ? h > bm.CurrentHour : h < bm.CurrentHour);   // 이미 지나간 칸 (역행이면 큰 시각부터 지나간다)
 
             // 칸마다 그 칸에 배정된 주사위 하나: 색 = 주사위 종류, 글자 = 절/천/충/가/회
@@ -554,6 +556,10 @@ public class ClockDial : MonoBehaviour
                     c.playerRing.color = UITheme.Alpha(playerColor, 0.55f);
                 }
             }
+            else if (mine == null && ally != null)
+            {
+                DrawDie(c.playerDot, c.playerRing, allyColor, c.playerTag, ally.DieAt(h), past || !ally.owner.IsAlive, ally.hour == h);
+            }
             else
             {
                 DrawDie(c.playerDot, c.playerRing, playerColor, c.playerTag, mine != null ? mine.DieAt(h) : null, mine != null && past, mine != null && mine.hour == h);
@@ -565,7 +571,7 @@ public class ClockDial : MonoBehaviour
             DiceData foeDie = enemy != null && enemy.owner.IsAlive ? enemy.DieAt(h) : null;
             DiceData myDie = inPreview && mine == null
                 ? (pending.diceList != null && h - hoveredHour < pending.diceList.Count ? pending.diceList[h - hoveredHour] : null)
-                : mine != null ? mine.DieAt(h) : null;
+                : mine != null ? mine.DieAt(h) : ally != null && ally.owner.IsAlive ? ally.DieAt(h) : null;
             bool live = !past;
             bool clash = live && foeDie != null && myDie != null && !(foeDie.diceType == DiceType.Defense && myDie.diceType == DiceType.Defense);
             bool foeAttack = live && foeDie != null && foeDie.diceType == DiceType.Attack;
@@ -671,6 +677,18 @@ public class ClockDial : MonoBehaviour
         tag.fontSize = Mathf.RoundToInt(size.x * 0.58f);
     }
 
+    /// <summary>멀티: 이 시각을 차지한 동료의 행동 (자리 순서로 첫 번째)</summary>
+    private static TimedAction FindAlly(BattleManager bm, int hour)
+    {
+        foreach (BattleSeat seat in bm.Seats)
+        {
+            if (seat.local) continue;
+            TimedAction a = FindCovering(seat.actions, hour);
+            if (a != null) return a;
+        }
+        return null;
+    }
+
     private static TimedAction FindCovering(System.Collections.Generic.IReadOnlyList<TimedAction> list, int hour)
     {
         foreach (TimedAction a in list)
@@ -700,6 +718,15 @@ public class ClockDial : MonoBehaviour
             if (showEnemy && a.Covers(hour) && a.owner.IsAlive) foes.Add(DescribeDie(a, hour, "#ff6b54"));
         }
         TimedAction mine = FindCovering(bm.PlayerActions, hour);
+        System.Collections.Generic.List<string> allies = new System.Collections.Generic.List<string>();
+        foreach (BattleSeat seat in bm.Seats)
+        {
+            if (seat.local) continue;
+            TimedAction a = FindCovering(seat.actions, hour);
+            if (a != null) allies.Add(DescribeDie(a, hour, UITheme.HexGood));
+        }
+        if (allies.Count > 0 && mine == null)
+            return s + (foes.Count > 0 ? string.Join("  /  ", foes) + $"\n<color={UITheme.HexGold}>↕ 동료</color>  " : "") + string.Join("  /  ", allies);
 
         if (foes.Count == 0 && mine == null) return s + $"<color={UITheme.HexMuted}>비어 있음</color>";
         // 이미 놓은 내 칸이 있으면: 예상 승률 한 줄로

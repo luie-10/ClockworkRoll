@@ -9,6 +9,7 @@ public class CardInstance
     public DeckEntry entry;   // 덱 단위 정보 (없을 수 있음 — 적 카드 등)
     public CardData data;     // 원본 카드 데이터
     public CardView view;     // 손패에 표시된 UI (없을 수 있음 — 적 카드 등)
+    public int uid;           // 이 손패에서 뽑힌 순서 (1부터) — 멀티에서 "어느 카드"를 모두가 같게 가리킨다
 
     public CardInstance(DeckEntry entry)
     {
