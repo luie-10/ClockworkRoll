@@ -224,7 +224,7 @@ public class TitleScreen : MonoBehaviour
         Text sub = UIBuilder.Label("Subtitle", bg.transform, subtitle, 40, UITheme.TextMain, TextAnchor.MiddleLeft);
         UIBuilder.Place(sub.rectTransform, left, left, left, new Vector2(colLeft, 200f), new Vector2(1000f, 56f));
 
-        Text line = UIBuilder.Label("Tagline", bg.transform, tagline, 24, UITheme.TextMuted, TextAnchor.UpperLeft);
+        Text line = UIBuilder.Label("Tagline", bg.transform, "", 24, UITheme.TextMuted, TextAnchor.UpperLeft);   // 회색 소개 글은 두지 않는다
         line.horizontalOverflow = HorizontalWrapMode.Wrap;
         UIBuilder.Place(line.rectTransform, left, left, left, new Vector2(colLeft, 136f), new Vector2(960f, 72f));
 
@@ -263,16 +263,16 @@ public class TitleScreen : MonoBehaviour
         if (hasSave) MenuButton("ContinueButton", "이어하기", true, Continue, continueInfo);
         screen.startButton = MenuButton("StartButton", "스토리 모드", !hasSave, Begin, null);
         if (hasEndless) MenuButton("EndlessButton", "무한 모드", false, Endless, endlessInfo);
-        MenuButton("MultiButton", "멀티 모드", false, MultiLobby.Open, "친구와 대전 · 함께 모험 (방 코드)");
+        MenuButton("MultiButton", "멀티 모드", false, MultiLobby.Open, null);
         y -= groupGap;
         // 둘러보기 · 만들기
-        MenuButton("CompendiumButton", "사전", false, () => CompendiumPanel.Open(bg.transform), "모든 태엽판과 적");
-        MenuButton("EditorButton", "편집기", false, ContentEditor.Open, "태엽판 · 적 · 무대 · 덱 직접 만들기");
-        MenuButton("PvButton", "PV 모드", false, PvMode.Begin, "기능을 직접 보며 둘러보기 · 우클릭으로 넘긴다");
+        MenuButton("CompendiumButton", "사전", false, () => CompendiumPanel.Open(bg.transform), null);
+        MenuButton("EditorButton", "편집기", false, ContentEditor.Open, null);
+        MenuButton("PvButton", "PV 모드", false, PvMode.Begin, null);
         if (hasEndless) MenuButton("RankingButton", "랭킹", false, () => RankingPanel.Open(bg.transform), null);
         y -= groupGap;
         // 설정 · 끝내기 (끝내기는 떨어뜨려 실수로 누르지 않게)
-        MenuButton("SettingsButton", "설정", false, SettingsPanel.Open, "그래픽 · 화면");
+        MenuButton("SettingsButton", "설정", false, SettingsPanel.Open, null);
         MenuButton("QuitButton", "끝내기", false, Quit, null);
 
         Text version = UIBuilder.Label("Version", bg.transform, "v" + Application.version, 18, UITheme.TextDim, TextAnchor.LowerRight);

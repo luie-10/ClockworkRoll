@@ -629,9 +629,10 @@ public class ClockDial : MonoBehaviour
         }
         else
         {
-            infoText.text = hoveredHour > 0 ? DescribeHour(bm, hoveredHour, showTime, showEnemy)
-                          : $"적의 칸과 같은 시각에 놓으면 맞물림 (주사위 대결)\n<color=#ff5a4e>빨간 테 = 적의 공격</color>  ·  칸에 마우스 = 예상 승률\n<color={UITheme.HexMuted}>숫자 키 = 대상 변경  ·  바깥 클릭 = 손패로</color>";
+            infoText.text = hoveredHour > 0 ? DescribeHour(bm, hoveredHour, showTime, showEnemy) : "";   // 칸에 마우스를 올렸을 때만
         }
+        bool say = open && !string.IsNullOrEmpty(infoText.text);   // 할 말이 없으면 뒤판도 감춘다
+        if (infoBack.gameObject.activeSelf != say) infoBack.gameObject.SetActive(say);
     }
 
     /// <summary>

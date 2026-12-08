@@ -113,7 +113,7 @@ public class UnitTooltip : MonoBehaviour
         string kind = !string.IsNullOrEmpty(u.kindName) && u.kindName != u.unitName ? $" <color={UITheme.HexMuted}>{u.kindName}</color>" : "";
         string s = $"<size=26><b><color={nameColor}>{u.unitName}</color></b></size>{kind}    HP {u.Hp}/{u.MaxHp}";
         string status = DiceInfo.StatusLine(u);
-        if (status.Length > 0) s += "\n" + status + $"  <color={UITheme.HexDim}>(괄호 = 다음 턴)</color>";
+        if (status.Length > 0) s += "\n" + status;
 
         // 적 유형: 행동 유형 + 특성
         if (!u.isPlayer)
@@ -169,7 +169,7 @@ public class UnitTooltip : MonoBehaviour
         }
         else if (u.isPlayer)
         {
-            s += $"\n<color={UITheme.HexDim}>시계판에 올린 행동 없음 — 태엽판을 고르고 시계판의 시각을 클릭</color>";
+            s += "";
         }
         return s;
     }

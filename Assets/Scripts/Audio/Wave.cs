@@ -229,6 +229,93 @@ public sealed class Wave
         return t;
     }
 
+    /// <summary>
+    /// 맞는 순간의 몸통 무게: 사인이 f0에서 f1로 빠르게 떨어지며 사라진다 (북 · 몸 · 바닥이 '쿵').
+    /// glide = 음이 떨어지는 빠르기(시간 상수), decay = 소리가 사라지는 시간 상수
+    /// </summary>
+    public void Thump(float start, float f0, float f1, float amp, float decay, float glide = 0.03f)
+    {
+        float dur = Math.Min(Seconds - start, decay * 6f + 0.01f);
+        int n = (int)(dur * rate), i0 = (int)(start * rate);
+        if (n <= 0) return;
+        double phase = 0.0;
+        for (int i = 0; i < n; i++)
+        {
+            float t = i / (float)rate;
+            double f = f1 + (f0 - f1) * Math.Exp(-t / Math.Max(0.001f, glide));
+            phase += f / rate;
+            float e = (t < 0.0015f ? t / 0.0015f : 1f) * (float)Math.Exp(-t / decay);
+            Add(i0 + i, (float)Math.Sin(2.0 * Math.PI * phase) * amp * e);
+        }
+    }
+
+    /// <summary>
+    /// 넓은 울림 (종탑 · 돌 골목 전체): 빗살 넷 + 통과 필터 둘 (Schroeder). Room보다 꼬리가 길고 부드럽다.
+    /// wet = 울림의 양, size = 공간 크기, damp = 클수록 꼬리가 어둡다
+    /// </summary>
+    public Wave Hall(float wet, float size = 1f, float feedback = 0.8f, float damp = 0.35f)
+    {
+        if (wet <= 0f) return this;
+        int n = data.Length;
+        float[] dry = (float[])data.Clone();
+        float[] acc = new float[n];
+        int[] combs = { 1557, 1617, 1491, 1422 };
+        foreach (int c in combs)
+        {
+            int len = Math.Max(1, (int)(c * size * rate / 44100f));
+            float[] buf = new float[len];
+            float lp = 0f;
+            int idx = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float y = buf[idx];
+                lp = y * (1f - damp) + lp * damp;
+                buf[idx] = dry[i] + lp * feedback;
+                acc[i] += y;
+                if (++idx >= len) idx = 0;
+            }
+        }
+        foreach (int a in new[] { 556, 225 })
+        {
+            int len = Math.Max(1, (int)(a * size * rate / 44100f));
+            float[] buf = new float[len];
+            int idx = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float b = buf[idx];
+                float y = -acc[i] + b;
+                buf[idx] = acc[i] + b * 0.5f;
+                acc[i] = y;
+                if (++idx >= len) idx = 0;
+            }
+        }
+        for (int i = 0; i < n; i++) data[i] += acc[i] * wet * 0.22f;
+        return this;
+    }
+
+    /// <summary>
+    /// 압축: 큰 순간은 누르고 작은 꼬리는 살린다 → 같은 최댓값에서도 더 단단하고 크게 들린다.
+    /// 먼저 최댓값을 1로 맞춘 뒤 threshold 위를 ratio만큼 누른다 (그다음 Normalize로 크기를 정한다)
+    /// </summary>
+    public Wave Compress(float threshold = 0.3f, float ratio = 3f, float attack = 0.001f, float release = 0.08f)
+    {
+        Normalize(1f);
+        float env = 0f;
+        float aC = (float)Math.Exp(-1.0 / (attack * rate)), rC = (float)Math.Exp(-1.0 / (release * rate));
+        for (int i = 0; i < data.Length; i++)
+        {
+            float x = Math.Abs(data[i]);
+            env = x > env ? aC * env + (1f - aC) * x : rC * env + (1f - rC) * x;
+            if (env > threshold)
+            {
+                float over = env / threshold;
+                float gain = (float)Math.Pow(over, 1.0 / ratio - 1.0);
+                data[i] *= gain;
+            }
+        }
+        return this;
+    }
+
     /// <summary>약한 포화: 큰 소리 끝을 둥글게 눌러 거친 질감을 준다 (깨끗한 디지털 소리 → 녹음한 소리 쪽으로)</summary>
     public Wave Saturate(float drive)
     {

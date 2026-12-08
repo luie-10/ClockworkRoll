@@ -93,7 +93,7 @@ public class CharacterSelect : MonoBehaviour
         Text head = UIBuilder.Label("Heading", scrim.transform, "무한 모드 · 캐릭터 선택", 46, UITheme.Brass, TextAnchor.MiddleCenter);
         head.fontStyle = FontStyle.Bold;
         UIBuilder.Place(head.rectTransform, top, top, top, new Vector2(0f, -56f), new Vector2(1200f, 64f));
-        Text sub = UIBuilder.Label("Sub", scrim.transform, "고른 캐릭터의 시작 덱과 고유 규칙으로 끝없는 탑을 오른다", 22, UITheme.TextMuted, TextAnchor.MiddleCenter);
+        Text sub = UIBuilder.Label("Sub", scrim.transform, "", 22, UITheme.TextMuted, TextAnchor.MiddleCenter);
         UIBuilder.Place(sub.rectTransform, top, top, top, new Vector2(0f, -112f), new Vector2(1200f, 32f));
 
         const float cardW = 560f, cardH = 720f, gap = 48f;
@@ -177,7 +177,7 @@ public class CharacterSelect : MonoBehaviour
         go.onClick.AddListener(() => cs.Confirm());
         cs.startLabel = go.GetComponentInChildren<Text>();
 
-        Text keys = UIBuilder.Label("Keys", scrim.transform, "← →  고르기    Enter  시작    Esc  뒤로", 18, UITheme.TextDim, TextAnchor.MiddleCenter);
+        Text keys = UIBuilder.Label("Keys", scrim.transform, "", 18, UITheme.TextDim, TextAnchor.MiddleCenter);
         UIBuilder.Place(keys.rectTransform, bottom, bottom, bottom, new Vector2(0f, 16f), new Vector2(800f, 28f));
 
         scrim.gameObject.SetActive(false);

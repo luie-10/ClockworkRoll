@@ -340,7 +340,7 @@ public class MultiLobby : MonoBehaviour
         codeText.text = net.RoomCode ?? "";
         string mode = string.IsNullOrEmpty(net.Mode) ? "" : NetModes.Label(net.Mode);
         int max = string.IsNullOrEmpty(net.Mode) ? MaxRows : NetModes.Max(net.Mode);
-        modeText.text = mode + (net.Mode == NetModes.Adventure ? $"   <color={UITheme.HexMuted}>인원이 많을수록 적이 강해진다</color>" : "");
+        modeText.text = mode;
 
         switch (net.Status)
         {
@@ -348,7 +348,7 @@ public class MultiLobby : MonoBehaviour
             case NetClient.Link.Reconnecting: roomStatus.text = $"<color={UITheme.HexTension}>연결이 끊겨 다시 붙는 중…</color>"; break;
             case NetClient.Link.Online:
                 roomStatus.text = MultiSession.Active ? $"<color={UITheme.HexGood}>판이 시작됐다</color>"
-                    : $"<color={UITheme.HexMuted}>친구에게 방 코드를 알려 주자 ({net.Members.Length}/{max})</color>";
+                    : $"{net.Members.Length}/{max}";
                 break;
             default: roomStatus.text = ""; break;
         }
@@ -410,7 +410,7 @@ public class MultiLobby : MonoBehaviour
         UITheme.StyleButton(readyButton, !myReady, 24);
         bool can = CanStart(out string why);
         startButton.interactable = can;
-        startHint.text = MultiSession.Active ? "" : net.IsHost ? why : myReady ? "방장이 시작하기를 기다린다" : duel ? "덱을 고르고 [준비]를 누르자" : "캐릭터를 고르고 [준비]를 누르자";
+        startHint.text = MultiSession.Active ? "" : net.IsHost ? why : myReady ? "방장이 시작하기를 기다린다" : "";
     }
 
     private static void SetLabel(Button b, string text)
@@ -512,10 +512,9 @@ public class MultiLobby : MonoBehaviour
         UIBuilder.Stretch(choose);
         lobby.choosePage = choose.gameObject;
 
-        Caption(choose, "Lead", "방을 만들어 코드를 알려 주거나, 받은 코드로 들어간다", Pad, 96f, LeftW);
 
         ModeRow(lobby, choose, 0, NetModes.Duel, "대전", "친구와 1:1 · 편집기로 만든 덱을 들고 싸운다.\n둘이 몰래 계획하고 함께 시계를 돌린다.", 152f);
-        ModeRow(lobby, choose, 1, NetModes.Adventure, "모험", "최대 3명이 함께 무한 모드처럼 갈래길을 오른다.\n인원이 많을수록 적이 강해진다.", 336f);
+        ModeRow(lobby, choose, 1, NetModes.Adventure, "모험", "최대 3명이 함께 무한 모드처럼 갈래길을 오른다.\n인원이 많을수록 적이 강해진다.", 264f);
 
         Caption(choose, "NameLabel", "내 이름", RightX, 152f, RightW);
         lobby.nameInput = Field(choose, RightX, 184f, RightW, 52f, "이름 (16자까지)", 16);
@@ -647,7 +646,7 @@ public class MultiLobby : MonoBehaviour
     /// <summary>모드 한 줄: 이름 · 인원 + [방 만들기](오른쪽 위) / 설명 (아래 한 폭)</summary>
     private static void ModeRow(MultiLobby lobby, Transform parent, int index, string mode, string name, string desc, float y)
     {
-        const float h = 168f;
+        const float h = 96f;   // 이름 · 인원 · [방 만들기] 한 줄 (설명 글은 두지 않는다)
         Image tile = UIBuilder.Panel("Tile " + mode, parent, UITheme.Raised);
         TL(tile.rectTransform, Pad, y, LeftW, h);
 
@@ -663,10 +662,6 @@ public class MultiLobby : MonoBehaviour
         b.onClick.AddListener(() => lobby.CreateRoom(mode));
         lobby.createButtons[index] = b;
 
-        Text d = UIBuilder.Label("Desc", tile.transform, desc, 20, UITheme.TextMuted, TextAnchor.UpperLeft);
-        d.horizontalOverflow = HorizontalWrapMode.Wrap;
-        d.lineSpacing = 1.15f;
-        TL(d.rectTransform, UITheme.S6, 88f, LeftW - 2f * UITheme.S6, 56f);
     }
 
     /// <summary>한 줄 입력칸 (UIBuilder에 입력칸이 없어 직접 만든다)</summary>

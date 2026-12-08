@@ -752,7 +752,7 @@ public class CompendiumPanel : MonoBehaviour
 
         // 아래: 안내 + 닫기
         Vector2 bottom = new Vector2(0.5f, 0f);
-        Text hint = UIBuilder.Label("Hint", window.transform, "Tab: 태엽판 → 적 → 부품 → 기믹   ·   목록에서 하나를 누르면 오른쪽에 자세히", 17, UITheme.TextDim, TextAnchor.MiddleLeft);
+        Text hint = UIBuilder.Label("Hint", window.transform, "", 17, UITheme.TextDim, TextAnchor.MiddleLeft);
         UIBuilder.Place(hint.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(40f, 28f), new Vector2(800f, 32f));
         Button close = UIBuilder.Button("Close", window.transform, "닫기 (Esc)", UITheme.BrassFill, 20);
         UITheme.StyleButton(close, true, 20);

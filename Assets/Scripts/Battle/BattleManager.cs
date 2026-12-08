@@ -386,6 +386,13 @@ public class BattleManager : MonoBehaviour
             if (endTurnLabel.text != want) endTurnLabel.text = want;
         }
 
+        // Enter: 시계 진행 (버튼을 누른 것과 같다 — 대사 · 창이 떠 있을 때는 그쪽이 Enter를 쓴다)
+        if ((Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+            && endTurnButton != null && endTurnButton.interactable && endTurnButton.gameObject.activeInHierarchy && !WaitingForOthers
+            && !TutorialCoach.IsOpen && !PauseMenu.IsOpen && !DeckViewer.IsOpen && !VictoryScreen.IsOpen && !RouteScreen.IsOpen
+            && (DialogueManager.Instance == null || !DialogueManager.Instance.IsPlaying))
+            endTurnButton.onClick.Invoke();
+
         // A: 자동 배치
         if (Input.GetKeyDown(KeyCode.A) && !TutorialCoach.IsOpen && !PauseMenu.IsOpen && !DeckViewer.IsOpen) AutoPlace();
 

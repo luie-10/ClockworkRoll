@@ -986,7 +986,7 @@ public class GameManager : MonoBehaviour
                 ? $"<color={UITheme.HexMuted}>랭킹 서버에 닿지 못했다 (기록은 이 기기에만 남는다)</color>"
                 : r.rank > 0
                     ? $"<color={UITheme.HexGold}>{Ranking.PlayerName}</color>  랭킹 <color={UITheme.HexGold}>{r.rank}위</color> / {r.total}명  (내 최고 {r.best}회차)"
-                    : $"<color={UITheme.HexMuted}>보스를 한 번 넘기면 랭킹에 이름이 오른다</color>";
+                    : "";
         });
     }
 

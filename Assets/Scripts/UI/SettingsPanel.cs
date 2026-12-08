@@ -233,9 +233,7 @@ public class SettingsPanel : MonoBehaviour
         Vector2 tl = new Vector2(0f, 1f);
         Text label = UIBuilder.Label(name + " Label", parent, name, 24, UITheme.TextMain, TextAnchor.UpperLeft);
         UIBuilder.Place(label.rectTransform, tl, tl, tl, new Vector2(48f, y - 2f), new Vector2(520f, 32f));
-        if (string.IsNullOrEmpty(note)) return;
-        Text n = UIBuilder.Label(name + " Note", parent, note, 17, UITheme.TextDim, TextAnchor.UpperLeft);
-        UIBuilder.Place(n.rectTransform, tl, tl, tl, new Vector2(48f, y - 32f), new Vector2(540f, 24f));
+        // 항목 밑 회색 설명(note)은 두지 않는다
     }
 
     /// <summary>누를 때마다 다음 값으로 넘어가는 줄</summary>

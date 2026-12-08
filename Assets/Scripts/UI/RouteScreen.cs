@@ -1485,7 +1485,7 @@ public class RouteScreen : MonoBehaviour
         mapSub.text = statusTitle;
         hoverText.text = hoverName != null
             ? $"<b><color={UITheme.HexBrass}>{hoverName}</color></b>   {hoverDesc}"
-            : $"<color={UITheme.HexDim}>밝게 빛나는 칸으로만 갈 수 있다 · 칸에 마우스를 올리면 설명</color>";
+            : "";
 
         // 지금 갈 수 있는 칸은 은은하게 숨 쉬고, 마우스를 올린 칸은 또렷하게 커진다
         float pulse = 1f + 0.05f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4f));

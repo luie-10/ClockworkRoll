@@ -134,14 +134,14 @@ public class CardTooltip : MonoBehaviour
         if (d.requireTension > 0)
             s += $" · <color={UITheme.HexTension}>장력 {d.requireTension}단계 필요</color>";
 
-        if (d.exhaust) s += $"\n<color={UITheme.HexBad}>소멸</color> <color={UITheme.HexMuted}>— 한 번 쓰면 이번 전투에서 사라진다</color>";
-        if (d.innate) s += $"\n<color={UITheme.HexGold}>선천</color> <color={UITheme.HexMuted}>— 전투가 시작될 때 반드시 첫 손패에 들어온다</color>";
+        if (d.exhaust) s += $"\n<color={UITheme.HexBad}>소멸</color>";
+        if (d.innate) s += $"\n<color={UITheme.HexGold}>선천</color>";
 
         if (!string.IsNullOrEmpty(d.cardDescription))
             s += $"\n<color={UITheme.HexMuted}><i>{d.cardDescription}</i></color>";
 
         string detail = DiceInfo.Detail(d);
-        if (detail.Length > 0) s += $"\n<color={UITheme.HexBrass}><b>칸</b></color> <color={UITheme.HexDim}>(주사위 — 시계판 한 칸에 하나씩)</color>\n" + detail;
+        if (detail.Length > 0) s += $"\n<color={UITheme.HexBrass}><b>칸</b></color>\n" + detail;
 
         // 용어: 이 태엽판에 나오는 낱말마다 한 줄 설명 (등급 · 흡수 · 뒤틀림 → 효과)
         string baseTerms = DiceInfo.BaseTerms(d, absorbed);

@@ -101,7 +101,7 @@ public class PauseMenu : MonoBehaviour
             refreshTut();
         });
 
-        Text hint = UIBuilder.Label("Hint", window.transform, "시작 화면에서 '이어하기'로 돌아올 수 있다", 17, UITheme.TextMuted, TextAnchor.MiddleCenter);
+        Text hint = UIBuilder.Label("Hint", window.transform, "", 17, UITheme.TextMuted, TextAnchor.MiddleCenter);
         UIBuilder.Place(hint.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 24f), new Vector2(-40f, 28f));
 
         UIPop.Ensure(panel, 1f, 0.16f);

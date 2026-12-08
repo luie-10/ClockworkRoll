@@ -131,9 +131,7 @@ public class TensionGauge : MonoBehaviour
             ? $"  <color={UITheme.HexTension}>{bm.TensionStage}단계</color>  <color={UITheme.HexMuted}>({bm.TensionPoints} / {per * BattleManager.MaxTensionStage})</color>"
             : "";
         return $"<b><color={UITheme.HexTension}>장력</color></b>{now}\n" +
-               $"<color={UITheme.HexMuted}>적이 태엽판(스킬)을 쓸 때마다 차오른다. 칸 하나 = 한 단계, 눈금 하나 = 적의 스킬 한 번.</color>\n" +
-               $"<color={UITheme.HexGold}>단계</color>가 오르면 장력이 필요한 태엽판을 낼 수 있다.\n" +
-               $"<color={UITheme.HexMuted}>금빛으로 찬 칸 = 채운 단계</color>";
+               $"<color={UITheme.HexGold}>단계</color>가 오르면 장력이 필요한 태엽판을 낼 수 있다.";
     }
 
     /// <summary>단계가 올랐을 때 BattleManager가 부른다</summary>

@@ -138,7 +138,7 @@ public class ContentEditor : MonoBehaviour
             ed.tabButtons[i] = b;
         }
 
-        ed.statusText = UIBuilder.Label("Status", root, "고친 내용은 바로 저장됩니다", 18, UITheme.TextDim, TextAnchor.MiddleRight);
+        ed.statusText = UIBuilder.Label("Status", root, "", 18, UITheme.TextDim, TextAnchor.MiddleRight);
         UIBuilder.Place(ed.statusText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-200f, -20f), new Vector2(620f, 52f));
 
         Button close = UIBuilder.Button("Close", root, "닫기 (Esc)", UITheme.InkSolid, 22);
@@ -304,7 +304,7 @@ public class ContentEditor : MonoBehaviour
 
         if (count == 0)
         {
-            Text empty = UIBuilder.Label("Empty", listContent, $"아직 만든 {what}이(가) 없습니다.\n위의 버튼으로 시작하세요.", 18, UITheme.TextDim, TextAnchor.UpperCenter, false);
+            Text empty = UIBuilder.Label("Empty", listContent, "", 18, UITheme.TextDim, TextAnchor.UpperCenter, false);
             LE(empty.gameObject, -1f, 70f);
             return;
         }
@@ -997,8 +997,6 @@ public class ContentEditor : MonoBehaviour
                 UIBuilder.Stretch(spriteView.rectTransform, 24f);
                 spriteView.preserveAspect = true;
                 spriteView.raycastTarget = false;
-                Text hint = UIBuilder.Label("Hint", frame.transform, "3D는 끌어서 돌려 보기", 16, UITheme.TextDim, TextAnchor.LowerRight, false);
-                UIBuilder.Place(hint.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(-24f, 24f));
 
                 RectTransform anims = UIBuilder.Rect("Anims", previewRoot);
                 UIBuilder.Place(anims, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -536f), new Vector2(-40f, 44f));
@@ -1054,8 +1052,6 @@ public class ContentEditor : MonoBehaviour
         UITheme.StyleButton(b, true, 26);
         UIBuilder.Place((RectTransform)b.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 48f), new Vector2(560f, 60f));
         b.onClick.AddListener(() => { Sfx.Play(SfxId.Click); onClick(); });
-        Text n = UIBuilder.Label("TestNote", previewRoot, note, 16, UITheme.TextDim, TextAnchor.MiddleCenter, false);
-        UIBuilder.Place(n.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(560f, 28f));
     }
 
     private Texture2D cardTex;
@@ -1190,8 +1186,7 @@ public class ContentEditor : MonoBehaviour
             if (c != null) custom++;
         }
         t += $"\n<color={UITheme.HexBrass}>기력</color> 0: {curve[0]} · 1: {curve[1]} · 2: {curve[2]} · 3: {curve[3]} · 4+: {curve[4]}";
-        if (custom > 0) t += $"\n<color={UITheme.HexBrass}>직접 만든 태엽판</color> {custom}장 <color={UITheme.HexDim}>— 정의를 상대에게 같이 보냅니다</color>";
-        t += $"\n\n<color={UITheme.HexDim}>[멀티 모드] → 대전 방에서 ◀ ▶로 골라 들고 갑니다.\n둘 다 몰래 계획하고, 둘 다 내면 상대의 칸이 드러나며 시계가 돕니다.</color>";
+        if (custom > 0) t += $"\n<color={UITheme.HexBrass}>직접 만든 태엽판</color> {custom}장";
         return t;
     }
 
@@ -1212,7 +1207,7 @@ public class ContentEditor : MonoBehaviour
         Vector2 size = new Vector2(580f, 300f);
         Vector2 ToMap(float x, float z) { return new Vector2((x - minX) / (maxX - minX) * size.x, (z - minZ) / (maxZ - minZ) * size.y); }
 
-        Text label = UIBuilder.Label("Label", mapArea, "위에서 본 자리 (아래 = 카메라 쪽)", 15, UITheme.TextDim, TextAnchor.UpperLeft, false);
+        Text label = UIBuilder.Label("Label", mapArea, "", 15, UITheme.TextDim, TextAnchor.UpperLeft, false);
         UIBuilder.Place(label.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -8f), new Vector2(400f, 24f));
 
         void Dot(Vector2 p, Color c, string txt)
@@ -1306,6 +1301,7 @@ public class ContentEditor : MonoBehaviour
 
     private void Note(string text)
     {
+        if (string.IsNullOrEmpty(text) || !text.StartsWith("<color=")) return;   // 회색 도움말은 두지 않는다 — 색 있는 경고만
         Text t = UIBuilder.Label("Note", cur, text, 17, UITheme.TextDim, TextAnchor.UpperLeft, false);
         t.supportRichText = true;
         LayoutElement le = t.gameObject.AddComponent<LayoutElement>();

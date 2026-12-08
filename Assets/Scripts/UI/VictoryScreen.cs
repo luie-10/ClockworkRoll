@@ -120,7 +120,7 @@ public class VictoryScreen : MonoBehaviour
         {
             subText.text = pickCount > 1
                 ? $"쓰러뜨린 적의 기억을 삼킨다: <color={UITheme.HexGold}>최대 {pickCount}장</color> 고르기"
-                : $"쓰러뜨린 적의 기억 <color={UITheme.HexGold}>한 장</color>을 삼킬 수 있다  <color={UITheme.HexMuted}>· 싫으면 건너뛰기</color>";
+                : $"쓰러뜨린 적의 기억 <color={UITheme.HexGold}>한 장</color>을 삼킬 수 있다";
             BuildCards(ownedSources);
             cardScroll.gameObject.SetActive(true);
             scroll.verticalNormalizedPosition = 1f;   // 맨 위부터

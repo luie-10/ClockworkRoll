@@ -61,12 +61,9 @@ public class KiGauge : MonoBehaviour
         string now = bm != null ? $"  <color={UITheme.HexKi}>{bm.CurrentKi} / {bm.MaxKi}</color>" +
                                   (bm.PendingKi > 0 ? $"  <color={UITheme.HexMuted}>(다음 라운드 +{bm.PendingKi})</color>" : "") : "";
         return $"<b><color={UITheme.HexKi}>기력</color></b>{now}\n" +
-               $"<color={UITheme.HexMuted}>태엽판을 낼 때 쓴다. 라운드가 시작될 때마다 최대치까지 다시 차고, 남은 기력은 넘어가지 않는다.</color>\n" +
-               $"<color={UITheme.HexKi}>●</color> 쓸 수 있음   <color={UITheme.HexMuted}>○</color> 이번 라운드에 씀   <color={UITheme.HexKi}>흐린 구슬</color> 다음 라운드에 더 받음\n" +
-               $"<color={UITheme.HexMuted}>태엽판을 골라 두면 쓰게 될 구슬이 깜빡인다.</color>" +
+               $"<color={UITheme.HexKi}>●</color> 쓸 수 있음   <color={UITheme.HexMuted}>○</color> 이번 라운드에 씀   <color={UITheme.HexKi}>흐린 구슬</color> 다음 라운드에 더 받음" +
                (bm != null && bm.UsesWater
-                   ? $"\n\n<b><color=#7fc8f0>물</color></b>  <color=#7fc8f0>{bm.Water} / {bm.MaxWater}</color>\n" +
-                     $"<color={UITheme.HexMuted}>라운드가 끝날 때 쓰지 않은 기력이 물로 고인다 (전투 동안 남는다). 기력이 모자라면 모자란 만큼 물로 낸다. 물살 · 밀물 태엽판은 물을 위력으로 바꾼다.</color>"
+                   ? $"\n\n<b><color=#7fc8f0>물</color></b>  <color=#7fc8f0>{bm.Water} / {bm.MaxWater}</color>"
                    : "");
     }
 
