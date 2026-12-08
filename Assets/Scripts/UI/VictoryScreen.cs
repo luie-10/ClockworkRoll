@@ -164,7 +164,7 @@ public class VictoryScreen : MonoBehaviour
             int index = i;
 
             Image frame = UIBuilder.Panel("Card " + card.cardName, cardRow, frameNormal);
-            frame.rectTransform.sizeDelta = new Vector2(250f, 330f);
+            frame.rectTransform.sizeDelta = new Vector2(252f, 332f);
             frame.raycastTarget = true;
             Button button = frame.gameObject.AddComponent<Button>();
             button.targetGraphic = frame;
@@ -180,8 +180,8 @@ public class VictoryScreen : MonoBehaviour
                 (again ? $"\n\n<color={UITheme.HexAbsorb}>이미 삼킨 기억 (뒤틀림 +1)</color>" : $"\n\n<color={UITheme.HexAbsorb}>삼키면 뒤틀림 1</color>");
 
             Text label = UIBuilder.Label("Text", frame.transform, text, 19, UITheme.TextMain, TextAnchor.UpperLeft);
-            UIBuilder.Stretch(label.rectTransform, 14f);
-            label.rectTransform.offsetMax = new Vector2(-14f, -104f);   // 위쪽은 그림 칸
+            UIBuilder.Stretch(label.rectTransform, 16f);
+            label.rectTransform.offsetMax = new Vector2(-16f, -104f);   // 위쪽은 그림 칸
             AddCardArt(frame.rectTransform, card);
             CardHover hover = frame.gameObject.AddComponent<CardHover>();
             hover.card = card;
@@ -198,7 +198,7 @@ public class VictoryScreen : MonoBehaviour
         RectTransform art = UIBuilder.Rect("Art", frame);
         art.anchorMin = new Vector2(0f, 1f); art.anchorMax = Vector2.one; art.pivot = new Vector2(0.5f, 1f);
         art.anchoredPosition = new Vector2(0f, -12f);
-        art.sizeDelta = new Vector2(-24f, 86f);
+        art.sizeDelta = new Vector2(-24f, 88f);
         Image img = art.gameObject.AddComponent<Image>();
         img.sprite = card.cardArt != null ? card.cardArt : Illustrator.CardArt(card);
         img.raycastTarget = false;
@@ -268,11 +268,11 @@ public class VictoryScreen : MonoBehaviour
         screen.bannerText.fontStyle = FontStyle.Bold;
 
         screen.subText = UIBuilder.Label("Sub", dim.transform, "", 30, UITheme.TextMain, TextAnchor.MiddleCenter);
-        UIBuilder.Place(screen.subText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 190f), new Vector2(1400f, 110f));
+        UIBuilder.Place(screen.subText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 192f), new Vector2(1400f, 112f));
 
         // 카드 격자: 한 줄에 6장, 넘치면 마우스 휠 / 드래그 / 오른쪽 막대로 위아래 스크롤
         screen.cardScroll = UIBuilder.Rect("CardScroll", dim.transform);
-        UIBuilder.Place(screen.cardScroll, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -25f), new Vector2(1640f, 390f));
+        UIBuilder.Place(screen.cardScroll, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -24f), new Vector2(1640f, 392f));
         Image hit = screen.cardScroll.gameObject.AddComponent<Image>();
         hit.color = Color.clear;   // 카드 사이 빈 곳에서도 휠이 먹도록
 
@@ -287,8 +287,8 @@ public class VictoryScreen : MonoBehaviour
         screen.cardRow.pivot = new Vector2(0.5f, 1f);
         screen.cardRow.sizeDelta = Vector2.zero;
         GridLayoutGroup grid = screen.cardRow.gameObject.AddComponent<GridLayoutGroup>();
-        grid.cellSize = new Vector2(250f, 330f);
-        grid.spacing = new Vector2(16f, 18f);
+        grid.cellSize = new Vector2(252f, 332f);
+        grid.spacing = new Vector2(16f, 20f);
         grid.padding = new RectOffset(0, 0, 18, 18);   // 골랐을 때 살짝 커지는 카드가 잘리지 않게
         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
         grid.constraintCount = 6;
@@ -297,7 +297,7 @@ public class VictoryScreen : MonoBehaviour
         fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
         Image barBg = UIBuilder.Panel("Scrollbar", screen.cardScroll, UITheme.Hairline, false);
-        UIBuilder.Place(barBg.rectTransform, new Vector2(1f, 0f), Vector2.one, new Vector2(1f, 0.5f), Vector2.zero, new Vector2(10f, -20f));
+        UIBuilder.Place(barBg.rectTransform, new Vector2(1f, 0f), Vector2.one, new Vector2(1f, 0.5f), Vector2.zero, new Vector2(12f, -20f));
         RectTransform slide = UIBuilder.Rect("Sliding Area", barBg.transform);
         UIBuilder.Stretch(slide);
         Image handle = UIBuilder.Panel("Handle", slide, UITheme.Alpha(UITheme.Brass, 0.85f), false);

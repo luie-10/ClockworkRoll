@@ -5,7 +5,9 @@ using UnityEngine.UI;
 /// UI 한 벌의 색/글자 규칙 — 메인 컬러는 황동(Brass), 바탕은 푸른 기가 도는 먹색.
 ///
 ///   바탕   : Backdrop(화면 전체) · Ink(패널) · InkSolid(카드 · 버튼) · Window(창 · 정보창) · Raised(목록 칸)
-///   메인   : Brass 한 색의 밝기 단계 (BrassBright > Brass > BrassButton > BrassFill > BrassDeep) + 테두리 BrassLine
+///   메인   : Brass 한 색의 밝기 단계 (BrassBright > Brass > BrassButton > BrassFill > BrassDeep) — 주 행동 · 고른 것에만 (화면의 5% 아래)
+///   선     : Line · LineStrong (중립색 테두리) · 간격은 S1~S12 (4의 배수)
+///   글꼴   : DisplayFont(제목 · 큰 숫자) · BodyFont(본문) — FontFor(크기)가 고른다
 ///   글자   : TextMain · TextMuted · TextDim (검정 · 순백은 쓰지 않는다)
 ///   뜻의 색: Ki/Player(나 · 기력 = 파랑) · Enemy(적 = 주홍) · Good/Bad · Tension(장력 = 주황) · Absorb(흡수 · 뒤틀림 = 보라)
 ///            Gold(꼭 봐야 하는 숫자 · 선택) — 뜻이 있는 곳에만 쓰고 장식에는 쓰지 않는다
@@ -88,6 +90,60 @@ public static class UITheme
     }
 
     public const float BorderWidth = 1.5f;
+
+    // ── 간격: 4의 배수 단계만 쓴다 (안쪽 여백 · 바깥 여백 · 사이) ──
+    public const float S1 = 4f, S2 = 8f, S3 = 12f, S4 = 16f, S6 = 24f, S8 = 32f, S12 = 48f;
+
+    // ── 선: 강조가 아닌 테두리는 중립색 (황동은 주 행동 · 지금 고른 것에만) ──
+    public static readonly Color Line = new Color(0.94f, 0.92f, 0.88f, 0.14f);
+    public static readonly Color LineStrong = new Color(0.94f, 0.92f, 0.88f, 0.26f);
+
+    // ─────────────────────────── 글꼴 역할 ───────────────────────────
+    // 제목 · 큰 숫자 = 게임 글꼴(LevelUp), 본문 · 버튼 · 설명 = 읽기 쉬운 본문 글꼴(시스템의 맑은 고딕).
+    // 되돌리려면 SplitFonts를 false로 — 모두 게임 글꼴 하나로 돌아간다.
+    public static readonly bool SplitFonts = true;
+    public const int DisplayMinSize = 32;   // 이 크기 이상이면 제목 글꼴
+
+    private static Font bodyFont;
+    private static bool bodyTried;
+
+    public static Font DisplayFont { get { return UIBuilder.DefaultFont; } }
+
+    public static Font BodyFont
+    {
+        get
+        {
+            if (!SplitFonts) return UIBuilder.DefaultFont;
+            if (bodyFont == null && !bodyTried)
+            {
+                bodyTried = true;
+                try
+                {
+                    bodyFont = Font.CreateDynamicFontFromOSFont(
+                        new[] { "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", "Segoe UI Symbol" }, 32);
+                }
+                catch { bodyFont = null; }
+            }
+            return bodyFont != null ? bodyFont : UIBuilder.DefaultFont;
+        }
+    }
+
+    /// <summary>글자 크기로 역할을 정한다 (큰 글자 = 제목 글꼴)</summary>
+    public static Font FontFor(int size) { return size >= DisplayMinSize ? DisplayFont : BodyFont; }
+
+    /// <summary>지금 크기에 맞는 글꼴로</summary>
+    public static void ApplyFont(Text t)
+    {
+        if (t == null) return;
+        Font f = FontFor(t.fontSize);
+        if (f != null) t.font = f;
+    }
+
+    /// <summary>작아도 제목 역할인 글자 (무대 이름 · 창 제목)</summary>
+    public static void Display(Text t)
+    {
+        if (t != null && DisplayFont != null) t.font = DisplayFont;
+    }
 
     // ─────────────────────────── 부품 칠하기 ───────────────────────────
 
@@ -181,6 +237,7 @@ public static class UITheme
         t.fontSize = size;
         t.color = color;
         t.fontStyle = style;
+        ApplyFont(t);
         SoftShadow(t);
     }
 
@@ -205,7 +262,7 @@ public static class UITheme
     {
         if (b == null) return;
         Image img = b.targetGraphic as Image;
-        StylePanel(img, primary ? BrassFill : InkSolid, primary ? (Color?)Alpha(BrassBright, 0.6f) : BrassLine);
+        StylePanel(img, primary ? BrassFill : InkSolid, primary ? (Color?)Alpha(BrassBright, 0.6f) : LineStrong);
         if (primary && img != null)
         {
             img.sprite = ProceduralSprites.Bevel();   // 주 버튼은 살짝 도톰하게 (위가 밝고 아래가 그늘진 판)
@@ -239,6 +296,19 @@ public static class UITheme
         }
     }
 
+    /// <summary>탭 · 켜고 끄는 칸: 켜진 것은 어두운 황동 바탕 + 황동 글자 (꽉 찬 황동 면은 주 행동만 쓴다)</summary>
+    public static void StyleToggle(Button b, bool on, int fontSize)
+    {
+        if (b == null) return;
+        StyleButton(b, false, fontSize);
+        StylePanel(b.targetGraphic as Image, on ? BrassDeep : InkSolid, on ? Alpha(Brass, 0.7f) : Line);
+        Text label = b.GetComponentInChildren<Text>(true);
+        if (label == null) return;
+        label.color = on ? Brass : TextMuted;
+        ButtonLabelState st = b.GetComponent<ButtonLabelState>();
+        if (st != null) st.Setup(b, label, label.color, TextDim);
+    }
+
     // ─────────────────────────── 씬 UI 다시 칠하기 ───────────────────────────
 
     /// <summary>에디터 자동 세팅으로 만든 씬 UI 묶음(RuinaUI)을 새 규칙으로 정리한다. BattleHUD가 시작할 때 부른다.</summary>
@@ -249,7 +319,7 @@ public static class UITheme
         // 0) 씬에 저장된 글자도 게임 글꼴로 + 두꺼운 외곽선 → 옅은 그림자
         foreach (Text t in root.GetComponentsInChildren<Text>(true))
         {
-            if (UIBuilder.DefaultFont != null) t.font = UIBuilder.DefaultFont;
+            ApplyFont(t);
             SoftShadow(t);
         }
 
@@ -257,23 +327,25 @@ public static class UITheme
         Image banner = FindImage(root, "StageBanner");
         if (banner != null)
         {
-            StylePanel(banner, Ink, BrassLine);
-            Place(banner.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(460f, 54f));
-            StyleText(FindText(banner.transform, "StageNameText"), 28, Brass, FontStyle.Bold);
+            StylePanel(banner, Ink, Line);
+            Place(banner.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(460f, 56f));
+            Text stageName = FindText(banner.transform, "StageNameText");
+            StyleText(stageName, 28, Brass, FontStyle.Bold);
+            Display(stageName);
         }
         Text phase = FindText(root, "PhaseText");
         if (phase != null)
         {
             StyleText(phase, 22, TextMain);
-            Place(phase.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -80f), new Vector2(600f, 34f));
+            Place(phase.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -80f), new Vector2(600f, 36f));
         }
 
         // 2) 왼쪽 아래 바닥: 기력
         Image res = FindImage(root, "ResourcePanel");
         if (res != null)
         {
-            StylePanel(res, Ink, BrassLine);
-            Place(res.rectTransform, Vector2.zero, new Vector2(24f, 20f), new Vector2(250f, 64f));   // 기력 구슬 · 장력 게이지가 들어갈 폭
+            StylePanel(res, Ink, Line);
+            Place(res.rectTransform, Vector2.zero, new Vector2(24f, 20f), new Vector2(252f, 64f));   // 기력 구슬 · 장력 게이지가 들어갈 폭
             res.rectTransform.SetAsLastSibling();   // 손패 받침대의 그늘에 덮이지 않게
 
             Text ki = FindText(res.transform, "KiText");
@@ -281,7 +353,7 @@ public static class UITheme
             UITextPunch.Ensure(ki);   // 기력이 바뀌는 순간 숫자가 한 번 튄다
             if (ki != null)
             {
-                UIBuilder.Stretch(ki.rectTransform, 6f);
+                UIBuilder.Stretch(ki.rectTransform, 8f);
                 ki.alignment = TextAnchor.MiddleCenter;
             }
 
@@ -314,7 +386,7 @@ public static class UITheme
         Image dlg = FindImage(root, "DialoguePanel");
         if (dlg != null)
         {
-            StylePanel(dlg, Alpha(Window, 0.92f), BrassLine);
+            StylePanel(dlg, Alpha(Window, 0.92f), Line);
             Elevate(dlg, 0.6f);
             RectTransform rt = dlg.rectTransform;
             rt.anchorMin = Vector2.zero; rt.anchorMax = new Vector2(1f, 0f); rt.pivot = new Vector2(0.5f, 0f);
@@ -334,7 +406,9 @@ public static class UITheme
                 p.pivot = new Vector2(0f, 0.5f);
                 p.anchoredPosition = new Vector2(36f + portraitRoom, 0f);
                 p.sizeDelta = new Vector2(220f, 48f);
-                StyleText(FindText(plate.transform, "SpeakerNameText"), 26, Brass, FontStyle.Bold);
+                Text speaker = FindText(plate.transform, "SpeakerNameText");
+                StyleText(speaker, 26, Brass, FontStyle.Bold);
+                Display(speaker);
             }
             Text body = FindText(dlg.transform, "BodyText");
             if (body != null)
@@ -345,7 +419,7 @@ public static class UITheme
                 float left = 56f + portraitRoom;
                 b.anchorMin = Vector2.zero; b.anchorMax = Vector2.one; b.pivot = new Vector2(0f, 1f);
                 b.offsetMin = new Vector2(left, 44f);
-                b.offsetMax = new Vector2(-56f, -46f);
+                b.offsetMax = new Vector2(-56f, -48f);
             }
             Text hint = FindText(dlg.transform, "ClickHint");
             if (hint != null) StyleText(hint, 17, TextMuted);
@@ -362,16 +436,16 @@ public static class UITheme
 
             Text title = FindText(result.transform, "TitleText");
             StyleText(title, 88, Brass, FontStyle.Bold);
-            if (title != null) title.rectTransform.anchoredPosition = new Vector2(0f, 110f);
+            if (title != null) title.rectTransform.anchoredPosition = new Vector2(0f, 112f);
             Text msg = FindText(result.transform, "MessageText");
             StyleText(msg, 24, TextMuted);
-            if (msg != null) msg.rectTransform.anchoredPosition = new Vector2(0f, 26f);
+            if (msg != null) msg.rectTransform.anchoredPosition = new Vector2(0f, 28f);
 
             Transform restart = FindDeep(result.transform, "RestartButton");
             if (restart != null)
             {
                 StyleButton(restart.GetComponent<Button>(), true, 28);
-                ((RectTransform)restart).anchoredPosition = new Vector2(0f, -70f);
+                ((RectTransform)restart).anchoredPosition = new Vector2(0f, -72f);
                 ((RectTransform)restart).sizeDelta = new Vector2(280f, 72f);
             }
         }

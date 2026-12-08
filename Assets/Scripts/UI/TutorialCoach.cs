@@ -300,17 +300,17 @@ public class TutorialCoach : MonoBehaviour
         ringGroup = ring.gameObject.AddComponent<CanvasGroup>();
         ringGroup.blocksRaycasts = false;
         ringGroup.interactable = false;
-        RingSide(new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 5f));
-        RingSide(new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 5f));
-        RingSide(new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(5f, 0f));
-        RingSide(new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f), new Vector2(5f, 0f));
+        RingSide(new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 4f));
+        RingSide(new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 4f));
+        RingSide(new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(4f, 0f));
+        RingSide(new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f), new Vector2(4f, 0f));
         Text arrowText = UIBuilder.Label("Arrow", ring, "▼", 44, UITheme.Gold, TextAnchor.LowerCenter);
         arrowText.raycastTarget = false;
         arrow = arrowText.rectTransform;
         UIBuilder.Place(arrow, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(80f, 56f));
 
         Image bg = UIBuilder.Panel("Box", root.transform, UITheme.Window);
-        UIBuilder.Place(bg.rectTransform, top, top, top, new Vector2(0f, -86f), new Vector2(760f, 196f));
+        UIBuilder.Place(bg.rectTransform, top, top, top, new Vector2(0f, -88f), new Vector2(760f, 196f));
         UITheme.Elevate(bg, 0.7f);
         UIPop.Ensure(bg.gameObject, 0.95f, 0.14f);
         box = bg.gameObject;
@@ -318,32 +318,32 @@ public class TutorialCoach : MonoBehaviour
         Image edge = UIBuilder.Panel("Edge", bg.transform, UITheme.Gold, false);
         edge.sprite = null;
         edge.raycastTarget = false;
-        UIBuilder.Place(edge.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(5f, 0f));
+        UIBuilder.Place(edge.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(4f, 0f));
 
         stepText = UIBuilder.Label("Step", bg.transform, "", 16, UITheme.TextMuted, TextAnchor.UpperRight);
-        UIBuilder.Place(stepText.rectTransform, Vector2.one, Vector2.one, Vector2.one, new Vector2(-18f, -14f), new Vector2(200f, 22f));
+        UIBuilder.Place(stepText.rectTransform, Vector2.one, Vector2.one, Vector2.one, new Vector2(-20f, -16f), new Vector2(200f, 24f));
 
         titleText = UIBuilder.Label("Title", bg.transform, "", 26, UITheme.Brass, TextAnchor.UpperLeft);
         titleText.fontStyle = FontStyle.Bold;
-        UIBuilder.Place(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(26f, -14f), new Vector2(-250f, 34f));
+        UIBuilder.Place(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(28f, -16f), new Vector2(-252f, 36f));
 
         bodyText = UIBuilder.Label("Body", bg.transform, "", 19, UITheme.TextMain, TextAnchor.UpperLeft);
         bodyText.supportRichText = true;
         bodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
         bodyText.verticalOverflow = VerticalWrapMode.Overflow;
         bodyText.lineSpacing = 1.1f;
-        UIBuilder.Place(bodyText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(26f, -54f), new Vector2(-52f, 90f));
+        UIBuilder.Place(bodyText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(28f, -56f), new Vector2(-52f, 92f));
 
         Button ok = UIBuilder.Button("Ok", bg.transform, "알겠어", UITheme.BrassFill, 20);
         UITheme.StyleButton(ok, true, 20);
         okLabel = ok.GetComponentInChildren<Text>();
-        UIBuilder.Place((RectTransform)ok.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-18f, 14f), new Vector2(150f, 40f));
+        UIBuilder.Place((RectTransform)ok.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-20f, 16f), new Vector2(152f, 40f));
         ok.onClick.AddListener(Dismiss);
         okButton = ok;
 
         Button off = UIBuilder.Button("Off", bg.transform, "튜토리얼 끄기", UITheme.InkSolid, 17);
         UITheme.StyleButton(off, false, 17);
-        UIBuilder.Place((RectTransform)off.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-180f, 14f), new Vector2(150f, 40f));
+        UIBuilder.Place((RectTransform)off.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-180f, 16f), new Vector2(152f, 40f));
         off.onClick.AddListener(() => Enabled = false);
 
         root.SetActive(false);
@@ -512,7 +512,7 @@ public class TutorialCoach : MonoBehaviour
         string kind = s.Guided ? "해 보기" : (s.ordered ? "배우기" : "알아 두기");
         stepText.text = s.ordered ? $"{kind} {Steps.FindAll(x => x.ordered).IndexOf(s) + 1} / {total}  ·  F1 넘기기" : $"{kind}  ·  F1 넘기기";
         shadeGo.SetActive(!s.Guided);
-        ((RectTransform)box.transform).sizeDelta = new Vector2(760f, s.Guided ? 178f : 196f);
+        ((RectTransform)box.transform).sizeDelta = new Vector2(760f, s.Guided ? 180f : 196f);
         if (okLabel != null) okLabel.text = s.Guided ? "건너뛰기" : "알겠어";
         ring.gameObject.SetActive(false);
         root.SetActive(true);

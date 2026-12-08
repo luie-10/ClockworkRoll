@@ -214,57 +214,69 @@ public class TitleScreen : MonoBehaviour
 
         // 왼쪽 단: 제목 → 이야기 이름 → 한 줄 소개 → 메뉴 목록 (모두 왼쪽 정렬, 같은 왼쪽 선)
         Vector2 left = new Vector2(0f, 0.5f);
-        const float colLeft = 150f;
+        const float colLeft = 152f;
 
         Text big = UIBuilder.Label("Title", bg.transform, title, 112, UITheme.Brass, TextAnchor.MiddleLeft);
         big.fontStyle = FontStyle.Bold;
         big.horizontalOverflow = HorizontalWrapMode.Overflow;
-        UIBuilder.Place(big.rectTransform, left, left, left, new Vector2(colLeft - 6f, 300f), new Vector2(1300f, 150f));
+        UIBuilder.Place(big.rectTransform, left, left, left, new Vector2(colLeft - 8f, 304f), new Vector2(1300f, 152f));
 
         Text sub = UIBuilder.Label("Subtitle", bg.transform, subtitle, 40, UITheme.TextMain, TextAnchor.MiddleLeft);
         UIBuilder.Place(sub.rectTransform, left, left, left, new Vector2(colLeft, 200f), new Vector2(1000f, 56f));
 
         Text line = UIBuilder.Label("Tagline", bg.transform, tagline, 24, UITheme.TextMuted, TextAnchor.UpperLeft);
         line.horizontalOverflow = HorizontalWrapMode.Wrap;
-        UIBuilder.Place(line.rectTransform, left, left, left, new Vector2(colLeft, 132f), new Vector2(760f, 70f));
+        UIBuilder.Place(line.rectTransform, left, left, left, new Vector2(colLeft, 136f), new Vector2(960f, 72f));
 
-        // 메뉴: 같은 너비의 버튼을 위에서 아래로. 주 버튼(이어하기, 없으면 스토리)만 황동으로 채우고,
+        // 메뉴: 같은 너비의 버튼을 위에서 아래로, 하는 일끼리 묶어 사이를 띄운다 (놀기 · 둘러보기 · 설정).
+        // 주 버튼(이어하기, 없으면 스토리) 하나만 황동으로 채우고 나머지는 중립색. 글자는 모두 같은 왼쪽 선에.
         // 이어하기 · 무한 모드 옆에는 그 버튼이 이어 줄 것(어디까지 왔는지 · 최고 기록)을 적는다
         bool hasSave = continueInfo != null;
         bool hasEndless = endlessInfo != null;
-        const float btnW = 380f, btnH = 54f, step = 58f;   // 메뉴 열 개까지 화면 안에 들어오게
-        float y = 60f;
+        const float btnW = 384f, btnH = 48f, step = 56f, groupGap = UITheme.S4;
+        float y = 64f;
 
         Button MenuButton(string id, string label, bool primary, Action onClick, string note)
         {
-            Button b = UIBuilder.Button(id, bg.transform, label, primary ? UITheme.BrassFill : UITheme.InkSolid, primary ? 28 : 24);
-            UITheme.StyleButton(b, primary, primary ? 28 : 24);
-            UIBuilder.Place((RectTransform)b.transform, left, left, left, new Vector2(colLeft, y), new Vector2(btnW, btnH));
+            int size = primary ? 28 : 24;
+            Button b = UIBuilder.Button(id, bg.transform, label, primary ? UITheme.BrassFill : UITheme.InkSolid, size);
+            UITheme.StyleButton(b, primary, size);
+            Text t = b.GetComponentInChildren<Text>(true);
+            if (t != null)
+            {
+                t.alignment = TextAnchor.MiddleLeft;
+                t.rectTransform.offsetMin = new Vector2(UITheme.S6, 0f);
+                t.rectTransform.offsetMax = new Vector2(-UITheme.S4, 0f);
+            }
+            UIBuilder.Place((RectTransform)b.transform, left, left, left, new Vector2(colLeft, y), new Vector2(btnW, primary ? btnH + UITheme.S2 : btnH));
             b.onClick.AddListener(() => onClick());
             if (!string.IsNullOrEmpty(note))
             {
                 Text n = UIBuilder.Label(id + "Note", bg.transform, note, 20, UITheme.TextMuted, TextAnchor.MiddleLeft);
-                UIBuilder.Place(n.rectTransform, left, left, left, new Vector2(colLeft + btnW + 24f, y), new Vector2(560f, btnH));
+                UIBuilder.Place(n.rectTransform, left, left, left, new Vector2(colLeft + btnW + UITheme.S6, y), new Vector2(560f, btnH));
             }
-            y -= step;
+            y -= primary ? step + UITheme.S2 : step;
             return b;
         }
 
+        // 놀기
         if (hasSave) MenuButton("ContinueButton", "이어하기", true, Continue, continueInfo);
-        screen.startButton = MenuButton("StartButton", hasSave ? "스토리 새로 시작" : "스토리 모드", !hasSave, Begin, null);
+        screen.startButton = MenuButton("StartButton", "스토리 모드", !hasSave, Begin, null);
         if (hasEndless) MenuButton("EndlessButton", "무한 모드", false, Endless, endlessInfo);
         MenuButton("MultiButton", "멀티 모드", false, MultiLobby.Open, "친구와 대전 · 함께 모험 (방 코드)");
+        y -= groupGap;
+        // 둘러보기 · 만들기
         MenuButton("CompendiumButton", "사전", false, () => CompendiumPanel.Open(bg.transform), "모든 태엽판과 적");
-        MenuButton("EditorButton", "편집기", false, ContentEditor.Open, "태엽판 · 적 · 무대 직접 만들기");
+        MenuButton("EditorButton", "편집기", false, ContentEditor.Open, "태엽판 · 적 · 무대 · 덱 직접 만들기");
         MenuButton("PvButton", "PV 모드", false, PvMode.Begin, "기능을 직접 보며 둘러보기 · 우클릭으로 넘긴다");
         if (hasEndless) MenuButton("RankingButton", "랭킹", false, () => RankingPanel.Open(bg.transform), null);
+        y -= groupGap;
+        // 설정 · 끝내기 (끝내기는 떨어뜨려 실수로 누르지 않게)
         MenuButton("SettingsButton", "설정", false, SettingsPanel.Open, "그래픽 · 화면");
-        y -= 18f;   // 끝내기는 한 칸 떨어뜨려 실수로 누르지 않게
         MenuButton("QuitButton", "끝내기", false, Quit, null);
 
-
         Text version = UIBuilder.Label("Version", bg.transform, "v" + Application.version, 18, UITheme.TextDim, TextAnchor.LowerRight);
-        UIBuilder.Place(version.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-28f, 20f), new Vector2(300f, 26f));
+        UIBuilder.Place(version.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-UITheme.S8, UITheme.S6), new Vector2(300f, 28f));
 
         go.SetActive(false);
         return screen;

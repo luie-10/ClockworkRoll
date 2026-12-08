@@ -381,14 +381,14 @@ public class MultiLobby : MonoBehaviour
                 : host ? $"<color={UITheme.HexBrass}>방장</color>"
                 : m.ready ? $"<color={UITheme.HexGood}>준비 완료</color>"
                 : $"<color={UITheme.HexDim}>고르는 중</color>";
-            UITheme.StylePanel(rowBg[i], mine ? UITheme.BrassDeep : UITheme.Raised, mine ? (Color?)UITheme.BrassLine : null);
+            UITheme.StylePanel(rowBg[i], mine ? UITheme.BrassDeep : UITheme.Raised, mine ? (Color?)UITheme.Alpha(UITheme.Brass, 0.5f) : null);
         }
 
         // 캐릭터 버튼: 고른 것만 황동
         foreach (Button b in characterButtons)
         {
             bool on = b.name == "Char " + myCharacter;
-            UITheme.StyleButton(b, on, 21);
+            UITheme.StyleToggle(b, on, 21);
             b.interactable = !MultiSession.Active && !(myReady && !net.IsHost);
         }
         bool duel = net.Mode == NetModes.Duel;
@@ -425,18 +425,25 @@ public class MultiLobby : MonoBehaviour
     {
         if (characterButtons.Count > 0) return;
         List<CharacterData> all = CharacterData.All;
-        float w = 330f, gap = 18f;
-        float x0 = -(all.Count - 1) * (w + gap) * 0.5f;
-        Vector2 c = new Vector2(0.5f, 0.5f);
+        float gap = UITheme.S2;
+        int n = Mathf.Max(1, all.Count);
+        float w = Mathf.Floor((LeftW - gap * (n - 1)) / n / 4f) * 4f;
         for (int i = 0; i < all.Count; i++)
         {
             CharacterData ch = all[i];
             if (ch == null) continue;
-            string label = string.IsNullOrEmpty(ch.epithet) ? ch.characterName : ch.characterName + $"   <size=16>{ch.epithet}</size>";
+            string label = string.IsNullOrEmpty(ch.epithet) ? ch.characterName : ch.characterName + $"\n<size=15>{ch.epithet}</size>";
             Button b = UIBuilder.Button("Char " + ch.characterName, characterRow, label, UITheme.InkSolid, 21);
             Text t = b.GetComponentInChildren<Text>(true);
-            if (t != null) t.supportRichText = true;
-            UIBuilder.Place((RectTransform)b.transform, c, c, c, new Vector2(x0 + i * (w + gap), 0f), new Vector2(w, 52f));
+            if (t != null)
+            {
+                t.supportRichText = true;
+                t.lineSpacing = 0.95f;
+                t.alignment = TextAnchor.MiddleLeft;
+                t.rectTransform.offsetMin = new Vector2(UITheme.S4, 0f);
+                t.rectTransform.offsetMax = new Vector2(-UITheme.S2, 0f);
+            }
+            TL((RectTransform)b.transform, i * (w + gap), 0f, w, 56f);
             string name = ch.characterName;
             b.onClick.AddListener(() => Pick(name));
             characterButtons.Add(b);
@@ -452,6 +459,24 @@ public class MultiLobby : MonoBehaviour
 
     // ─────────────────────────── 생성 ───────────────────────────
 
+    // 창 안 배치: 왼쪽 위 기준 (x, y는 창의 왼쪽 위에서 오른쪽 · 아래로). 4의 배수만 쓴다.
+    // 왼쪽 넓은 칸 = 하는 일 (모드 고르기 · 참가자 · 캐릭터) / 오른쪽 좁은 칸 = 들고 있을 정보 (이름 · 코드)
+    private const float WinW = 1120f, WinH = 640f, Pad = 48f, LeftW = 608f, RightX = 704f, RightW = 368f;
+
+    private static void TL(RectTransform rt, float x, float y, float w, float h)
+    {
+        Vector2 tl = new Vector2(0f, 1f);
+        UIBuilder.Place(rt, tl, tl, tl, new Vector2(x, -y), new Vector2(w, h));
+    }
+
+    private static Text Caption(Transform parent, string name, string text, float x, float y, float w)
+    {
+        Text t = UIBuilder.Label(name, parent, text, 20, UITheme.TextMuted, TextAnchor.MiddleLeft);
+        t.supportRichText = true;
+        TL(t.rectTransform, x, y, w, 28f);
+        return t;
+    }
+
     private static MultiLobby Create()
     {
         GameObject go = new GameObject("MultiLobbyCanvas");
@@ -465,41 +490,40 @@ public class MultiLobby : MonoBehaviour
         go.AddComponent<GraphicRaycaster>();
         MultiLobby lobby = go.AddComponent<MultiLobby>();
 
-        Vector2 center = new Vector2(0.5f, 0.5f), top = new Vector2(0.5f, 1f), bottom = new Vector2(0.5f, 0f);
+        Vector2 center = new Vector2(0.5f, 0.5f);
 
-        Image dim = UIBuilder.Panel("Dim", go.transform, UITheme.Scrim, false);
+        // 뒤의 시작 화면 글자가 비치지 않게 짙게 가린다
+        Image dim = UIBuilder.Panel("Dim", go.transform, UITheme.Alpha(UITheme.Backdrop, 0.9f), false);
         dim.sprite = null;
         UIBuilder.Stretch(dim.rectTransform);
         dim.raycastTarget = true;
 
         Image window = UIBuilder.Panel("Window", dim.transform, UITheme.Window);
-        UIBuilder.Place(window.rectTransform, center, center, center, Vector2.zero, new Vector2(1080f, 760f));
+        UIBuilder.Place(window.rectTransform, center, center, center, Vector2.zero, new Vector2(WinW, WinH));
         UITheme.Elevate(window, 0.7f);
         UIPop.Ensure(window.gameObject, 0.95f, 0.16f);
 
-        Text title = UIBuilder.Label("Title", window.transform, "멀티 모드", 40, UITheme.Brass, TextAnchor.MiddleCenter);
+        Text title = UIBuilder.Label("Title", window.transform, "멀티 모드", 40, UITheme.TextMain, TextAnchor.MiddleLeft);
         title.fontStyle = FontStyle.Bold;
-        UIBuilder.Place(title.rectTransform, top, top, top, new Vector2(0f, -30f), new Vector2(600f, 54f));
+        TL(title.rectTransform, Pad, 40f, 600f, 56f);
 
-        // ── 첫 화면 ──
+        // ── 첫 화면: 왼쪽 = 모드 두 줄 / 오른쪽 = 이름 · 코드로 들어가기 ──
         RectTransform choose = UIBuilder.Rect("Choose", window.transform);
         UIBuilder.Stretch(choose);
         lobby.choosePage = choose.gameObject;
 
-        Text nameLabel = UIBuilder.Label("NameLabel", choose, "내 이름", 20, UITheme.TextMuted, TextAnchor.MiddleRight);
-        UIBuilder.Place(nameLabel.rectTransform, top, top, top, new Vector2(-190f, -104f), new Vector2(120f, 44f));
-        lobby.nameInput = Field(choose, top, new Vector2(20f, -104f), new Vector2(280f, 44f), "이름 (16자까지)", 16);
+        Caption(choose, "Lead", "방을 만들어 코드를 알려 주거나, 받은 코드로 들어간다", Pad, 96f, LeftW);
+
+        ModeRow(lobby, choose, 0, NetModes.Duel, "대전", "친구와 1:1 · 편집기로 만든 덱을 들고 싸운다.\n둘이 몰래 계획하고 함께 시계를 돌린다.", 152f);
+        ModeRow(lobby, choose, 1, NetModes.Adventure, "모험", "최대 3명이 함께 무한 모드처럼 갈래길을 오른다.\n인원이 많을수록 적이 강해진다.", 336f);
+
+        Caption(choose, "NameLabel", "내 이름", RightX, 152f, RightW);
+        lobby.nameInput = Field(choose, RightX, 184f, RightW, 52f, "이름 (16자까지)", 16);
         lobby.nameInput.onEndEdit.AddListener(_ => lobby.SaveName());
 
-        ModeTile(lobby, choose, 0, NetModes.Duel, "대전", "친구와 1:1\n편집기로 만든 덱을 들고 싸운다\n둘이 몰래 계획하고 함께 시계를 돌린다", new Vector2(-250f, 40f));
-        ModeTile(lobby, choose, 1, NetModes.Adventure, "모험", "최대 3명이 함께\n무한 모드처럼 갈래길을 오른다\n인원이 많을수록 적이 강해진다", new Vector2(250f, 40f));
-
-        Text codeLabel = UIBuilder.Label("CodeLabel", choose, "방 코드", 20, UITheme.TextMuted, TextAnchor.MiddleRight);
-        UIBuilder.Place(codeLabel.rectTransform, bottom, bottom, bottom, new Vector2(-250f, 168f), new Vector2(120f, 50f));
-        lobby.codeInput = Field(choose, bottom, new Vector2(-70f, 168f), new Vector2(200f, 50f), "ABCD", 4);
+        Caption(choose, "CodeLabel", "받은 코드로 들어가기", RightX, 268f, RightW);
+        lobby.codeInput = Field(choose, RightX, 300f, 208f, 52f, "ABCD", 4);
         lobby.codeInput.textComponent.fontSize = 28;
-        lobby.codeInput.textComponent.alignment = TextAnchor.MiddleCenter;
-        ((Text)lobby.codeInput.placeholder).alignment = TextAnchor.MiddleCenter;
         lobby.codeInput.onValidateInput = (text, index, ch) =>
         {
             ch = char.ToUpperInvariant(ch);
@@ -511,31 +535,82 @@ public class MultiLobby : MonoBehaviour
         });
         Button join = UIBuilder.Button("Join", choose, "들어가기", UITheme.InkSolid, 22);
         UITheme.StyleButton(join, false, 22);
-        UIBuilder.Place((RectTransform)join.transform, bottom, bottom, bottom, new Vector2(130f, 168f), new Vector2(170f, 50f));
+        TL((RectTransform)join.transform, RightX + 208f + UITheme.S4, 300f, RightW - 208f - UITheme.S4, 52f);
         join.onClick.AddListener(lobby.JoinByCode);
 
-        lobby.chooseStatus = UIBuilder.Label("Status", choose, "", 20, UITheme.TextMain, TextAnchor.MiddleCenter);
+        lobby.chooseStatus = UIBuilder.Label("Status", choose, "", 20, UITheme.TextMain, TextAnchor.UpperLeft);
         lobby.chooseStatus.supportRichText = true;
-        UIBuilder.Place(lobby.chooseStatus.rectTransform, bottom, bottom, bottom, new Vector2(0f, 106f), new Vector2(900f, 34f));
+        TL(lobby.chooseStatus.rectTransform, RightX, 376f, RightW, 96f);
 
         Button close = UIBuilder.Button("Close", choose, "닫기 (Esc)", UITheme.InkSolid, 20);
         UITheme.StyleButton(close, false, 20);
-        UIBuilder.Place((RectTransform)close.transform, bottom, bottom, bottom, new Vector2(0f, 30f), new Vector2(200f, 46f));
+        TL((RectTransform)close.transform, WinW - Pad - 200f, WinH - 40f - 52f, 200f, 52f);
         close.onClick.AddListener(Close);
 
-        // ── 방 화면 ──
+        // ── 방 화면: 왼쪽 = 참가자 · 캐릭터(덱) / 오른쪽 = 방 코드 · 안내 ──
         RectTransform room = UIBuilder.Rect("Room", window.transform);
         UIBuilder.Stretch(room);
         lobby.roomPage = room.gameObject;
 
-        Text codeCaption = UIBuilder.Label("CodeCaption", room, "방 코드", 20, UITheme.TextMuted, TextAnchor.MiddleCenter);
-        UIBuilder.Place(codeCaption.rectTransform, top, top, top, new Vector2(-120f, -92f), new Vector2(200f, 30f));
-        lobby.codeText = UIBuilder.Label("Code", room, "", 64, UITheme.Gold, TextAnchor.MiddleCenter);
+        lobby.modeText = UIBuilder.Label("Mode", room, "", 20, UITheme.TextMain, TextAnchor.MiddleLeft);
+        lobby.modeText.supportRichText = true;
+        TL(lobby.modeText.rectTransform, Pad, 96f, LeftW, 28f);
+
+        Caption(room, "SeatsCaption", "참가자", Pad, 152f, 160f);
+        lobby.roomStatus = UIBuilder.Label("RoomStatus", room, "", 18, UITheme.TextMain, TextAnchor.MiddleRight);
+        lobby.roomStatus.supportRichText = true;
+        TL(lobby.roomStatus.rectTransform, Pad + 160f, 152f, LeftW - 160f, 28f);
+
+        Vector2 midLeft = new Vector2(0f, 0.5f), midRight = new Vector2(1f, 0.5f);
+        for (int i = 0; i < MaxRows; i++)
+        {
+            Image row = UIBuilder.Panel("Seat " + i, room, UITheme.Raised);
+            TL(row.rectTransform, Pad, 192f + i * 72f, LeftW, 64f);
+            Text no = UIBuilder.Label("No", row.transform, (i + 1).ToString(), 24, UITheme.TextDim, TextAnchor.MiddleCenter);
+            UIBuilder.Place(no.rectTransform, midLeft, midLeft, midLeft, new Vector2(UITheme.S2, 0f), new Vector2(40f, 64f));
+            Text name = UIBuilder.Label("Name", row.transform, "", 22, UITheme.TextMain, TextAnchor.MiddleLeft);
+            name.supportRichText = true;
+            UIBuilder.Place(name.rectTransform, midLeft, midLeft, midLeft, new Vector2(56f, 0f), new Vector2(380f, 64f));
+            Text state = UIBuilder.Label("State", row.transform, "", 20, UITheme.TextMain, TextAnchor.MiddleRight);
+            state.supportRichText = true;
+            UIBuilder.Place(state.rectTransform, midRight, midRight, midRight, new Vector2(-UITheme.S6, 0f), new Vector2(160f, 64f));
+            lobby.rowBg[i] = row;
+            lobby.rowName[i] = name;
+            lobby.rowState[i] = state;
+        }
+
+        lobby.charCaption = Caption(room, "CharCaption", "내 캐릭터", Pad, 432f, LeftW);
+        RectTransform chars = UIBuilder.Rect("Characters", room);
+        TL(chars, Pad, 464f, LeftW, 56f);
+        lobby.characterRow = chars;
+
+        // 대전: ◀ 덱 이름 ▶ (왼쪽 칸 폭에 맞춘다)
+        RectTransform decks = UIBuilder.Rect("Decks", room);
+        TL(decks, Pad, 464f, LeftW, 56f);
+        lobby.deckRow = decks.gameObject;
+        lobby.deckPrev = UIBuilder.Button("Prev", decks, "◀", UITheme.InkSolid, 24);
+        UITheme.StyleButton(lobby.deckPrev, false, 24);
+        TL((RectTransform)lobby.deckPrev.transform, 0f, 0f, 56f, 56f);
+        lobby.deckPrev.onClick.AddListener(() => lobby.CycleDeck(-1));
+        Image deckBg = UIBuilder.Panel("Box", decks, UITheme.BrassDeep);
+        TL(deckBg.rectTransform, 56f + UITheme.S2, 0f, LeftW - 2f * (56f + UITheme.S2), 56f);
+        UITheme.Border(deckBg, UITheme.Alpha(UITheme.Brass, 0.5f));
+        lobby.deckLabel = UIBuilder.Label("Name", deckBg.transform, "", 22, UITheme.Brass, TextAnchor.MiddleLeft);
+        lobby.deckLabel.supportRichText = true;
+        UIBuilder.Stretch(lobby.deckLabel.rectTransform, UITheme.S4);
+        lobby.deckNext = UIBuilder.Button("Next", decks, "▶", UITheme.InkSolid, 24);
+        UITheme.StyleButton(lobby.deckNext, false, 24);
+        TL((RectTransform)lobby.deckNext.transform, LeftW - 56f, 0f, 56f, 56f);
+        lobby.deckNext.onClick.AddListener(() => lobby.CycleDeck(1));
+        decks.gameObject.SetActive(false);
+
+        Caption(room, "CodeCaption", "방 코드", RightX, 152f, RightW);
+        lobby.codeText = UIBuilder.Label("Code", room, "", 64, UITheme.TextMain, TextAnchor.MiddleLeft);
         lobby.codeText.fontStyle = FontStyle.Bold;
-        UIBuilder.Place(lobby.codeText.rectTransform, top, top, top, new Vector2(-120f, -138f), new Vector2(260f, 76f));
-        Button copy = UIBuilder.Button("Copy", room, "코드 복사", UITheme.InkSolid, 19);
-        UITheme.StyleButton(copy, false, 19);
-        UIBuilder.Place((RectTransform)copy.transform, top, top, top, new Vector2(110f, -138f), new Vector2(150f, 44f));
+        TL(lobby.codeText.rectTransform, RightX, 184f, RightW, 80f);
+        Button copy = UIBuilder.Button("Copy", room, "코드 복사", UITheme.InkSolid, 20);
+        UITheme.StyleButton(copy, false, 20);
+        TL((RectTransform)copy.transform, RightX, 272f, 160f, 48f);
         copy.onClick.AddListener(() =>
         {
             if (NetClient.Instance == null) return;
@@ -543,75 +618,25 @@ public class MultiLobby : MonoBehaviour
             lobby.startHint.text = "방 코드를 복사했다";
         });
 
-        lobby.modeText = UIBuilder.Label("Mode", room, "", 22, UITheme.TextMain, TextAnchor.MiddleCenter);
-        lobby.modeText.supportRichText = true;
-        UIBuilder.Place(lobby.modeText.rectTransform, top, top, top, new Vector2(0f, -222f), new Vector2(900f, 32f));
-        lobby.roomStatus = UIBuilder.Label("RoomStatus", room, "", 19, UITheme.TextMain, TextAnchor.MiddleCenter);
-        lobby.roomStatus.supportRichText = true;
-        UIBuilder.Place(lobby.roomStatus.rectTransform, top, top, top, new Vector2(0f, -254f), new Vector2(900f, 28f));
-
-        for (int i = 0; i < MaxRows; i++)
-        {
-            Image row = UIBuilder.Panel("Seat " + i, room, UITheme.Raised);
-            UIBuilder.Place(row.rectTransform, top, top, top, new Vector2(0f, -300f - i * 70f), new Vector2(760f, 62f));
-            Text no = UIBuilder.Label("No", row.transform, (i + 1).ToString(), 26, UITheme.TextDim, TextAnchor.MiddleCenter);
-            UIBuilder.Place(no.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(50f, 60f));
-            Text name = UIBuilder.Label("Name", row.transform, "", 22, UITheme.TextMain, TextAnchor.MiddleLeft);
-            name.supportRichText = true;
-            UIBuilder.Place(name.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(70f, 0f), new Vector2(480f, 60f));
-            Text state = UIBuilder.Label("State", row.transform, "", 20, UITheme.TextMain, TextAnchor.MiddleRight);
-            state.supportRichText = true;
-            UIBuilder.Place(state.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-20f, 0f), new Vector2(200f, 60f));
-            lobby.rowBg[i] = row;
-            lobby.rowName[i] = name;
-            lobby.rowState[i] = state;
-        }
-
-        Text charCaption = UIBuilder.Label("CharCaption", room, "내 캐릭터", 19, UITheme.TextMuted, TextAnchor.MiddleCenter);
-        charCaption.supportRichText = true;
-        UIBuilder.Place(charCaption.rectTransform, bottom, bottom, bottom, new Vector2(0f, 196f), new Vector2(600f, 26f));
-        lobby.charCaption = charCaption;
-        RectTransform chars = UIBuilder.Rect("Characters", room);
-        UIBuilder.Place(chars, bottom, bottom, bottom, new Vector2(0f, 140f), new Vector2(900f, 56f));
-        lobby.characterRow = chars;
-
-        // 대전: ◀ 덱 이름 ▶
-        RectTransform decks = UIBuilder.Rect("Decks", room);
-        UIBuilder.Place(decks, bottom, bottom, bottom, new Vector2(0f, 140f), new Vector2(900f, 56f));
-        lobby.deckRow = decks.gameObject;
-        Image deckBg = UIBuilder.Panel("Box", decks, UITheme.BrassDeep);
-        UIBuilder.Place(deckBg.rectTransform, center, center, center, Vector2.zero, new Vector2(560f, 52f));
-        UITheme.Border(deckBg, UITheme.BrassLine);
-        lobby.deckLabel = UIBuilder.Label("Name", deckBg.transform, "", 22, UITheme.Gold, TextAnchor.MiddleCenter);
-        lobby.deckLabel.supportRichText = true;
-        UIBuilder.Stretch(lobby.deckLabel.rectTransform);
-        lobby.deckPrev = UIBuilder.Button("Prev", decks, "◀", UITheme.InkSolid, 24);
-        UITheme.StyleButton(lobby.deckPrev, false, 24);
-        UIBuilder.Place((RectTransform)lobby.deckPrev.transform, center, center, center, new Vector2(-320f, 0f), new Vector2(64f, 52f));
-        lobby.deckPrev.onClick.AddListener(() => lobby.CycleDeck(-1));
-        lobby.deckNext = UIBuilder.Button("Next", decks, "▶", UITheme.InkSolid, 24);
-        UITheme.StyleButton(lobby.deckNext, false, 24);
-        UIBuilder.Place((RectTransform)lobby.deckNext.transform, center, center, center, new Vector2(320f, 0f), new Vector2(64f, 52f));
-        lobby.deckNext.onClick.AddListener(() => lobby.CycleDeck(1));
-        decks.gameObject.SetActive(false);
-
-        lobby.startHint = UIBuilder.Label("Hint", room, "", 19, UITheme.TextMuted, TextAnchor.MiddleCenter);
+        lobby.startHint = UIBuilder.Label("Hint", room, "", 20, UITheme.TextMuted, TextAnchor.UpperLeft);
         lobby.startHint.supportRichText = true;
-        UIBuilder.Place(lobby.startHint.rectTransform, bottom, bottom, bottom, new Vector2(0f, 92f), new Vector2(900f, 28f));
+        TL(lobby.startHint.rectTransform, RightX, 352f, RightW, 112f);
 
+        // 아래: 나가기는 왼쪽, 할 일(준비 · 시작)은 오른쪽 — 주 버튼은 하나
+        float by = WinH - 40f - 56f;
         lobby.leaveButton = UIBuilder.Button("Leave", room, "나가기", UITheme.InkSolid, 22);
         UITheme.StyleButton(lobby.leaveButton, false, 22);
-        UIBuilder.Place((RectTransform)lobby.leaveButton.transform, bottom, bottom, bottom, new Vector2(-130f, 30f), new Vector2(220f, 52f));
+        TL((RectTransform)lobby.leaveButton.transform, Pad, by, 200f, 56f);
         lobby.leaveButton.onClick.AddListener(lobby.Leave);
 
         lobby.readyButton = UIBuilder.Button("Ready", room, "준비", UITheme.BrassFill, 24);
         UITheme.StyleButton(lobby.readyButton, true, 24);
-        UIBuilder.Place((RectTransform)lobby.readyButton.transform, bottom, bottom, bottom, new Vector2(130f, 30f), new Vector2(220f, 52f));
+        TL((RectTransform)lobby.readyButton.transform, WinW - Pad - RightW, by, RightW, 56f);
         lobby.readyButton.onClick.AddListener(lobby.ToggleReady);
 
         lobby.startButton = UIBuilder.Button("Start", room, "시작", UITheme.BrassFill, 24);
         UITheme.StyleButton(lobby.startButton, true, 24);
-        UIBuilder.Place((RectTransform)lobby.startButton.transform, bottom, bottom, bottom, new Vector2(130f, 30f), new Vector2(220f, 52f));
+        TL((RectTransform)lobby.startButton.transform, WinW - Pad - RightW, by, RightW, 56f);
         lobby.startButton.onClick.AddListener(lobby.StartGame);
 
         room.gameObject.SetActive(false);
@@ -619,43 +644,43 @@ public class MultiLobby : MonoBehaviour
         return lobby;
     }
 
-    /// <summary>모드 하나: 이름 · 설명 · [방 만들기]</summary>
-    private static void ModeTile(MultiLobby lobby, Transform parent, int index, string mode, string name, string desc, Vector2 pos)
+    /// <summary>모드 한 줄: 이름 · 인원 + [방 만들기](오른쪽 위) / 설명 (아래 한 폭)</summary>
+    private static void ModeRow(MultiLobby lobby, Transform parent, int index, string mode, string name, string desc, float y)
     {
-        Vector2 c = new Vector2(0.5f, 0.5f), top = new Vector2(0.5f, 1f), bottom = new Vector2(0.5f, 0f);
+        const float h = 168f;
         Image tile = UIBuilder.Panel("Tile " + mode, parent, UITheme.Raised);
-        UIBuilder.Place(tile.rectTransform, c, c, c, pos, new Vector2(440f, 300f));
-        UITheme.Border(tile, UITheme.BrassLine);
+        TL(tile.rectTransform, Pad, y, LeftW, h);
 
-        Text n = UIBuilder.Label("Name", tile.transform, name, 36, UITheme.Brass, TextAnchor.MiddleCenter);
+        Text n = UIBuilder.Label("Name", tile.transform, name, 36, UITheme.TextMain, TextAnchor.MiddleLeft);
         n.fontStyle = FontStyle.Bold;
-        UIBuilder.Place(n.rectTransform, top, top, top, new Vector2(0f, -22f), new Vector2(400f, 48f));
-        Text cap = UIBuilder.Label("Max", tile.transform, mode == NetModes.Duel ? "2명" : "1~3명", 18, UITheme.TextDim, TextAnchor.MiddleCenter);
-        UIBuilder.Place(cap.rectTransform, top, top, top, new Vector2(0f, -68f), new Vector2(400f, 24f));
-        Text d = UIBuilder.Label("Desc", tile.transform, desc, 20, UITheme.TextMain, TextAnchor.UpperCenter);
-        d.horizontalOverflow = HorizontalWrapMode.Wrap;
-        d.lineSpacing = 1.15f;
-        UIBuilder.Place(d.rectTransform, top, top, top, new Vector2(0f, -104f), new Vector2(400f, 100f));
+        TL(n.rectTransform, UITheme.S6, UITheme.S6, 120f, 48f);
+        Text cap = UIBuilder.Label("Max", tile.transform, mode == NetModes.Duel ? "2명" : "1~3명", 20, UITheme.TextDim, TextAnchor.MiddleLeft);
+        TL(cap.rectTransform, UITheme.S6 + 120f, UITheme.S6, 120f, 48f);
 
-        Button b = UIBuilder.Button("Create " + mode, tile.transform, "방 만들기", UITheme.BrassFill, 24);
-        UITheme.StyleButton(b, true, 24);
-        UIBuilder.Place((RectTransform)b.transform, bottom, bottom, bottom, new Vector2(0f, 22f), new Vector2(240f, 54f));
+        Button b = UIBuilder.Button("Create " + mode, tile.transform, "방 만들기", UITheme.InkSolid, 22);
+        UITheme.StyleButton(b, false, 22);
+        TL((RectTransform)b.transform, LeftW - UITheme.S6 - 200f, UITheme.S6, 200f, 48f);
         b.onClick.AddListener(() => lobby.CreateRoom(mode));
         lobby.createButtons[index] = b;
+
+        Text d = UIBuilder.Label("Desc", tile.transform, desc, 20, UITheme.TextMuted, TextAnchor.UpperLeft);
+        d.horizontalOverflow = HorizontalWrapMode.Wrap;
+        d.lineSpacing = 1.15f;
+        TL(d.rectTransform, UITheme.S6, 88f, LeftW - 2f * UITheme.S6, 56f);
     }
 
     /// <summary>한 줄 입력칸 (UIBuilder에 입력칸이 없어 직접 만든다)</summary>
-    private static InputField Field(Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, string hint, int limit)
+    private static InputField Field(Transform parent, float x, float y, float w, float h, string hint, int limit)
     {
-        Image bg = UIBuilder.Panel("Field", parent, UITheme.InkSolid);
-        UIBuilder.Place(bg.rectTransform, anchor, anchor, anchor, pos, size);
+        Image bg = UIBuilder.Panel("Field", parent, UITheme.Inset);
+        TL(bg.rectTransform, x, y, w, h);
         bg.raycastTarget = true;
 
         Text text = UIBuilder.Label("Text", bg.transform, "", 21, UITheme.TextMain, TextAnchor.MiddleLeft);
         text.supportRichText = false;
-        UIBuilder.Stretch(text.rectTransform, 10f);
+        UIBuilder.Stretch(text.rectTransform, UITheme.S3);
         Text placeholder = UIBuilder.Label("Placeholder", bg.transform, hint, 21, UITheme.TextDim, TextAnchor.MiddleLeft);
-        UIBuilder.Stretch(placeholder.rectTransform, 10f);
+        UIBuilder.Stretch(placeholder.rectTransform, UITheme.S3);
 
         InputField field = bg.gameObject.AddComponent<InputField>();
         field.textComponent = text;

@@ -11,7 +11,7 @@ public static class UIBuilder
     public static Sprite BoxSprite;
 
     public static readonly Color PanelColor = UITheme.Ink;          // 먹색 반투명: 뒤의 무대가 은은하게 비친다
-    public static readonly Color PanelBorder = UITheme.BrassLine;   // 얇은 황동 테두리
+    public static readonly Color PanelBorder = UITheme.Line;   // 얇은 중립색 테두리 (황동은 강조에만)
 
     private static Font font;
 
@@ -90,7 +90,7 @@ public static class UIBuilder
     {
         RectTransform rt = Rect(name, parent);
         Text t = rt.gameObject.AddComponent<Text>();
-        t.font = DefaultFont;
+        t.font = UITheme.FontFor(size);
         t.text = text;
         t.fontSize = size;
         t.color = color;
@@ -133,7 +133,7 @@ public static class UIBuilder
         Image bg = Panel(name, parent, UITheme.Inset, false);
 
         RectTransform fillRt = Rect("Fill", bg.transform);
-        Stretch(fillRt, 3f);
+        Stretch(fillRt, 4f);
         Image fill = fillRt.gameObject.AddComponent<Image>();
         fill.sprite = Box;
         fill.type = Image.Type.Filled;
@@ -155,13 +155,13 @@ public static class UIBuilder
         RectTransform panelRt = panel.rectTransform;
 
         Text titleText = Label("Title", panelRt, title, 22, UITheme.Brass, TextAnchor.UpperLeft);
-        Place(titleText.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0f, 1f), new Vector2(16f, -10f), new Vector2(-32f, 30f));
+        Place(titleText.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0f, 1f), new Vector2(16f, -12f), new Vector2(-32f, 32f));
 
         RectTransform viewport = Rect("Viewport", panelRt);
         viewport.anchorMin = Vector2.zero;
         viewport.anchorMax = Vector2.one;
-        viewport.offsetMin = new Vector2(14f, 12f);
-        viewport.offsetMax = new Vector2(-26f, -44f);
+        viewport.offsetMin = new Vector2(16f, 12f);
+        viewport.offsetMax = new Vector2(-28f, -44f);
         viewport.gameObject.AddComponent<RectMask2D>();
 
         RectTransform content = Rect("Content", viewport);
@@ -172,7 +172,7 @@ public static class UIBuilder
         content.sizeDelta = Vector2.zero;
 
         Text text = content.gameObject.AddComponent<Text>();
-        text.font = DefaultFont;
+        text.font = UITheme.BodyFont;
         text.fontSize = 20;
         text.lineSpacing = 1.1f;
         text.color = UITheme.TextMain;
@@ -185,7 +185,7 @@ public static class UIBuilder
 
         // 스크롤바 (오른쪽 얇은 막대)
         Image barBg = Panel("Scrollbar", panelRt, UITheme.Hairline, false);
-        Place(barBg.rectTransform, new Vector2(1f, 0f), Vector2.one, new Vector2(1f, 0.5f), new Vector2(-8f, -16f), new Vector2(10f, -56f));
+        Place(barBg.rectTransform, new Vector2(1f, 0f), Vector2.one, new Vector2(1f, 0.5f), new Vector2(-8f, -16f), new Vector2(12f, -56f));
         RectTransform slide = Rect("Sliding Area", barBg.transform);
         Stretch(slide);
         Image handle = Panel("Handle", slide, UITheme.Alpha(UITheme.Brass, 0.8f), false);

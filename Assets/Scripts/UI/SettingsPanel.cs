@@ -94,7 +94,7 @@ public class SettingsPanel : MonoBehaviour
 
         Text title = UIBuilder.Label("Title", window.transform, "설정", 40, UITheme.Brass, TextAnchor.MiddleLeft);
         title.fontStyle = FontStyle.Bold;
-        UIBuilder.Place(title.rectTransform, tl, tl, tl, new Vector2(48f, -26f), new Vector2(300f, 56f));
+        UIBuilder.Place(title.rectTransform, tl, tl, tl, new Vector2(48f, -28f), new Vector2(300f, 56f));
 
         // 탭: 그래픽 · 화면 · 소리 (고른 탭만 황동으로 채운다)
         string[] names = { "그래픽", "화면", "소리" };
@@ -191,7 +191,7 @@ public class SettingsPanel : MonoBehaviour
 
         Button close = UIBuilder.Button("Close", window.transform, "닫기", UITheme.BrassFill, 26);
         UITheme.StyleButton(close, true, 26);
-        UIBuilder.Place((RectTransform)close.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 28f), new Vector2(300f, 58f));
+        UIBuilder.Place((RectTransform)close.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 28f), new Vector2(300f, 60f));
         close.onClick.AddListener(Close);
 
         UIPop.Ensure(window.gameObject, 0.95f, 0.16f);
@@ -232,10 +232,10 @@ public class SettingsPanel : MonoBehaviour
     {
         Vector2 tl = new Vector2(0f, 1f);
         Text label = UIBuilder.Label(name + " Label", parent, name, 24, UITheme.TextMain, TextAnchor.UpperLeft);
-        UIBuilder.Place(label.rectTransform, tl, tl, tl, new Vector2(48f, y - 2f), new Vector2(520f, 30f));
+        UIBuilder.Place(label.rectTransform, tl, tl, tl, new Vector2(48f, y - 2f), new Vector2(520f, 32f));
         if (string.IsNullOrEmpty(note)) return;
         Text n = UIBuilder.Label(name + " Note", parent, note, 17, UITheme.TextDim, TextAnchor.UpperLeft);
-        UIBuilder.Place(n.rectTransform, tl, tl, tl, new Vector2(48f, y - 30f), new Vector2(540f, 22f));
+        UIBuilder.Place(n.rectTransform, tl, tl, tl, new Vector2(48f, y - 32f), new Vector2(540f, 24f));
     }
 
     /// <summary>누를 때마다 다음 값으로 넘어가는 줄</summary>
@@ -245,7 +245,7 @@ public class SettingsPanel : MonoBehaviour
         Button b = UIBuilder.Button(name, parent, "", UITheme.InkSolid, 22);
         UITheme.StyleButton(b, false, 22);
         Vector2 tr = new Vector2(1f, 1f);
-        UIBuilder.Place((RectTransform)b.transform, tr, tr, tr, new Vector2(-48f, y + 2f), new Vector2(220f, 46f));
+        UIBuilder.Place((RectTransform)b.transform, tr, tr, tr, new Vector2(-48f, y + 2f), new Vector2(220f, 48f));
         Text v = b.GetComponentInChildren<Text>();
         Action refresh = () => { if (v != null) v.text = value(); };
         refreshers.Add(refresh);
@@ -259,13 +259,13 @@ public class SettingsPanel : MonoBehaviour
         Caption(parent, name, note, y);
         Vector2 tr = new Vector2(1f, 1f);
         Text v = UIBuilder.Label(name + " Value", parent, "", 24, UITheme.Brass, TextAnchor.MiddleCenter);
-        UIBuilder.Place(v.rectTransform, tr, tr, tr, new Vector2(-104f, y + 2f), new Vector2(108f, 46f));
+        UIBuilder.Place(v.rectTransform, tr, tr, tr, new Vector2(-104f, y + 2f), new Vector2(108f, 48f));
         Button down = UIBuilder.Button(name + " Down", parent, "−", UITheme.InkSolid, 26);
         UITheme.StyleButton(down, false, 26);
-        UIBuilder.Place((RectTransform)down.transform, tr, tr, tr, new Vector2(-212f, y + 2f), new Vector2(56f, 46f));
+        UIBuilder.Place((RectTransform)down.transform, tr, tr, tr, new Vector2(-212f, y + 2f), new Vector2(56f, 48f));
         Button up = UIBuilder.Button(name + " Up", parent, "+", UITheme.InkSolid, 26);
         UITheme.StyleButton(up, false, 26);
-        UIBuilder.Place((RectTransform)up.transform, tr, tr, tr, new Vector2(-48f, y + 2f), new Vector2(56f, 46f));
+        UIBuilder.Place((RectTransform)up.transform, tr, tr, tr, new Vector2(-48f, y + 2f), new Vector2(56f, 48f));
         Action refresh = () => v.text = value();
         refreshers.Add(refresh);
         down.onClick.AddListener(() => { step(-1); refresh(); });

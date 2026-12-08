@@ -92,7 +92,7 @@ public class CharacterSelect : MonoBehaviour
         Vector2 top = new Vector2(0.5f, 1f);
         Text head = UIBuilder.Label("Heading", scrim.transform, "무한 모드 · 캐릭터 선택", 46, UITheme.Brass, TextAnchor.MiddleCenter);
         head.fontStyle = FontStyle.Bold;
-        UIBuilder.Place(head.rectTransform, top, top, top, new Vector2(0f, -54f), new Vector2(1200f, 64f));
+        UIBuilder.Place(head.rectTransform, top, top, top, new Vector2(0f, -56f), new Vector2(1200f, 64f));
         Text sub = UIBuilder.Label("Sub", scrim.transform, "고른 캐릭터의 시작 덱과 고유 규칙으로 끝없는 탑을 오른다", 22, UITheme.TextMuted, TextAnchor.MiddleCenter);
         UIBuilder.Place(sub.rectTransform, top, top, top, new Vector2(0f, -112f), new Vector2(1200f, 32f));
 
@@ -107,9 +107,9 @@ public class CharacterSelect : MonoBehaviour
 
             // 판 바깥의 색 테 (고르면 진해진다) + 판
             Image frame = UIBuilder.Panel("Frame" + i, scrim.transform, ch.themeColor, false);
-            UIBuilder.Place(frame.rectTransform, mid, mid, mid, new Vector2(x0 + i * (cardW + gap), 10f), new Vector2(cardW + 6f, cardH + 6f));
+            UIBuilder.Place(frame.rectTransform, mid, mid, mid, new Vector2(x0 + i * (cardW + gap), 10f), new Vector2(cardW + 8f, cardH + 8f));
             Image plate = UIBuilder.Panel("Plate" + i, frame.transform, UITheme.InkSolid, false);
-            UIBuilder.Stretch(plate.rectTransform, 3f);
+            UIBuilder.Stretch(plate.rectTransform, 4f);
             plate.raycastTarget = true;
             Button pickButton = plate.gameObject.AddComponent<Button>();
             pickButton.transition = Selectable.Transition.None;
@@ -123,7 +123,7 @@ public class CharacterSelect : MonoBehaviour
             UIBuilder.Place(well.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20f, -20f), new Vector2(236f, 316f));
             Sprite body = Illustrator.Character(ch.characterName, Color.white).idle;
             RectTransform art = UIBuilder.Rect("Art", well.transform);
-            UIBuilder.Place(art, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(222f, 296f));
+            UIBuilder.Place(art, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(224f, 296f));
             Image artImg = art.gameObject.AddComponent<Image>();
             artImg.sprite = body;
             artImg.preserveAspect = true;
@@ -144,7 +144,7 @@ public class CharacterSelect : MonoBehaviour
                 $"<color={UITheme.HexMuted}>체력</color>  {ch.maxHp}\n<color={UITheme.HexMuted}>시작 태엽판</color>  {deckCount}장\n<color={UITheme.HexMuted}>내성</color>  {Resist(ch.resistance)}",
                 22, UITheme.TextMain, TextAnchor.UpperLeft);
             stats.lineSpacing = 1.25f;
-            UIBuilder.Place(stats.rectTransform, tl, tl, tl, new Vector2(280f, -170f), new Vector2(260f, 130f));
+            UIBuilder.Place(stats.rectTransform, tl, tl, tl, new Vector2(280f, -172f), new Vector2(260f, 132f));
 
             // 소개 + 고유 규칙 (아래)
             Text desc = UIBuilder.Label("Desc", p, ch.description, 21, UITheme.TextMain, TextAnchor.UpperLeft);
@@ -168,17 +168,17 @@ public class CharacterSelect : MonoBehaviour
         Vector2 bottom = new Vector2(0.5f, 0f);
         Button back = UIBuilder.Button("Back", scrim.transform, "뒤로", UITheme.InkSolid, 24);
         UITheme.StyleButton(back, false, 24);
-        UIBuilder.Place((RectTransform)back.transform, bottom, bottom, bottom, new Vector2(-230f, 48f), new Vector2(220f, 60f));
+        UIBuilder.Place((RectTransform)back.transform, bottom, bottom, bottom, new Vector2(-232f, 48f), new Vector2(220f, 60f));
         back.onClick.AddListener(Close);
 
         Button go = UIBuilder.Button("Start", scrim.transform, "시작", UITheme.BrassFill, 28);
         UITheme.StyleButton(go, true, 28);
-        UIBuilder.Place((RectTransform)go.transform, bottom, bottom, bottom, new Vector2(110f, 48f), new Vector2(400f, 60f));
+        UIBuilder.Place((RectTransform)go.transform, bottom, bottom, bottom, new Vector2(112f, 48f), new Vector2(400f, 60f));
         go.onClick.AddListener(() => cs.Confirm());
         cs.startLabel = go.GetComponentInChildren<Text>();
 
         Text keys = UIBuilder.Label("Keys", scrim.transform, "← →  고르기    Enter  시작    Esc  뒤로", 18, UITheme.TextDim, TextAnchor.MiddleCenter);
-        UIBuilder.Place(keys.rectTransform, bottom, bottom, bottom, new Vector2(0f, 14f), new Vector2(800f, 26f));
+        UIBuilder.Place(keys.rectTransform, bottom, bottom, bottom, new Vector2(0f, 16f), new Vector2(800f, 28f));
 
         scrim.gameObject.SetActive(false);
         return cs;

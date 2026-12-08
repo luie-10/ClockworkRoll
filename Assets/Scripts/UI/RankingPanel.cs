@@ -103,7 +103,7 @@ public class RankingPanel : MonoBehaviour
 
         Text title = UIBuilder.Label("Title", window.transform, "무한 모드 랭킹", 38, UITheme.Brass, TextAnchor.MiddleCenter);
         title.fontStyle = FontStyle.Bold;
-        UIBuilder.Place(title.rectTransform, top, top, top, new Vector2(0f, -26f), new Vector2(600f, 50f));
+        UIBuilder.Place(title.rectTransform, top, top, top, new Vector2(0f, -28f), new Vector2(600f, 52f));
 
         panel.status = UIBuilder.Label("Status", window.transform, "", 19, UITheme.TextMain, TextAnchor.MiddleCenter);
         panel.status.supportRichText = true;
@@ -127,26 +127,26 @@ public class RankingPanel : MonoBehaviour
 
         panel.me = UIBuilder.Label("Me", window.transform, "", 20, UITheme.TextMain, TextAnchor.MiddleCenter);
         panel.me.supportRichText = true;
-        UIBuilder.Place(panel.me.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 128f), new Vector2(640f, 30f));
+        UIBuilder.Place(panel.me.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 128f), new Vector2(640f, 32f));
 
         // 내 이름 [입력] [이름 저장] · [새로고침] [닫기]
         Vector2 bottom = new Vector2(0.5f, 0f);
         Text nameLabel = UIBuilder.Label("NameLabel", window.transform, "내 이름", 20, UITheme.TextMuted, TextAnchor.MiddleLeft);
-        UIBuilder.Place(nameLabel.rectTransform, bottom, bottom, bottom, new Vector2(-255f, 76f), new Vector2(110f, 44f));
-        panel.nameInput = NameField(window.transform, new Vector2(-30f, 76f), new Vector2(300f, 44f));
+        UIBuilder.Place(nameLabel.rectTransform, bottom, bottom, bottom, new Vector2(-256f, 76f), new Vector2(112f, 44f));
+        panel.nameInput = NameField(window.transform, new Vector2(-32f, 76f), new Vector2(300f, 44f));
         Button save = UIBuilder.Button("SaveName", window.transform, "이름 저장", UITheme.InkSolid, 19);
         UITheme.StyleButton(save, false, 19);
-        UIBuilder.Place((RectTransform)save.transform, bottom, bottom, bottom, new Vector2(215f, 76f), new Vector2(150f, 44f));
+        UIBuilder.Place((RectTransform)save.transform, bottom, bottom, bottom, new Vector2(216f, 76f), new Vector2(152f, 44f));
         save.onClick.AddListener(panel.SaveName);
 
         Button refresh = UIBuilder.Button("Refresh", window.transform, "새로고침", UITheme.InkSolid, 20);
         UITheme.StyleButton(refresh, false, 20);
-        UIBuilder.Place((RectTransform)refresh.transform, bottom, bottom, bottom, new Vector2(-100f, 22f), new Vector2(180f, 44f));
+        UIBuilder.Place((RectTransform)refresh.transform, bottom, bottom, bottom, new Vector2(-100f, 24f), new Vector2(180f, 44f));
         refresh.onClick.AddListener(panel.Refresh);
 
         Button close = UIBuilder.Button("Close", window.transform, "닫기 (Esc)", UITheme.BrassFill, 20);
         UITheme.StyleButton(close, true, 20);
-        UIBuilder.Place((RectTransform)close.transform, bottom, bottom, bottom, new Vector2(100f, 22f), new Vector2(180f, 44f));
+        UIBuilder.Place((RectTransform)close.transform, bottom, bottom, bottom, new Vector2(100f, 24f), new Vector2(180f, 44f));
         close.onClick.AddListener(Close);
 
         return panel;
@@ -179,9 +179,9 @@ public class RankingPanel : MonoBehaviour
 
         Text text = UIBuilder.Label("Text", bg.transform, "", 21, UITheme.TextMain, TextAnchor.MiddleLeft);
         text.supportRichText = false;
-        UIBuilder.Stretch(text.rectTransform, 10f);
+        UIBuilder.Stretch(text.rectTransform, 12f);
         Text placeholder = UIBuilder.Label("Placeholder", bg.transform, "이름 (16자까지)", 21, UITheme.TextDim, TextAnchor.MiddleLeft);
-        UIBuilder.Stretch(placeholder.rectTransform, 10f);
+        UIBuilder.Stretch(placeholder.rectTransform, 12f);
 
         InputField field = bg.gameObject.AddComponent<InputField>();
         field.textComponent = text;

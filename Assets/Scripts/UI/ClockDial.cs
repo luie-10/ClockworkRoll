@@ -583,7 +583,8 @@ public class ClockDial : MonoBehaviour
             if (clash && inPreview && mine == null)
                 odds = OddsColor(bm.ForecastHour(pending, hoveredHour, h, bm.FocusTarget).win);
 
-            c.glow.enabled = clash || now || foeAttack;
+            // 빛무리는 지금 시각 · 미리보기 승률에만 (맞물림 · 적의 공격은 테두리 색으로 이미 보인다 — 늘 켜 두면 화면이 번진다)
+            c.glow.enabled = now || odds.HasValue;
             c.glow.color = now ? UITheme.Alpha(UITheme.BrassBright, 0.75f)
                          : odds.HasValue ? UITheme.Alpha(odds.Value, 0.6f)
                          : clash ? UITheme.Alpha(clashColor, 0.55f)

@@ -74,7 +74,7 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
 
         // 효과 줄이 많아도 판 밖으로 넘치지 않게 글자 크기 자동 맞춤
         // 프리팹에 저장된 글자도 게임 글꼴로
-        foreach (Text t in GetComponentsInChildren<Text>(true)) if (UIBuilder.DefaultFont != null) t.font = UIBuilder.DefaultFont;
+        foreach (Text t in GetComponentsInChildren<Text>(true)) UITheme.ApplyFont(t);
 
         FitText(diceText, 12);
         FitText(nameText, 14);

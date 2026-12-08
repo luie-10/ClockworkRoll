@@ -522,7 +522,7 @@ public class RouteScreen : MonoBehaviour
         Icon(bg.transform, IconPainter.Boss, UITheme.Brass, 0.2f);
 
         Text name = UIBuilder.Label("Name", bg.transform, bossName, 22, UITheme.Brass, TextAnchor.MiddleLeft);
-        UIBuilder.Place(name.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0f, 0.5f), new Vector2(18f, 0f), new Vector2(320f, 34f));
+        UIBuilder.Place(name.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0f, 0.5f), new Vector2(20f, 0f), new Vector2(320f, 36f));
         name.fontStyle = FontStyle.Bold;
 
         Button b = bg.gameObject.AddComponent<Button>();
@@ -1401,7 +1401,7 @@ public class RouteScreen : MonoBehaviour
         if (!string.IsNullOrEmpty(icon))
         {
             RectTransform art = UIBuilder.Rect("Art", frame.transform);
-            UIBuilder.Place(art, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(124f, 124f));
+            UIBuilder.Place(art, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(124f, 124f));
             Image artImg = art.gameObject.AddComponent<Image>();
             artImg.sprite = RouteIcons.Get(icon, 256);
             artImg.color = tint;
@@ -1416,11 +1416,11 @@ public class RouteScreen : MonoBehaviour
         Text n = UIBuilder.Label("Name", frame.transform, title, 28, UITheme.Brass, TextAnchor.MiddleCenter);
         n.fontStyle = FontStyle.Bold;
         n.supportRichText = true;
-        UIBuilder.Place(n.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -158f), new Vector2(-24f, 44f));
+        UIBuilder.Place(n.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -160f), new Vector2(-24f, 44f));
         Text d = UIBuilder.Label("Desc", frame.transform, desc, 23, UITheme.TextMain, TextAnchor.UpperCenter);
         d.supportRichText = true;
         d.lineSpacing = 1.25f;
-        UIBuilder.Place(d.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -212f), new Vector2(-30f, 120f));
+        UIBuilder.Place(d.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -212f), new Vector2(-32f, 120f));
     }
 
     /// <summary>새 태엽판 3장 중 1장 (건너뛸 수 있음)</summary>
@@ -1511,8 +1511,8 @@ public class RouteScreen : MonoBehaviour
         gridArea.gameObject.SetActive(false);
         subText.text = "";
         bodyText.text = "";
-        bodyText.rectTransform.anchoredPosition = new Vector2(0f, 250f);
-        bodyText.rectTransform.sizeDelta = new Vector2(1300f, 110f);
+        bodyText.rectTransform.anchoredPosition = new Vector2(0f, 252f);
+        bodyText.rectTransform.sizeDelta = new Vector2(1300f, 112f);
 
         VerticalLayoutGroup v = buttonRow.GetComponent<VerticalLayoutGroup>();
         if (v != null) DestroyImmediate(v);
@@ -1525,7 +1525,7 @@ public class RouteScreen : MonoBehaviour
     {
         DestroyImmediate(buttonRow.GetComponent<HorizontalLayoutGroup>());
         VerticalLayoutGroup v = buttonRow.gameObject.AddComponent<VerticalLayoutGroup>();
-        v.spacing = 14f;
+        v.spacing = 16f;
         v.childAlignment = TextAnchor.UpperCenter;
         v.childControlWidth = false;
         v.childControlHeight = false;
@@ -1553,7 +1553,7 @@ public class RouteScreen : MonoBehaviour
             DiceInfo.Detail(card, "");
         Text label = UIBuilder.Label("Text", frame.transform, text, 19, UITheme.TextMain, TextAnchor.UpperLeft);
         UIBuilder.Stretch(label.rectTransform, 16f);
-        label.rectTransform.offsetMax = new Vector2(-16f, -106f);   // 위쪽은 그림 칸
+        label.rectTransform.offsetMax = new Vector2(-16f, -108f);   // 위쪽은 그림 칸
         VictoryScreen.AddCardArt(frame.rectTransform, card);
         frame.gameObject.AddComponent<CardHover>().card = card;
         label.resizeTextForBestFit = true;
@@ -1574,15 +1574,15 @@ public class RouteScreen : MonoBehaviour
         Color stripe = e.absorbed ? UITheme.Absorb : DiceInfo.RarityColor(e.data.rarity);
         Image band = UIBuilder.Panel("Stripe", tile.transform, stripe, false);
         band.raycastTarget = false;
-        UIBuilder.Place(band.rectTransform, Vector2.zero, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(6f, 0f), new Vector2(5f, -14f));
+        UIBuilder.Place(band.rectTransform, Vector2.zero, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(8f, 0f), new Vector2(4f, -16f));
 
         string name = e.absorbed ? $"<color={UITheme.HexAbsorb}>❖ {e.data.cardName}</color>  <size=14><color={UITheme.HexAbsorb}>뒤틀림 {e.corruption}</color></size>" : e.data.cardName;
         Text t = UIBuilder.Label("Text", tile.transform,
             $"<b>{name}</b>\n<size=15><color={UITheme.HexKi}>기력 {e.data.cost}</color>  {DiceInfo.Summary(e.data)}</size>",
             19, UITheme.TextMain, TextAnchor.MiddleLeft);
         UIBuilder.Stretch(t.rectTransform);
-        t.rectTransform.offsetMin = new Vector2(20f, 6f);
-        t.rectTransform.offsetMax = new Vector2(-10f, -6f);
+        t.rectTransform.offsetMin = new Vector2(20f, 8f);
+        t.rectTransform.offsetMax = new Vector2(-12f, -8f);
         t.lineSpacing = 1.15f;
         CardHover hover = tile.gameObject.AddComponent<CardHover>();
         hover.card = e.data;
@@ -1651,14 +1651,14 @@ public class RouteScreen : MonoBehaviour
         UIBuilder.Place(screen.titleText.rectTransform, center, center, center, new Vector2(0f, 400f), new Vector2(1200f, 80f));
 
         screen.subText = UIBuilder.Label("Sub", dim.transform, "", 22, UITheme.TextMuted, TextAnchor.MiddleCenter);
-        UIBuilder.Place(screen.subText.rectTransform, center, center, center, new Vector2(0f, 345f), new Vector2(1200f, 34f));
+        UIBuilder.Place(screen.subText.rectTransform, center, center, center, new Vector2(0f, 344f), new Vector2(1200f, 36f));
 
         screen.statusText = UIBuilder.Label("Status", dim.transform, "", 22, UITheme.TextMain, TextAnchor.MiddleRight);
         UIBuilder.Place(screen.statusText.rectTransform, Vector2.one, Vector2.one, Vector2.one, new Vector2(-40f, -28f), new Vector2(700f, 36f));
 
         screen.bodyText = UIBuilder.Label("Body", dim.transform, "", 25, UITheme.TextMain, TextAnchor.MiddleCenter);
         screen.bodyText.lineSpacing = 1.2f;
-        UIBuilder.Place(screen.bodyText.rectTransform, center, center, center, new Vector2(0f, 250f), new Vector2(1300f, 110f));
+        UIBuilder.Place(screen.bodyText.rectTransform, center, center, center, new Vector2(0f, 252f), new Vector2(1300f, 112f));
 
         screen.choiceRow = UIBuilder.Rect("Choices", dim.transform);
         UIBuilder.Place(screen.choiceRow, center, center, center, new Vector2(0f, -40f), new Vector2(1700f, 400f));
@@ -1677,7 +1677,7 @@ public class RouteScreen : MonoBehaviour
         screen.gridContent.sizeDelta = Vector2.zero;
         GridLayoutGroup grid = screen.gridContent.gameObject.AddComponent<GridLayoutGroup>();
         grid.cellSize = new Vector2(292f, 84f);
-        grid.spacing = new Vector2(14f, 14f);
+        grid.spacing = new Vector2(16f, 16f);
         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
         grid.constraintCount = 5;
         grid.childAlignment = TextAnchor.UpperCenter;
@@ -1691,7 +1691,7 @@ public class RouteScreen : MonoBehaviour
         scroll.scrollSensitivity = 40f;
 
         screen.buttonRow = UIBuilder.Rect("Buttons", dim.transform);
-        UIBuilder.Place(screen.buttonRow, center, center, new Vector2(0.5f, 1f), new Vector2(0f, -400f), new Vector2(1400f, 70f));
+        UIBuilder.Place(screen.buttonRow, center, center, new Vector2(0.5f, 1f), new Vector2(0f, -400f), new Vector2(1400f, 72f));
         RowLayout(screen.buttonRow, 24f);
 
         BuildMapLayer(screen, dim.rectTransform);
@@ -1717,37 +1717,37 @@ public class RouteScreen : MonoBehaviour
         screen.mapTitle.fontStyle = FontStyle.Bold;
         UIBuilder.Place(screen.mapTitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60f, -36f), new Vector2(500f, 60f));
         screen.mapSub = UIBuilder.Label("Sub", screen.mapLayer, "", 22, UITheme.TextMuted, TextAnchor.MiddleLeft);
-        UIBuilder.Place(screen.mapSub.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(62f, -96f), new Vector2(820f, 32f));
+        UIBuilder.Place(screen.mapSub.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(64f, -96f), new Vector2(820f, 32f));
         screen.mapSub.supportRichText = true;
 
         // 지도판 (위아래로 긴 먹색 판, 테두리 황동)
         Image board = UIBuilder.Panel("Board", screen.mapLayer, UITheme.Alpha(UITheme.InkSolid, 0.94f));
-        UIBuilder.Place(board.rectTransform, center, center, center, new Vector2(0f, 6f), new Vector2(900f, 960f));
+        UIBuilder.Place(board.rectTransform, center, center, center, new Vector2(0f, 8f), new Vector2(900f, 960f));
         board.raycastTarget = false;
         screen.mapArea = UIBuilder.Rect("Map", board.transform);
         UIBuilder.Stretch(screen.mapArea, 20f);
 
         // 범례
         Image legend = UIBuilder.Panel("Legend", screen.mapLayer, UITheme.Ink);
-        UIBuilder.Place(legend.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-70f, 60f), new Vector2(250f, 400f));
+        UIBuilder.Place(legend.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-72f, 60f), new Vector2(252f, 400f));
         Text head = UIBuilder.Label("Head", legend.transform, "범례", 24, UITheme.Brass, TextAnchor.MiddleLeft);
         head.fontStyle = FontStyle.Bold;
-        UIBuilder.Place(head.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(-44f, 34f));
+        UIBuilder.Place(head.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(-44f, 36f));
         NodeType[] order = { NodeType.Fight, NodeType.Elite, NodeType.Event, NodeType.Rest, NodeType.Remove, NodeType.Treasure };
         for (int i = 0; i < order.Length; i++)
         {
-            Vector2 pos = new Vector2(-70f, 120f - i * 50f);
+            Vector2 pos = new Vector2(-72f, 120f - i * 52f);
             Image dot = Circle("Key", legend.rectTransform, pos, 42f, UITheme.InkSolid);
             Ring(dot.transform, TypeColor(order[i]));
             Icon(dot.transform, TypeIcon(order[i]), TypeColor(order[i]), 0.17f);
             string label = order[i] == NodeType.Rest ? "휴식" : order[i] == NodeType.Event ? "이벤트" : TypeName(order[i]);
             Text t = UIBuilder.Label("Label", legend.transform, label, 20, UITheme.TextMain, TextAnchor.MiddleLeft);
-            UIBuilder.Place(t.rectTransform, center, center, new Vector2(0f, 0.5f), new Vector2(-38f, pos.y), new Vector2(160f, 30f));
+            UIBuilder.Place(t.rectTransform, center, center, new Vector2(0f, 0.5f), new Vector2(-40f, pos.y), new Vector2(160f, 32f));
         }
 
         // 아래 설명 줄 (마우스를 올린 칸)
         screen.hoverText = UIBuilder.Label("Hover", screen.mapLayer, "", 22, UITheme.TextMain, TextAnchor.MiddleCenter);
-        UIBuilder.Place(screen.hoverText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(1400f, 34f));
+        UIBuilder.Place(screen.hoverText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(1400f, 36f));
         screen.hoverText.supportRichText = true;
 
         screen.mapLayer.gameObject.SetActive(false);

@@ -126,45 +126,45 @@ public class ContentEditor : MonoBehaviour
 
         Text title = UIBuilder.Label("Title", root, "편집기", 40, UITheme.Brass, TextAnchor.MiddleLeft);
         title.fontStyle = FontStyle.Bold;
-        UIBuilder.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -14f), new Vector2(300f, 60f));
+        UIBuilder.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(32f, -16f), new Vector2(300f, 60f));
 
         string[] tabNames = { "태엽판", "적", "무대", "덱" };
         for (int i = 0; i < TabCount; i++)
         {
             int k = i;
             Button b = UIBuilder.Button("Tab" + i, root, tabNames[i], UITheme.InkSolid, 24);
-            UIBuilder.Place((RectTransform)b.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(240f + i * 176f, -18f), new Vector2(164f, 52f));
+            UIBuilder.Place((RectTransform)b.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(240f + i * 176f, -20f), new Vector2(164f, 52f));
             b.onClick.AddListener(() => { Sfx.Play(SfxId.Click); ed.ShowTab((Tab)k); });
             ed.tabButtons[i] = b;
         }
 
         ed.statusText = UIBuilder.Label("Status", root, "고친 내용은 바로 저장됩니다", 18, UITheme.TextDim, TextAnchor.MiddleRight);
-        UIBuilder.Place(ed.statusText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-200f, -18f), new Vector2(620f, 52f));
+        UIBuilder.Place(ed.statusText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-200f, -20f), new Vector2(620f, 52f));
 
         Button close = UIBuilder.Button("Close", root, "닫기 (Esc)", UITheme.InkSolid, 22);
         UITheme.StyleButton(close, false, 22);
-        UIBuilder.Place((RectTransform)close.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -18f), new Vector2(164f, 52f));
+        UIBuilder.Place((RectTransform)close.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -20f), new Vector2(164f, 52f));
         close.onClick.AddListener(() => { Sfx.Play(SfxId.Click); Close(); });
 
         // 왼쪽: 만든 것 목록
         Image listPanel = UIBuilder.Panel("ListPanel", root, UITheme.Window);
         RectTransform lp = listPanel.rectTransform;
         lp.anchorMin = new Vector2(0f, 0f); lp.anchorMax = new Vector2(0f, 1f); lp.pivot = new Vector2(0f, 0.5f);
-        lp.offsetMin = new Vector2(24f, 24f); lp.offsetMax = new Vector2(384f, -90f);
-        ed.listContent = MakeScroll(lp, new Vector2(10f, 10f), new Vector2(-10f, -10f), 6f, out _);
+        lp.offsetMin = new Vector2(24f, 24f); lp.offsetMax = new Vector2(384f, -92f);
+        ed.listContent = MakeScroll(lp, new Vector2(12f, 12f), new Vector2(-12f, -12f), 6f, out _);
 
         // 가운데: 고치는 칸
         Image formPanel = UIBuilder.Panel("FormPanel", root, UITheme.Window);
         RectTransform fp = formPanel.rectTransform;
         fp.anchorMin = Vector2.zero; fp.anchorMax = Vector2.one;
-        fp.offsetMin = new Vector2(400f, 24f); fp.offsetMax = new Vector2(-664f, -90f);
+        fp.offsetMin = new Vector2(400f, 24f); fp.offsetMax = new Vector2(-664f, -92f);
         ed.formContent = MakeScroll(fp, new Vector2(16f, 12f), new Vector2(-24f, -12f), 6f, out ed.formScroll);
 
         // 오른쪽: 미리보기
         Image previewPanel = UIBuilder.Panel("PreviewPanel", root, UITheme.Window);
         RectTransform pp = previewPanel.rectTransform;
         pp.anchorMin = new Vector2(1f, 0f); pp.anchorMax = new Vector2(1f, 1f); pp.pivot = new Vector2(1f, 0.5f);
-        pp.offsetMin = new Vector2(-648f, 24f); pp.offsetMax = new Vector2(-24f, -90f);
+        pp.offsetMin = new Vector2(-648f, 24f); pp.offsetMax = new Vector2(-24f, -92f);
         ed.previewRoot = UIBuilder.Rect("Content", pp);   // 패널의 테두리(자식)는 남기고 이 안만 비우고 다시 채운다
         UIBuilder.Stretch(ed.previewRoot);
         return ed;
@@ -215,7 +215,7 @@ public class ContentEditor : MonoBehaviour
     private void ShowTab(Tab t)
     {
         tab = t;
-        for (int i = 0; i < TabCount; i++) UITheme.StyleButton(tabButtons[i], i == (int)t, 24);
+        for (int i = 0; i < TabCount; i++) UITheme.StyleToggle(tabButtons[i], i == (int)t, 24);
         ClosePicker();
         EnsureSelection();
         BuildList();
@@ -260,7 +260,7 @@ public class ContentEditor : MonoBehaviour
     {
         Clear(listContent);
         string what = tab == Tab.Cards ? "태엽판" : tab == Tab.Enemies ? "적" : tab == Tab.Stages ? "무대" : "덱";
-        Btn(listContent, "+ 새 " + what + " 만들기", -1f, CreateNew, true, 22).gameObject.name = "NewButton";
+        Btn(listContent, "+ 새 " + what + " 만들기", -1f, CreateNew, false, 22).gameObject.name = "NewButton";
         LE(listContent.GetChild(listContent.childCount - 1).gameObject, -1f, 52f);
 
         int count = 0;
@@ -271,11 +271,11 @@ public class ContentEditor : MonoBehaviour
             Button b = Btn(listContent, "", -1f, () => Select(id));
             LE(b.gameObject, -1f, 62f);
             Image img = (Image)b.targetGraphic;
-            UITheme.StylePanel(img, selected ? UITheme.BrassDeep : UITheme.Raised, selected ? (Color?)UITheme.Brass : UITheme.BrassLine);
+            UITheme.StylePanel(img, selected ? UITheme.BrassDeep : UITheme.Raised, selected ? (Color?)UITheme.Brass : UITheme.Line);
             Text t = b.GetComponentInChildren<Text>();
             t.alignment = TextAnchor.MiddleLeft;
             t.supportRichText = true;
-            t.rectTransform.offsetMin = new Vector2(14f, 4f); t.rectTransform.offsetMax = new Vector2(-10f, -4f);
+            t.rectTransform.offsetMin = new Vector2(16f, 4f); t.rectTransform.offsetMax = new Vector2(-12f, -4f);
             t.fontSize = 21;
             t.fontStyle = FontStyle.Normal;
             t.color = selected ? UITheme.Gold : UITheme.TextMain;
@@ -903,16 +903,16 @@ public class ContentEditor : MonoBehaviour
         UIBuilder.Place(win.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(860f, 900f));
         Text t = UIBuilder.Label("Title", win.transform, title, 28, UITheme.Brass, TextAnchor.MiddleLeft);
         t.fontStyle = FontStyle.Bold;
-        UIBuilder.Place(t.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(-48f, 44f));
+        UIBuilder.Place(t.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(-48f, 44f));
 
         RectTransform searchRow = UIBuilder.Rect("SearchRow", win.transform);
-        UIBuilder.Place(searchRow, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -66f), new Vector2(-48f, 48f));
+        UIBuilder.Place(searchRow, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -68f), new Vector2(-48f, 48f));
         HorizontalLayoutGroup h = searchRow.gameObject.AddComponent<HorizontalLayoutGroup>();
         h.childControlWidth = true; h.childControlHeight = true; h.childForceExpandWidth = false; h.childForceExpandHeight = true; h.spacing = 8f;
 
         RectTransform listArea = UIBuilder.Rect("ListArea", win.transform);
         listArea.anchorMin = Vector2.zero; listArea.anchorMax = Vector2.one;
-        listArea.offsetMin = new Vector2(20f, 84f); listArea.offsetMax = new Vector2(-20f, -126f);
+        listArea.offsetMin = new Vector2(20f, 84f); listArea.offsetMax = new Vector2(-20f, -128f);
         RectTransform list = MakeScroll(listArea, Vector2.zero, Vector2.zero, 4f, out _);
 
         void Fill(string query)
@@ -925,7 +925,7 @@ public class ContentEditor : MonoBehaviour
                 PickItem item = it;
                 Button b = Btn(list, "", -1f, () => { ClosePicker(); item.pick(); });
                 LE(b.gameObject, -1f, 58f);
-                UITheme.StylePanel((Image)b.targetGraphic, UITheme.Raised, UITheme.BrassLine);
+                UITheme.StylePanel((Image)b.targetGraphic, UITheme.Raised, UITheme.Line);
                 Text bt = b.GetComponentInChildren<Text>();
                 bt.alignment = TextAnchor.MiddleLeft; bt.fontSize = 21; bt.fontStyle = FontStyle.Normal; bt.supportRichText = true;
                 bt.color = UITheme.TextMain;
@@ -942,7 +942,7 @@ public class ContentEditor : MonoBehaviour
 
         Button cancel = UIBuilder.Button("Cancel", win.transform, "닫기", UITheme.InkSolid, 22);
         UITheme.StyleButton(cancel, false, 22);
-        UIBuilder.Place((RectTransform)cancel.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(200f, 50f));
+        UIBuilder.Place((RectTransform)cancel.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 20f), new Vector2(200f, 52f));
         cancel.onClick.AddListener(ClosePicker);
 
         Fill("");
@@ -971,7 +971,7 @@ public class ContentEditor : MonoBehaviour
         cardArt = spriteView = null; modelView = null; previewText = null; mapArea = null;
 
         Text head = UIBuilder.Label("Head", previewRoot, "미리보기", 24, UITheme.Brass, TextAnchor.MiddleLeft);
-        UIBuilder.Place(head.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(-40f, 40f));
+        UIBuilder.Place(head.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(-40f, 40f));
 
         switch (tab)
         {
@@ -988,9 +988,9 @@ public class ContentEditor : MonoBehaviour
             {
                 if (Enemy == null) return;
                 Image frame = UIBuilder.Panel("Stage", previewRoot, UITheme.Inset);
-                UIBuilder.Place(frame.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -56f), new Vector2(580f, 470f));
+                UIBuilder.Place(frame.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -56f), new Vector2(580f, 472f));
                 modelView = UIBuilder.Rect("Model", frame.transform).gameObject.AddComponent<RawImage>();
-                UIBuilder.Stretch(modelView.rectTransform, 3f);
+                UIBuilder.Stretch(modelView.rectTransform, 4f);
                 modelView.texture = preview.Texture;
                 modelView.gameObject.AddComponent<PreviewDrag>().onDrag = dx => preview.yaw -= dx * 0.4f;
                 spriteView = UIBuilder.Rect("Sprite", frame.transform).gameObject.AddComponent<Image>();
@@ -1001,9 +1001,9 @@ public class ContentEditor : MonoBehaviour
                 UIBuilder.Place(hint.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(-24f, 24f));
 
                 RectTransform anims = UIBuilder.Rect("Anims", previewRoot);
-                UIBuilder.Place(anims, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -534f), new Vector2(-40f, 44f));
+                UIBuilder.Place(anims, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -536f), new Vector2(-40f, 44f));
                 HorizontalLayoutGroup h = anims.gameObject.AddComponent<HorizontalLayoutGroup>();
-                h.childControlWidth = true; h.childControlHeight = true; h.childForceExpandWidth = true; h.childForceExpandHeight = true; h.spacing = 3f;
+                h.childControlWidth = true; h.childControlHeight = true; h.childForceExpandWidth = true; h.childForceExpandHeight = true; h.spacing = 4f;
                 string[] names = { "Idle", "Slash", "Thrust", "Blunt", "Guard", "Evade", "Hit", "Down" };
                 string[] labels = { "대기", "베기", "찌르기", "내려치기", "막기", "피하기", "맞음", "쓰러짐" };
                 for (int i = 0; i < names.Length; i++)
@@ -1052,10 +1052,10 @@ public class ContentEditor : MonoBehaviour
     {
         Button b = UIBuilder.Button("Test", previewRoot, label, UITheme.BrassFill, 26);
         UITheme.StyleButton(b, true, 26);
-        UIBuilder.Place((RectTransform)b.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(560f, 58f));
+        UIBuilder.Place((RectTransform)b.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 48f), new Vector2(560f, 60f));
         b.onClick.AddListener(() => { Sfx.Play(SfxId.Click); onClick(); });
         Text n = UIBuilder.Label("TestNote", previewRoot, note, 16, UITheme.TextDim, TextAnchor.MiddleCenter, false);
-        UIBuilder.Place(n.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(560f, 26f));
+        UIBuilder.Place(n.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(560f, 28f));
     }
 
     private Texture2D cardTex;
@@ -1213,7 +1213,7 @@ public class ContentEditor : MonoBehaviour
         Vector2 ToMap(float x, float z) { return new Vector2((x - minX) / (maxX - minX) * size.x, (z - minZ) / (maxZ - minZ) * size.y); }
 
         Text label = UIBuilder.Label("Label", mapArea, "위에서 본 자리 (아래 = 카메라 쪽)", 15, UITheme.TextDim, TextAnchor.UpperLeft, false);
-        UIBuilder.Place(label.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(10f, -6f), new Vector2(400f, 22f));
+        UIBuilder.Place(label.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -8f), new Vector2(400f, 24f));
 
         void Dot(Vector2 p, Color c, string txt)
         {
@@ -1221,7 +1221,7 @@ public class ContentEditor : MonoBehaviour
             d.sprite = ProceduralSprites.Circle();
             d.color = c;
             d.raycastTarget = false;
-            UIBuilder.Place(d.rectTransform, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), p, new Vector2(34f, 34f));
+            UIBuilder.Place(d.rectTransform, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), p, new Vector2(36f, 36f));
             Text t = UIBuilder.Label("T", d.transform, txt, 17, UITheme.TextOnBrass, TextAnchor.MiddleCenter, false);
             t.fontStyle = FontStyle.Bold;
             UIBuilder.Stretch(t.rectTransform);
@@ -1329,7 +1329,7 @@ public class ContentEditor : MonoBehaviour
         RectTransform row = UIBuilder.Rect("Row", parent);
         LE(row.gameObject, -1f, h);
         HorizontalLayoutGroup hl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-        hl.spacing = 6f;
+        hl.spacing = 8f;
         hl.childControlWidth = true; hl.childControlHeight = true;
         hl.childForceExpandWidth = false; hl.childForceExpandHeight = true;
         hl.childAlignment = TextAnchor.MiddleLeft;
@@ -1342,7 +1342,7 @@ public class ContentEditor : MonoBehaviour
         Image img = UIBuilder.Panel("Block", cur, UITheme.Raised);
         VerticalLayoutGroup v = img.gameObject.AddComponent<VerticalLayoutGroup>();
         v.padding = new RectOffset(12, 12, 8, 10);
-        v.spacing = 5f;
+        v.spacing = 4f;
         v.childControlWidth = true; v.childControlHeight = true;
         v.childForceExpandWidth = true; v.childForceExpandHeight = false;
         RectTransform prev = cur;
@@ -1395,11 +1395,11 @@ public class ContentEditor : MonoBehaviour
         txt.raycastTarget = false;
         txt.horizontalOverflow = multiline ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
         txt.rectTransform.anchorMin = Vector2.zero; txt.rectTransform.anchorMax = Vector2.one;
-        txt.rectTransform.offsetMin = new Vector2(10f, 4f); txt.rectTransform.offsetMax = new Vector2(-10f, -4f);
+        txt.rectTransform.offsetMin = new Vector2(12f, 4f); txt.rectTransform.offsetMax = new Vector2(-12f, -4f);
         Text ph = UIBuilder.Label("Placeholder", bg.transform, placeholder, 17, UITheme.TextDim, txt.alignment, false);
         ph.fontStyle = FontStyle.Italic;
         ph.rectTransform.anchorMin = Vector2.zero; ph.rectTransform.anchorMax = Vector2.one;
-        ph.rectTransform.offsetMin = new Vector2(10f, 4f); ph.rectTransform.offsetMax = new Vector2(-10f, -4f);
+        ph.rectTransform.offsetMin = new Vector2(12f, 4f); ph.rectTransform.offsetMax = new Vector2(-12f, -4f);
 
         InputField f = bg.gameObject.AddComponent<InputField>();
         f.targetGraphic = bg;
@@ -1456,10 +1456,10 @@ public class ContentEditor : MonoBehaviour
     private static void NumberStyle(InputField f)
     {
         f.textComponent.alignment = TextAnchor.MiddleCenter;
-        f.textComponent.rectTransform.offsetMin = new Vector2(3f, 2f);
-        f.textComponent.rectTransform.offsetMax = new Vector2(-3f, -2f);
+        f.textComponent.rectTransform.offsetMin = new Vector2(4f, 2f);
+        f.textComponent.rectTransform.offsetMax = new Vector2(-4f, -2f);
         f.textComponent.fontSize = 18;
-        f.placeholder.rectTransform.offsetMin = new Vector2(3f, 2f);
+        f.placeholder.rectTransform.offsetMin = new Vector2(4f, 2f);
     }
 
     private void Vec3(RectTransform row, Vector3 value, float min, float max, float step, Action<Vector3> set)
@@ -1497,7 +1497,7 @@ public class ContentEditor : MonoBehaviour
         Button b = null;
         void Paint()
         {
-            UITheme.StyleButton(b, on, 18);
+            UITheme.StyleToggle(b, on, 18);
             b.GetComponentInChildren<Text>().text = (on ? "✓ " : "") + text;
         }
         b = Btn(row, text, 130f, () => { on = !on; Paint(); set(on); Changed(); });

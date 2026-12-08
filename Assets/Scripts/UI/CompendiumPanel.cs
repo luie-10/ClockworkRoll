@@ -436,13 +436,13 @@ public class CompendiumPanel : MonoBehaviour
         Image bar = UIBuilder.Panel("Stripe", bg.transform, stripe, false);
         bar.sprite = null;
         bar.raycastTarget = false;
-        UIBuilder.Place(bar.rectTransform, Vector2.zero, new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(5f, 0f));
+        UIBuilder.Place(bar.rectTransform, Vector2.zero, new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(4f, 0f));
 
         Image icon = UIBuilder.Panel("Icon", bg.transform, UITheme.Alpha(stripe, 0.25f), false);
         icon.type = Image.Type.Simple;
         icon.preserveAspect = true;
         icon.raycastTarget = false;
-        UIBuilder.Place(icon.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(60f, 60f));
+        UIBuilder.Place(icon.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(60f, 60f));
 
         Text h = UIBuilder.Label("Head", bg.transform, head, 22, UITheme.TextMain, TextAnchor.LowerLeft);
         h.supportRichText = true;
@@ -639,13 +639,13 @@ public class CompendiumPanel : MonoBehaviour
 
         Text title = UIBuilder.Label("Title", window.transform, "사전", 38, UITheme.Brass, TextAnchor.MiddleLeft);
         title.fontStyle = FontStyle.Bold;
-        UIBuilder.Place(title.rectTransform, topLeft, topLeft, topLeft, new Vector2(36f, -22f), new Vector2(600f, 54f));
+        UIBuilder.Place(title.rectTransform, topLeft, topLeft, topLeft, new Vector2(36f, -24f), new Vector2(600f, 56f));
 
         // 탭
         Button TabButton(string name, string label, int index, Tab t)
         {
             Button b = UIBuilder.Button(name, window.transform, label, UITheme.InkSolid, 22);
-            UIBuilder.Place((RectTransform)b.transform, topLeft, topLeft, topLeft, new Vector2(36f + index * 197f, -90f), new Vector2(187f, 48f));
+            UIBuilder.Place((RectTransform)b.transform, topLeft, topLeft, topLeft, new Vector2(36f + index * 196f, -92f), new Vector2(188f, 48f));
             b.onClick.AddListener(() => panel.ShowTab(t));
             return b;
         }
@@ -656,24 +656,24 @@ public class CompendiumPanel : MonoBehaviour
 
         // 태엽판 거르기
         RectTransform filters = UIBuilder.Rect("Filters", window.transform);
-        UIBuilder.Place(filters, topLeft, topLeft, topLeft, new Vector2(36f, -150f), new Vector2(420f, 40f));
+        UIBuilder.Place(filters, topLeft, topLeft, topLeft, new Vector2(36f, -152f), new Vector2(420f, 40f));
         panel.filterRow = filters.gameObject;
         string[] names = { "전체", "내 태엽판", "적의 태엽판" };
         for (int i = 0; i < names.Length; i++)
         {
             int idx = i;
             Button f = UIBuilder.Button("Filter" + i, filters, names[i], UITheme.InkSolid, 17);
-            UIBuilder.Place((RectTransform)f.transform, topLeft, topLeft, topLeft, new Vector2(i * 138f, 0f), new Vector2(130f, 38f));
+            UIBuilder.Place((RectTransform)f.transform, topLeft, topLeft, topLeft, new Vector2(i * 140f, 0f), new Vector2(132f, 40f));
             f.onClick.AddListener(() => { panel.filter = (CardFilter)idx; panel.ShowTab(Tab.Cards); });
             panel.filterButtons.Add(f);
         }
 
         panel.countText = UIBuilder.Label("Count", window.transform, "", 18, UITheme.TextMuted, TextAnchor.MiddleRight);
-        UIBuilder.Place(panel.countText.rectTransform, topLeft, topLeft, topLeft, new Vector2(520f, -30f), new Vector2(306f, 40f));
+        UIBuilder.Place(panel.countText.rectTransform, topLeft, topLeft, topLeft, new Vector2(520f, -32f), new Vector2(308f, 40f));
 
         // 왼쪽 목록
         Image listFrame = UIBuilder.Panel("List", window.transform, UITheme.Alpha(Color.black, 0.25f));
-        UIBuilder.Place(listFrame.rectTransform, topLeft, topLeft, topLeft, new Vector2(36f, -198f), new Vector2(790f, 652f));
+        UIBuilder.Place(listFrame.rectTransform, topLeft, topLeft, topLeft, new Vector2(36f, -200f), new Vector2(792f, 652f));
         listFrame.raycastTarget = true;
         RectTransform viewport = UIBuilder.Rect("Viewport", listFrame.transform);
         UIBuilder.Stretch(viewport, 8f);
@@ -685,7 +685,7 @@ public class CompendiumPanel : MonoBehaviour
         panel.listContent.anchoredPosition = Vector2.zero;
         panel.listContent.sizeDelta = Vector2.zero;
         VerticalLayoutGroup v = panel.listContent.gameObject.AddComponent<VerticalLayoutGroup>();
-        v.spacing = 6f;
+        v.spacing = 8f;
         v.padding = new RectOffset(0, 10, 0, 0);
         v.childControlWidth = true;
         v.childControlHeight = true;
@@ -702,7 +702,7 @@ public class CompendiumPanel : MonoBehaviour
 
         // 오른쪽 자세히: 그림 + 이름 + 설명(스크롤)
         Image detail = UIBuilder.Panel("Detail", window.transform, UITheme.Alpha(Color.black, 0.25f));
-        UIBuilder.Place(detail.rectTransform, topLeft, topLeft, topLeft, new Vector2(846f, -150f), new Vector2(758f, 700f));
+        UIBuilder.Place(detail.rectTransform, topLeft, topLeft, topLeft, new Vector2(848f, -152f), new Vector2(760f, 700f));
 
         panel.detailFrame = UIBuilder.Panel("ArtFrame", detail.transform, UITheme.Alpha(Color.white, 0.1f));
         UIBuilder.Place(panel.detailFrame.rectTransform, topLeft, topLeft, topLeft, new Vector2(20f, -20f), new Vector2(220f, 220f));
@@ -710,19 +710,19 @@ public class CompendiumPanel : MonoBehaviour
         panel.detailArt.type = Image.Type.Simple;
         panel.detailArt.preserveAspect = true;
         panel.detailArt.raycastTarget = false;
-        UIBuilder.Stretch(panel.detailArt.rectTransform, 10f);
+        UIBuilder.Stretch(panel.detailArt.rectTransform, 12f);
 
         panel.detailTitle = UIBuilder.Label("Name", detail.transform, "", 34, UITheme.TextMain, TextAnchor.MiddleLeft);
         panel.detailTitle.supportRichText = true;
         panel.detailTitle.fontStyle = FontStyle.Bold;
         panel.detailTitle.horizontalOverflow = HorizontalWrapMode.Wrap;
-        UIBuilder.Place(panel.detailTitle.rectTransform, topLeft, topLeft, topLeft, new Vector2(260f, -20f), new Vector2(478f, 220f));
+        UIBuilder.Place(panel.detailTitle.rectTransform, topLeft, topLeft, topLeft, new Vector2(260f, -20f), new Vector2(480f, 220f));
 
         RectTransform dView = UIBuilder.Rect("BodyView", detail.transform);
         dView.anchorMin = Vector2.zero;
         dView.anchorMax = Vector2.one;
-        dView.offsetMin = new Vector2(22f, 16f);
-        dView.offsetMax = new Vector2(-18f, -256f);
+        dView.offsetMin = new Vector2(24f, 16f);
+        dView.offsetMax = new Vector2(-20f, -256f);
         dView.gameObject.AddComponent<RectMask2D>();
         Image dHit = dView.gameObject.AddComponent<Image>();
         dHit.color = Color.clear;   // 빈 곳에서도 휠이 먹게
@@ -733,7 +733,7 @@ public class CompendiumPanel : MonoBehaviour
         dContent.anchoredPosition = Vector2.zero;
         dContent.sizeDelta = Vector2.zero;
         panel.detailBody = dContent.gameObject.AddComponent<Text>();
-        panel.detailBody.font = UIBuilder.DefaultFont;
+        panel.detailBody.font = UITheme.BodyFont;
         panel.detailBody.fontSize = 20;
         panel.detailBody.lineSpacing = 1.15f;
         panel.detailBody.color = UITheme.TextMain;
@@ -753,15 +753,15 @@ public class CompendiumPanel : MonoBehaviour
         // 아래: 안내 + 닫기
         Vector2 bottom = new Vector2(0.5f, 0f);
         Text hint = UIBuilder.Label("Hint", window.transform, "Tab: 태엽판 → 적 → 부품 → 기믹   ·   목록에서 하나를 누르면 오른쪽에 자세히", 17, UITheme.TextDim, TextAnchor.MiddleLeft);
-        UIBuilder.Place(hint.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(40f, 28f), new Vector2(800f, 30f));
+        UIBuilder.Place(hint.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(40f, 28f), new Vector2(800f, 32f));
         Button close = UIBuilder.Button("Close", window.transform, "닫기 (Esc)", UITheme.BrassFill, 20);
         UITheme.StyleButton(close, true, 20);
-        UIBuilder.Place((RectTransform)close.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-36f, 22f), new Vector2(200f, 48f));
+        UIBuilder.Place((RectTransform)close.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-36f, 24f), new Vector2(200f, 48f));
         close.onClick.AddListener(Close);
 
         // 디버그 전용: 보고 있는 적과 시험 전투 (SetFightTarget이 보이고 숨긴다)
         Button fight = UIBuilder.Button("DebugFight", window.transform, "이 적과 싸우기 (디버그)", UITheme.InkSolid, 20);
-        UIBuilder.Place((RectTransform)fight.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-256f, 22f), new Vector2(300f, 48f));
+        UIBuilder.Place((RectTransform)fight.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-256f, 24f), new Vector2(300f, 48f));
         fight.onClick.AddListener(panel.FightSelected);
         fight.gameObject.SetActive(false);
         panel.fightButton = fight;

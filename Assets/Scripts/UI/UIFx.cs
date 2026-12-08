@@ -274,14 +274,16 @@ public class PhaseBanner : MonoBehaviour
 }
 
 /// <summary>
-/// "시계 진행" 버튼 재촉: 내 차례인데 손패에 낼 수 있는 카드가 하나도 없으면 버튼 둘레의 금빛 테가 숨 쉬듯 빛난다.
+/// "시계 진행" 버튼 재촉: 내 차례인데 손패에 낼 수 있는 카드가 하나도 없으면 버튼 둘레의 금빛 테가 두어 번 숨 쉬고,
+/// 그 뒤로는 은은하게 켜진 채 멈춘다 (계속 깜빡이면 다른 정보에서 눈을 빼앗는다).
 /// BattleManager가 시작할 때 EndTurnNudge.Ensure(endTurnButton)으로 붙인다.
 /// </summary>
 public class EndTurnNudge : MonoBehaviour
 {
     private Button button;
     private Image glow;
-    private float level;
+    private float level, since;
+    private const float BreatheFor = 2.8f;   // 처음 이만큼만 숨 쉰다
 
     public static void Ensure(Button b)
     {
@@ -302,8 +304,9 @@ public class EndTurnNudge : MonoBehaviour
     void Update()
     {
         bool want = button.interactable && NothingPlayable();
+        since = want ? since + Time.unscaledDeltaTime : 0f;
         level = Mathf.MoveTowards(level, want ? 1f : 0f, Time.unscaledDeltaTime * 4f);
-        float pulse = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 4.5f);
+        float pulse = since < BreatheFor ? 0.55f + 0.45f * Mathf.Sin(since * 4.5f) : 0.6f;
         glow.color = UITheme.Alpha(UITheme.Gold, level * pulse);
     }
 

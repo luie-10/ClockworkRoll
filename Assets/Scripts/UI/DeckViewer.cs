@@ -163,7 +163,7 @@ public class DeckViewer : MonoBehaviour
         band.raycastTarget = false;
         band.sprite = null;   // 가는 띠는 둥근 상자 대신 단색 사각형
         band.type = Image.Type.Simple;
-        UIBuilder.Place(band.rectTransform, Vector2.zero, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(4f, 0f), new Vector2(6f, -10f));
+        UIBuilder.Place(band.rectTransform, Vector2.zero, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(4f, 0f), new Vector2(8f, -12f));
 
         string nameHex = "#" + ColorUtility.ToHtmlStringRGB(stripe);
         string line1 = $"<color={nameHex}><b>{name}</b></color>" + (count > 1 ? $" <color={UITheme.HexText}>×{count}</color>" : "") +
@@ -171,11 +171,11 @@ public class DeckViewer : MonoBehaviour
                        (e.absorbed ? $"  <color={UITheme.HexAbsorb}>뒤틀림 {e.corruption}</color>" : "");
 
         Text top = UIBuilder.Label("Name", box.transform, line1, 21, UITheme.TextMain, TextAnchor.MiddleLeft, false);
-        UIBuilder.Place(top.rectTransform, new Vector2(0f, 0.5f), Vector2.one, new Vector2(0f, 0.5f), new Vector2(18f, 0f), new Vector2(-24f, 0f));
+        UIBuilder.Place(top.rectTransform, new Vector2(0f, 0.5f), Vector2.one, new Vector2(0f, 0.5f), new Vector2(20f, 0f), new Vector2(-24f, 0f));
         top.horizontalOverflow = HorizontalWrapMode.Overflow;
 
         Text dice = UIBuilder.Label("Dice", box.transform, DiceInfo.Summary(e.data), 19, UITheme.TextMain, TextAnchor.MiddleLeft, false);
-        UIBuilder.Place(dice.rectTransform, Vector2.zero, new Vector2(1f, 0.5f), new Vector2(0f, 0.5f), new Vector2(18f, 0f), new Vector2(-24f, 0f));
+        UIBuilder.Place(dice.rectTransform, Vector2.zero, new Vector2(1f, 0.5f), new Vector2(0f, 0.5f), new Vector2(20f, 0f), new Vector2(-24f, 0f));
         dice.horizontalOverflow = HorizontalWrapMode.Overflow;
     }
 
@@ -198,7 +198,7 @@ public class DeckViewer : MonoBehaviour
         window.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;   // 창 안 클릭이 바깥(닫기)으로 번지지 않게 여기서 받는다
 
         titleText = UIBuilder.Label("Title", window.transform, "", 34, UITheme.Brass, TextAnchor.MiddleLeft);
-        UIBuilder.Place(titleText.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(-60f, 56f));
+        UIBuilder.Place(titleText.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(-60f, 56f));
 
         // 네 칸: 뽑을 더미 / 손패 / 시계판 위 / 버림패
         for (int i = 0; i < 4; i++)
@@ -209,7 +209,7 @@ public class DeckViewer : MonoBehaviour
 
         Button close = UIBuilder.Button("Close", window.transform, "닫기 (Tab / Esc)", UITheme.InkSolid, 24);
         UITheme.StyleButton(close, false, 20);
-        UIBuilder.Place((RectTransform)close.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-24f, 14f), new Vector2(240f, 46f));
+        UIBuilder.Place((RectTransform)close.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-24f, 16f), new Vector2(240f, 48f));
         close.onClick.AddListener(() => panelRoot.SetActive(false));
 
         UIPop.Ensure(panelRoot, 1f, 0.2f);                 // 어두운 바탕은 서서히
@@ -227,14 +227,14 @@ public class DeckViewer : MonoBehaviour
 
         // 제목 줄 (위 46px)
         col.title = UIBuilder.Label("Title", frame.transform, "", 24, UITheme.TextMain, TextAnchor.MiddleLeft);
-        UIBuilder.Place(col.title.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(-28f, 42f));
+        UIBuilder.Place(col.title.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(-28f, 44f));
 
         // 목록 영역 (제목 아래 ~ 바닥): 이 밖으로 나간 상자는 잘린다
         RectTransform viewport = UIBuilder.Rect("Viewport", frame.transform);
         viewport.anchorMin = Vector2.zero;
         viewport.anchorMax = Vector2.one;
-        viewport.offsetMin = new Vector2(10f, 10f);
-        viewport.offsetMax = new Vector2(-10f, -50f);
+        viewport.offsetMin = new Vector2(12f, 12f);
+        viewport.offsetMax = new Vector2(-12f, -52f);
         viewport.gameObject.AddComponent<RectMask2D>();
         Image hit = viewport.gameObject.AddComponent<Image>();
         hit.color = Color.clear;   // 빈 곳에서도 휠 스크롤이 먹도록
