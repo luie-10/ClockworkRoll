@@ -1077,7 +1077,7 @@ public class GameManager : MonoBehaviour
         if (stage == null) return;
         stage.hideFlags = HideFlags.DontUnloadUnusedAsset;
         TestStage = stage;
-        testCaption = caption ?? "직접 만든 무대 — 시험 전투";
+        testCaption = caption ?? "직접 만든 무대 (시험 전투)";
         Mode = RunMode.Story;
         Debug.Log($"시험 전투 (편집기): {stage.stageName}");
         RestartScene();

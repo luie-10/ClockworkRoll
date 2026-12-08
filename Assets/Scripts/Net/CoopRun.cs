@@ -144,7 +144,7 @@ public static class CoopRun
         bool all = EveryoneHere(out have, out need);
         bool host = NetClient.Instance != null && NetClient.Instance.IsHost;
         if (!all) return $"<color={UITheme.HexKi}>동료를 기다리는 중 ({have}/{need})</color>";
-        return host ? $"<color={UITheme.HexGold}>모두 모였다 — 다음 칸을 고른다 (방장)</color>"
+        return host ? $"<color={UITheme.HexGold}>모두 모였다. 다음 칸을 고른다 (방장)</color>"
                     : $"<color={UITheme.HexKi}>방장이 다음 칸을 고르는 중…</color>";
     }
 

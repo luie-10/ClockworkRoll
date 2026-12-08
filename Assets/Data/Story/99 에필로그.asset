@@ -18,7 +18,7 @@ MonoBehaviour:
     text: "이안이 줄을 당긴다. 녹슨 축이 비명을 지르더니, 멈춰 있던 종이 아주 천천히 울리기 시작한다."
     portrait: {fileID: 0}
   - speaker: "―"
-    text: "뎅―. 첫 번째 소리가 물 위로 퍼져 나간다."
+    text: "뎅~. 첫 번째 소리가 물 위로 퍼져 나간다."
     portrait: {fileID: 0}
   - speaker: "틱"
     text: "들려? 수문 쪽에서 쇠 닫히는 소리가 났어!"

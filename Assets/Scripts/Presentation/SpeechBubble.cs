@@ -79,7 +79,7 @@ public static class EnemyBarks
 
     private static readonly List<string>[] Rat = Set(
         "찍… 배고파.|이 골목은 우리 거다.|찍찍… 냄새가 난다.|물이 또 차오른다…|반짝이는 걸 내놔.|찌익…",
-        "찍—!|물어뜯어 주마!|이빨 맛 좀 봐라!",
+        "찍찍!|물어뜯어 주마!|이빨 맛 좀 봐라!",
         "찍?!|아야… 찍!|꼬리는 건드리지 마!",
         "찌…익…|쥐구멍이… 멀다…");
 
@@ -115,7 +115,7 @@ public static class EnemyBarks
 
     private static readonly List<string>[] Bell = Set(
         "…뎅…|물속은… 조용하다…|울리고 싶다…|…누가 날… 건져 줘…",
-        "뎅——!|울려 주마!|귀를 막아도 소용없다!",
+        "뎅~!|울려 주마!|귀를 막아도 소용없다!",
         "…뎅?!|금이… 간다…!",
         "…뎅………|…다시… 가라앉는다…");
 

@@ -99,7 +99,8 @@ public static class UITheme
     public static readonly Color LineStrong = new Color(0.94f, 0.92f, 0.88f, 0.26f);
 
     // ─────────────────────────── 글꼴 역할 ───────────────────────────
-    // 제목 · 큰 숫자 = 게임 글꼴(LevelUp), 본문 · 버튼 · 설명 = 읽기 쉬운 본문 글꼴(시스템의 맑은 고딕).
+    // 제목 · 큰 숫자 = 게임 글꼴(LevelUp), 본문 · 버튼 · 설명 = 읽기 쉬운 본문 글꼴(게임에 넣은 Noto Sans KR 400, OFL).
+    // 어느 컴퓨터에서나 같은 글꼴로 보이게 Resources/Fonts에 넣어 같이 배포한다. 라이선스: Resources/Fonts/NotoSansKR-OFL.txt
     // 되돌리려면 SplitFonts를 false로 — 모두 게임 글꼴 하나로 돌아간다.
     public static readonly bool SplitFonts = true;
     public const int DisplayMinSize = 32;   // 이 크기 이상이면 제목 글꼴
@@ -117,8 +118,11 @@ public static class UITheme
             if (bodyFont == null && !bodyTried)
             {
                 bodyTried = true;
+                bodyFont = Resources.Load<Font>("Fonts/NotoSansKR-Regular");
+                if (bodyFont == null)
                 try
                 {
+                    // 넣은 글꼴을 못 찾을 때만 컴퓨터의 글꼴로
                     bodyFont = Font.CreateDynamicFontFromOSFont(
                         new[] { "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", "Segoe UI Symbol" }, 32);
                 }

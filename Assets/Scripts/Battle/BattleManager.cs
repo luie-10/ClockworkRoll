@@ -629,7 +629,7 @@ public class BattleManager : MonoBehaviour
 
     private IEnumerator BattleStartRoutine()
     {
-        Log($"―― 무대 [{stage.stageName}] 시작 ――");
+        LogTitle($"무대 [{stage.stageName}] 시작");
         if (IsDuel) Log($"<color={UITheme.HexBrass}>대전</color>: 둘 다 몰래 계획하고, 둘 다 내면 상대의 칸이 드러나며 시계가 돈다. 같은 시각에 시작한 맞물림의 선공은 라운드마다 번갈아.");
         yield return new WaitForSeconds(0.6f);
         StartPlayerTurn();
@@ -700,7 +700,7 @@ public class BattleManager : MonoBehaviour
         WaitingForOthers = false;
         TimelineChanged();
         UpdateHUD();
-        Log("―― 계획: 태엽판 → 적 클릭 = 배치 (정밀 이상은 시계판에서 시각을 골라 적의 칸과 맞물림) ――");
+        LogTitle("계획: 태엽판 → 적 클릭 = 배치 (정밀 이상은 시계판에서 시각을 골라 적의 칸과 맞물림)");
 
         if (Lockstep)
         {
@@ -876,10 +876,10 @@ public class BattleManager : MonoBehaviour
             }
         }
         Color col = night ? new Color(0.55f, 0.65f, 1f) : new Color(1f, 0.8f, 0.35f);
-        Log($"<color=#{ColorUtility.ToHtmlStringRGB(col)}>{u.unitName}: {(night ? "밤이 왔다 — 수비형" : "아침이 밝았다 — 공격형")}</color>");
+        Log($"<color=#{ColorUtility.ToHtmlStringRGB(col)}>{u.unitName}: {(night ? "밤이 왔다: 수비형" : "아침이 밝았다: 공격형")}</color>");
         if (clashFx)
         {
-            StatusPopup(u, night ? "밤 — 수비형" : "아침 — 공격형", col);
+            StatusPopup(u, night ? "밤: 수비형" : "아침: 공격형", col);
             ClashSpark.Burst(u.transform.position + Vector3.up * 1.4f, col, 22, 4f);
             Sfx.Play(night ? SfxId.Guard : SfxId.Buff, 0.7f);
         }
@@ -1057,7 +1057,7 @@ public class BattleManager : MonoBehaviour
             });
         }
         MultiBattle.Commit(round, cmds.ToArray(), me.focus != null ? me.focus.slotNumber : 0);
-        Log("―― 다른 플레이어를 기다린다 ――");
+        LogTitle("다른 플레이어를 기다린다");
         UpdateHUD();
     }
 
@@ -1169,7 +1169,7 @@ public class BattleManager : MonoBehaviour
         {
             plan.Add(new PlanStep { card = card, waterPaid = waterPaid, kiGained = gained });
             Sfx.Play(SfxId.CardPlace);
-            Log($"<color=#ffe08a>◆ 즉발 [{card.data.cardName}]</color> — 시계가 돌기 직전에 발동한다" + (gained > 0 ? $" (기력 +{gained}은 지금)" : ""));
+            Log($"<color=#ffe08a>◆ 즉발 [{card.data.cardName}]</color>: 시계가 돌기 직전에 발동한다" + (gained > 0 ? $" (기력 +{gained}은 지금)" : ""));
         }
         TimelineChanged();
         UpdateHUD();
@@ -1207,7 +1207,7 @@ public class BattleManager : MonoBehaviour
         Phase = BattlePhase.EnemyTurn;
         IsBusy = true;
         UpdateHUD();
-        Log("―― 시계 진행 ――");
+        LogTitle("시계 진행");
         Sfx.Play(SfxId.ClockStart);
         nextDieBonus.Clear();
         destroyNextDie.Clear();
@@ -3440,13 +3440,13 @@ public class BattleManager : MonoBehaviour
 
         if (victory)
         {
-            Log("―― 무대 클리어! ――");
+            LogTitle("무대 클리어!");
             Sfx.Play(SfxId.Victory, 1f, 0f);
             StartCoroutine(VictoryRoutine());
         }
         else
         {
-            Log("―― 패배... ――");
+            LogTitle("패배...");
             Sfx.Play(SfxId.Defeat, 1f, 0f);
             GameManager.Instance.OnBattleLost();
         }
@@ -3461,7 +3461,7 @@ public class BattleManager : MonoBehaviour
         Time.timeScale = 1f;
         UpdateHUD();
         if (BattleCamera.Instance != null) BattleCamera.Instance.Release();
-        Log(result > 0 ? "―― 대전 승리! ――" : result < 0 ? "―― 대전 패배... ――" : "―― 비겼다 ――");
+        LogTitle(result > 0 ? "대전 승리!" : result < 0 ? "대전 패배..." : "비겼다");
         Sfx.Play(result >= 0 ? SfxId.Victory : SfxId.Defeat, 1f, 0f);
         BattleSeat foe = seats.Find(s => s.team != me.team);
         DuelRun.Finished(result, me.unit != null ? Mathf.Max(0, me.unit.Hp) : 0, foe != null && foe.unit != null ? Mathf.Max(0, foe.unit.Hp) : 0, round);
@@ -3779,14 +3779,21 @@ public class BattleManager : MonoBehaviour
     /// <summary>바깥(멀티 등)에서 전투 기록에 한 줄</summary>
     public void Notice(string message) { Log(message); }
 
+    private const string TitleMark = "";
+
+    /// <summary>무대 시작 · 시계 진행 · 승패처럼 로그를 나누는 제목 줄 (굵은 황동 글자)</summary>
+    private void LogTitle(string title) { Log(TitleMark + title); }
+
     private void Log(string message)
     {
+        bool title = message.StartsWith(TitleMark);
+        if (title) message = message.Substring(TitleMark.Length);
         Debug.Log($"[전투] {message}");
 
         if (battleLogText == null) return;
 
-        // 턴/무대 구분선은 황동색으로 강조
-        string line = message.StartsWith("――") ? $"<color={UITheme.HexBrass}>{message}</color>" : message;
+        // 제목 줄은 황동색 굵은 글자로 (줄표 장식 없이)
+        string line = title ? $"<b><color={UITheme.HexBrass}>{message}</color></b>" : message;
         logLines.Insert(0, line);                          // 최신 로그가 위로 (아래로 스크롤하면 이전 기록)
         while (logLines.Count > Mathf.Max(1, maxLogLines)) logLines.RemoveAt(logLines.Count - 1);
         battleLogText.text = string.Join("\n", logLines);

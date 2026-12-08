@@ -701,7 +701,7 @@ public class ContentEditor : MonoBehaviour
                 break;
         }
 
-        Section("대사 (머리 위 말풍선 — '/'로 여러 줄)");
+        Section("대사 (머리 위 말풍선, '/'로 여러 줄)");
         Field(Row("평소"), e.barks, -1f, v => { e.barks = v; Changed(); }, "예: 째깍… / 늦었어");
         Field(Row("공격할 때"), e.attackBarks, -1f, v => { e.attackBarks = v; Changed(); }, "비우면 기본 대사");
         Field(Row("맞았을 때"), e.hurtBarks, -1f, v => { e.hurtBarks = v; Changed(); }, "");
