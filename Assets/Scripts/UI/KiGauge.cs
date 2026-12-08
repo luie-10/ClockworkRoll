@@ -17,7 +17,7 @@ public class KiGauge : MonoBehaviour
     private RectTransform row;
     private readonly List<Pip> pips = new List<Pip>();
 
-    private const float MaxPip = 30f, Gap = 6f;
+    private const float MaxPip = 28f, Gap = UITheme.S2;
     private static readonly Color kiColor = UITheme.Ki;
     private static readonly Color ringIdle = UITheme.Alpha(UITheme.Ki, 0.4f);
     private static readonly Color hollow = UITheme.Alpha(UITheme.Backdrop, 0.9f);
@@ -45,8 +45,8 @@ public class KiGauge : MonoBehaviour
         instance.row = UIBuilder.Rect("Pips", root);
         instance.row.anchorMin = Vector2.zero;
         instance.row.anchorMax = Vector2.one;
-        instance.row.offsetMin = new Vector2(6f, 0f);
-        instance.row.offsetMax = new Vector2(-6f, 0f);
+        instance.row.offsetMin = new Vector2(UITheme.S3, 0f);
+        instance.row.offsetMax = new Vector2(-UITheme.S3, 0f);
 
         kiText.enabled = false;   // 숫자는 감춘다 (BattleManager는 계속 써 넣지만 보이지 않는다)
 
@@ -93,7 +93,7 @@ public class KiGauge : MonoBehaviour
         int spend = bm.PendingCard != null ? Mathf.Min(cur, bm.PendingCard.cost) : 0;
         int spendWater = bm.PendingCard != null ? Mathf.Clamp(bm.PendingCard.cost - cur, 0, water) : 0;
         float blink = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 9f);
-        float start = Mathf.Max(0f, (width - (count * size + (count - 1) * Gap)) * 0.5f);   // 가운데 정렬
+        float start = 0f;   // 왼쪽부터 채운다 (패널의 왼쪽 가장자리에 맞춘다)
 
         for (int i = 0; i < count; i++)
         {

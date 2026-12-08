@@ -26,6 +26,11 @@ public class ChapterData : ScriptableObject
     [Header("전투 무대 (비워두면 전투 없는 스토리 챕터)")]
     public BattleStageData battle;
 
+    [Header("난이도")]
+    [Tooltip("이 챕터의 보스 전투와 지도 전투에서 적 체력 배율 (1 = 그대로, 0.5 = 절반). 스토리에만 — 무한 · 대전 · 시험 전투는 그대로")]
+    [Range(0.1f, 2f)]
+    public float enemyHpScale = 1f;
+
     [Header("전투 승리 후 스토리 (아웃트로)")]
     public List<DialogueLine> outroLines = new List<DialogueLine>();
 

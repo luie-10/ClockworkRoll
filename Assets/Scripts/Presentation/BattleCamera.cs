@@ -246,10 +246,10 @@ public class BattleCamera : MonoBehaviour
         {
             BattleHUD hud = FindAnyObjectByType<BattleHUD>();
             if (hud == null) return;
-            hint = UIBuilder.Label("CameraHint", hud.transform, "우클릭 드래그: 둘러보기 · 휠: 확대/축소 · 휠 클릭/Home: 처음 시점", 16, UITheme.TextMuted, TextAnchor.LowerLeft);
-            UIBuilder.Place(hint.rectTransform, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(30f, 362f), new Vector2(560f, 24f));
+            hint = UIBuilder.Label("CameraHint", hud.transform, "Home  처음 시점", 16, UITheme.Brass, TextAnchor.LowerLeft);
+            UIBuilder.Place(hint.rectTransform, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(UITheme.S6, 360f), new Vector2(560f, 24f));
         }
         bool moved = yaw != 0f || pitch != 0f || pan != Vector2.zero || zoom != 1f;
-        hint.color = moved ? UITheme.Brass : UITheme.TextMuted;   // 둘러보는 중이면 강조 (Home으로 돌아갈 수 있음을 알림)
+        hint.gameObject.SetActive(moved);   // 조작 설명은 두지 않고, 둘러보는 중일 때만 돌아가는 키를 알린다
     }
 }

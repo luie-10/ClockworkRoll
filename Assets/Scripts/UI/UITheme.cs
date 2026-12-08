@@ -323,21 +323,29 @@ public static class UITheme
             SoftShadow(t);
         }
 
-        // 1) 상단 가운데: 무대 이름 + 단계 표시
+        // 1) 왼쪽 위: 무대 이름 + 단계 표시 (가운데는 시계판 · 손패가 쓰니 제목은 한쪽으로 비켜 둔다)
         Image banner = FindImage(root, "StageBanner");
         if (banner != null)
         {
             StylePanel(banner, Ink, Line);
-            Place(banner.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(460f, 56f));
+            Place(banner.rectTransform, new Vector2(0f, 1f), new Vector2(S6, -S6), new Vector2(384f, 56f));
             Text stageName = FindText(banner.transform, "StageNameText");
             StyleText(stageName, 28, Brass, FontStyle.Bold);
             Display(stageName);
+            if (stageName != null)
+            {
+                UIBuilder.Stretch(stageName.rectTransform, 0f);
+                stageName.rectTransform.offsetMin = new Vector2(S6, 0f);
+                stageName.rectTransform.offsetMax = new Vector2(-S6, 0f);
+                stageName.alignment = TextAnchor.MiddleLeft;
+            }
         }
         Text phase = FindText(root, "PhaseText");
         if (phase != null)
         {
             StyleText(phase, 22, TextMain);
-            Place(phase.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -80f), new Vector2(600f, 36f));
+            phase.alignment = TextAnchor.MiddleLeft;
+            Place(phase.rectTransform, new Vector2(0f, 1f), new Vector2(S6 + 384f + S4, -S6), new Vector2(600f, 56f));   // 무대 이름 오른쪽 (밑은 시계가 돌 때 시계판 자리)
         }
 
         // 2) 왼쪽 아래 바닥: 기력
@@ -345,7 +353,7 @@ public static class UITheme
         if (res != null)
         {
             StylePanel(res, Ink, Line);
-            Place(res.rectTransform, Vector2.zero, new Vector2(24f, 20f), new Vector2(252f, 64f));   // 기력 구슬 · 장력 게이지가 들어갈 폭
+            Place(res.rectTransform, Vector2.zero, new Vector2(S6, S6), new Vector2(252f, 64f));   // 기력 구슬 · 장력 게이지가 들어갈 폭
             res.rectTransform.SetAsLastSibling();   // 손패 받침대의 그늘에 덮이지 않게
 
             Text ki = FindText(res.transform, "KiText");
@@ -379,7 +387,7 @@ public static class UITheme
         if (endTurn != null)
         {
             StyleButton(endTurn.GetComponent<Button>(), true, 28);
-            Place((RectTransform)endTurn, new Vector2(1f, 0f), new Vector2(-28f, 300f), new Vector2(240f, 72f));
+            Place((RectTransform)endTurn, new Vector2(1f, 0f), new Vector2(-S6, 300f), new Vector2(240f, 72f));
         }
 
         // 4) 대사창

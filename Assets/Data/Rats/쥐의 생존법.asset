@@ -45,6 +45,6 @@ MonoBehaviour:
     diceEffectDescription: 
     effects:
     - trigger: 1
-      effect: 3
+      effect: 14
       amount: 2
       nextTurn: 0

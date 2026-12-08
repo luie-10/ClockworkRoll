@@ -61,7 +61,7 @@ public class DeckViewer : MonoBehaviour
         Transform buttonParent = hud != null ? hud.transform : canvasGO.transform;
         Button open = UIBuilder.Button("DeckButton", buttonParent, "덱 보기 (Tab)", UITheme.InkSolid, 26);
         UITheme.StyleButton(open, false, 22);
-        UIBuilder.Place((RectTransform)open.transform, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(28f, 300f), new Vector2(200f, 56f));
+        UIBuilder.Place((RectTransform)open.transform, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(UITheme.S6, 300f), new Vector2(200f, 56f));
         open.onClick.AddListener(Toggle);
     }
 

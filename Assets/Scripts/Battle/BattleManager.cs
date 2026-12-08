@@ -3530,7 +3530,9 @@ public class BattleManager : MonoBehaviour
             e.powerBonus = power;
             if (hide) { e.unitName = HiddenName; e.kindName = HiddenName; }
         }
-        Log($"<color={UITheme.HexEnemy}>적 강화: 체력 x{hpScale:0.##} · 모든 칸 위력 +{power}</color>");
+        Log(hpScale < 1f && power == 0
+            ? $"<color={UITheme.HexGood}>적 체력 x{hpScale:0.##}</color>"
+            : $"<color={UITheme.HexEnemy}>적 강화: 체력 x{hpScale:0.##} · 모든 칸 위력 +{power}</color>");
     }
 
     /// <summary>무한 모드에서 적마다 아직 없는 특성을 count개 무작위로 덧붙인다</summary>

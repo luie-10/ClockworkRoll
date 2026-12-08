@@ -261,6 +261,10 @@ public class GameManager : MonoBehaviour
     private void EnterBattle(BattleStageData stage, string caption)
     {
         if (IsEndless) ApplyEndlessBoost(endlessBossBattle);
+        // 스토리: 챕터마다 적 체력 배율 (초반을 쉽게) — 대전 · 시험 전투 · PV에는 걸지 않는다
+        else if (!BattleManager.NextDuel && TestStage == null && !PvMode.Active
+                 && ChapterIndex >= 0 && ChapterIndex < chapters.Count && chapters[ChapterIndex] != null)
+            BattleManager.NextEnemyHpScale *= Mathf.Max(0.1f, chapters[ChapterIndex].enemyHpScale);
         if (CoopRun.Active)
         {
             // 협동: 다른 사람의 자리를 세우고, 모두 같은 씨앗으로 같은 전투를 계산한다

@@ -44,7 +44,7 @@ public class PauseMenu : MonoBehaviour
         // 오른쪽 위의 작은 버튼
         Button open = UIBuilder.Button("MenuButton", canvas, "메뉴 (Esc)", UITheme.InkSolid, 20);
         UITheme.StyleButton(open, false, 20);
-        UIBuilder.Place((RectTransform)open.transform, Vector2.one, Vector2.one, Vector2.one, new Vector2(-24f, -20f), new Vector2(152f, 44f));
+        UIBuilder.Place((RectTransform)open.transform, Vector2.one, Vector2.one, Vector2.one, new Vector2(-UITheme.S6, -UITheme.S6), new Vector2(152f, 44f));
         open.onClick.AddListener(() => SetOpen(true));
         openButton = open.gameObject;
 

@@ -113,7 +113,7 @@ public class ClockDial : MonoBehaviour
         if (running && open) SetOpen(false);
         corner = Mathf.MoveTowards(corner, running ? 1f : 0f, Time.unscaledDeltaTime / MoveTime);
         float c = corner * corner * (3f - 2f * corner);
-        dockHint.gameObject.SetActive(!open && !running);
+        dockHint.gameObject.SetActive(false);   // 설명 글은 두지 않는다 (시계판에 마우스를 올리면 커진다)
 
         // 움직이는 동안에는 흐린 막보다 위에, 카드 뒤로 돌아가면 손패보다 아래에
         bool onTop = focus > 0f;
@@ -126,7 +126,7 @@ public class ClockDial : MonoBehaviour
         RectTransform rt = (RectTransform)transform;
         Vector2 screen = rt.parent != null ? ((RectTransform)rt.parent).rect.size : new Vector2(1920f, 1080f);
         Vector2 home = new Vector2(0f, Mathf.Lerp(DockY, screen.y * 0.5f + 50f, t));
-        Vector2 topLeft = new Vector2(-screen.x * 0.5f + 175f, screen.y - 170f);   // 시계가 도는 동안의 자리
+        Vector2 topLeft = new Vector2(-screen.x * 0.5f + 176f, screen.y - 264f);   // 시계가 도는 동안의 자리 (왼쪽 위 무대 이름 밑)
         rt.anchoredPosition = Vector2.Lerp(home, topLeft, c);
         float dock = DockScale * (bodyHovered && !open ? 1.08f : 1f);
         rt.localScale = Vector3.one * Mathf.Lerp(Mathf.Lerp(dock, FocusScale, t), CornerScale, c);
