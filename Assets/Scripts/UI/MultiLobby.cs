@@ -26,6 +26,16 @@ public class MultiLobby : MonoBehaviour
     private readonly Image[] rowBg = new Image[MaxRows];
     private Transform characterRow;
     private readonly List<Button> characterButtons = new List<Button>();
+    private Text charCaption;
+
+    // 대전: 들고 갈 덱 (캐릭터마다 시작 덱 + 편집기 [덱] 탭에서 만든 덱)
+    private GameObject deckRow;
+    private Text deckLabel;
+    private Button deckPrev, deckNext;
+    private readonly List<DuelDeck> deckOptions = new List<DuelDeck>();
+    private int deckIndex;
+    private string myDeckJson;
+    private static string lastDeckName;   // 다시 열어도 고른 덱을 기억
     private Button readyButton, startButton, leaveButton;
 
     private bool busy;              // 방을 만드는 중 · 찾는 중
@@ -180,6 +190,7 @@ public class MultiLobby : MonoBehaviour
         choosePage.SetActive(false);
         roomPage.SetActive(true);
         BuildCharacterButtons();
+        BuildDeckOptions();
         Refresh();
     }
 
@@ -224,13 +235,50 @@ public class MultiLobby : MonoBehaviour
         {
             MultiSession.Begin(m, NetClient.Instance.Seat);
             if (MultiSession.IsAdventure) { CoopRun.StartRun(); return; }   // 모험: 무한 모드식 지도를 함께
+            if (MultiSession.IsDuel) { DuelRun.Start(); return; }          // 대전: 고른 덱끼리
             if (roomPage.activeSelf) Refresh();
         }
     }
 
+    private bool IsDuelRoom { get { return NetClient.Instance != null && NetClient.Instance.Mode == NetModes.Duel; } }
+
     private void SendPick()
     {
+        if (IsDuelRoom && deckOptions.Count > 0)
+        {
+            DuelDeck d = deckOptions[deckIndex];
+            myCharacter = d.Character != null ? d.Character.characterName : myCharacter;
+            myDeckJson = JsonUtility.ToJson(d);
+            NetClient.Instance.Send(new NetPayload { kind = "pick", character = myCharacter, deck = myDeckJson });
+            return;
+        }
+        myDeckJson = null;
         NetClient.Instance.Send(new NetPayload { kind = "pick", character = myCharacter });
+    }
+
+    /// <summary>대전 덱 목록: 캐릭터마다 시작 덱, 그다음 편집기에서 만든 덱</summary>
+    private void BuildDeckOptions()
+    {
+        deckOptions.Clear();
+        foreach (CharacterData ch in CharacterData.All) if (ch != null) deckOptions.Add(DuelDeck.Starter(ch));
+        foreach (CustomDeck d in CustomContent.Library.decks) if (d != null) deckOptions.Add(DuelDeck.From(d));
+        deckIndex = Mathf.Max(0, deckOptions.FindIndex(d => d.name == lastDeckName));
+    }
+
+    private void CycleDeck(int step)
+    {
+        if (MultiSession.Active || deckOptions.Count == 0) return;
+        deckIndex = (deckIndex + step + deckOptions.Count) % deckOptions.Count;
+        lastDeckName = deckOptions[deckIndex].name;
+        SendPick();
+        Refresh();
+    }
+
+    private static string DeckLine(DuelDeck d)
+    {
+        if (d == null) return "";
+        string ch = d.Character != null ? d.Character.characterName : "?";
+        return d.starter ? $"{ch} 시작 덱" : $"★ {d.name}  <size=17><color={UITheme.HexMuted}>{ch} · {d.cards.Count}장</color></size>";
     }
 
     private void Pick(string character)
@@ -259,7 +307,8 @@ public class MultiLobby : MonoBehaviour
             picks.TryGetValue(m.seat, out p);
             string character = m.seat == net.Seat ? myCharacter : p != null ? p.character : null;
             if (string.IsNullOrEmpty(character) && CharacterData.Default != null) character = CharacterData.Default.characterName;
-            all.Add(new NetPick { seat = m.seat, name = m.name, character = character, deck = p != null ? p.deck : null });
+            string deck = m.seat == net.Seat ? myDeckJson : p != null ? p.deck : null;
+            all.Add(new NetPick { seat = m.seat, name = m.name, character = character, deck = net.Mode == NetModes.Duel ? deck : null });
         }
         net.StartGame(new NetPayload { kind = "start", mode = net.Mode, picks = all.ToArray() });
         startButton.interactable = false;
@@ -321,6 +370,9 @@ public class MultiLobby : MonoBehaviour
             }
             bool mine = m.seat == net.Seat, host = m.id == net.HostId;
             string character = mine ? myCharacter : picks.TryGetValue(m.seat, out NetPick p) ? p.character : null;
+            if (net.Mode == NetModes.Duel)   // 대전: 캐릭터 대신 들고 온 덱
+                character = mine ? (deckOptions.Count > 0 ? DeckLine(deckOptions[deckIndex]) : character)
+                                 : picks.TryGetValue(m.seat, out NetPick dp) && DuelDeck.Parse(dp.deck) != null ? DeckLine(DuelDeck.Parse(dp.deck)) : character;
             rowName[i].text = $"<color={(mine ? UITheme.HexPlayer : UITheme.HexText)}>{m.name}</color>"
                 + (host ? $"  <color={UITheme.HexBrass}><size=16>방장</size></color>" : "")
                 + (mine ? $"  <color={UITheme.HexDim}><size=16>나</size></color>" : "")
@@ -339,6 +391,16 @@ public class MultiLobby : MonoBehaviour
             UITheme.StyleButton(b, on, 21);
             b.interactable = !MultiSession.Active && !(myReady && !net.IsHost);
         }
+        bool duel = net.Mode == NetModes.Duel;
+        characterRow.gameObject.SetActive(!duel);
+        deckRow.SetActive(duel);
+        charCaption.text = duel ? "들고 갈 덱  <size=16>(편집기 [덱] 탭에서 만든다)</size>" : "내 캐릭터";
+        if (duel && deckOptions.Count > 0)
+        {
+            deckLabel.text = DeckLine(deckOptions[deckIndex]);
+            bool pickable = !MultiSession.Active && !(myReady && !net.IsHost);
+            deckPrev.interactable = deckNext.interactable = pickable;
+        }
 
         bool online = net.Status == NetClient.Link.Online && !MultiSession.Active;
         readyButton.gameObject.SetActive(!net.IsHost);
@@ -348,7 +410,7 @@ public class MultiLobby : MonoBehaviour
         UITheme.StyleButton(readyButton, !myReady, 24);
         bool can = CanStart(out string why);
         startButton.interactable = can;
-        startHint.text = MultiSession.Active ? "" : net.IsHost ? why : myReady ? "방장이 시작하기를 기다린다" : "캐릭터를 고르고 [준비]를 누르자";
+        startHint.text = MultiSession.Active ? "" : net.IsHost ? why : myReady ? "방장이 시작하기를 기다린다" : duel ? "덱을 고르고 [준비]를 누르자" : "캐릭터를 고르고 [준비]를 누르자";
     }
 
     private static void SetLabel(Button b, string text)
@@ -506,10 +568,32 @@ public class MultiLobby : MonoBehaviour
         }
 
         Text charCaption = UIBuilder.Label("CharCaption", room, "내 캐릭터", 19, UITheme.TextMuted, TextAnchor.MiddleCenter);
-        UIBuilder.Place(charCaption.rectTransform, bottom, bottom, bottom, new Vector2(0f, 196f), new Vector2(300f, 26f));
+        charCaption.supportRichText = true;
+        UIBuilder.Place(charCaption.rectTransform, bottom, bottom, bottom, new Vector2(0f, 196f), new Vector2(600f, 26f));
+        lobby.charCaption = charCaption;
         RectTransform chars = UIBuilder.Rect("Characters", room);
         UIBuilder.Place(chars, bottom, bottom, bottom, new Vector2(0f, 140f), new Vector2(900f, 56f));
         lobby.characterRow = chars;
+
+        // 대전: ◀ 덱 이름 ▶
+        RectTransform decks = UIBuilder.Rect("Decks", room);
+        UIBuilder.Place(decks, bottom, bottom, bottom, new Vector2(0f, 140f), new Vector2(900f, 56f));
+        lobby.deckRow = decks.gameObject;
+        Image deckBg = UIBuilder.Panel("Box", decks, UITheme.BrassDeep);
+        UIBuilder.Place(deckBg.rectTransform, center, center, center, Vector2.zero, new Vector2(560f, 52f));
+        UITheme.Border(deckBg, UITheme.BrassLine);
+        lobby.deckLabel = UIBuilder.Label("Name", deckBg.transform, "", 22, UITheme.Gold, TextAnchor.MiddleCenter);
+        lobby.deckLabel.supportRichText = true;
+        UIBuilder.Stretch(lobby.deckLabel.rectTransform);
+        lobby.deckPrev = UIBuilder.Button("Prev", decks, "◀", UITheme.InkSolid, 24);
+        UITheme.StyleButton(lobby.deckPrev, false, 24);
+        UIBuilder.Place((RectTransform)lobby.deckPrev.transform, center, center, center, new Vector2(-320f, 0f), new Vector2(64f, 52f));
+        lobby.deckPrev.onClick.AddListener(() => lobby.CycleDeck(-1));
+        lobby.deckNext = UIBuilder.Button("Next", decks, "▶", UITheme.InkSolid, 24);
+        UITheme.StyleButton(lobby.deckNext, false, 24);
+        UIBuilder.Place((RectTransform)lobby.deckNext.transform, center, center, center, new Vector2(320f, 0f), new Vector2(64f, 52f));
+        lobby.deckNext.onClick.AddListener(() => lobby.CycleDeck(1));
+        decks.gameObject.SetActive(false);
 
         lobby.startHint = UIBuilder.Label("Hint", room, "", 19, UITheme.TextMuted, TextAnchor.MiddleCenter);
         lobby.startHint.supportRichText = true;

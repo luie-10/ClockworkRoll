@@ -159,10 +159,13 @@ public class BattleManager : MonoBehaviour
     public const int MaxTensionStage = 3;
 
     /// <summary>쌓인 장력 (맞물림 1번 = 1). 0 ~ tensionPerStage x 3</summary>
-    public int TensionPoints { get; private set; }
+    public int TensionPoints { get { return teamTension[TeamIndex(me)]; } }
+    private readonly int[] teamTension = new int[2];   // 편마다 (혼자 · 모험은 0편 하나, 대전은 둘이 따로)
+    private int TeamIndex(BattleSeat s) { return s != null && IsDuel ? Mathf.Clamp(s.team, 0, 1) : 0; }
 
     /// <summary>현재 장력 단계 (0~3)</summary>
-    public int TensionStage { get { return Mathf.Min(MaxTensionStage, TensionPoints / Mathf.Max(1, tensionPerStage)); } }
+    public int TensionStage { get { return TensionStageOf(me); } }
+    private int TensionStageOf(BattleSeat s) { return Mathf.Min(MaxTensionStage, teamTension[TeamIndex(s)] / Mathf.Max(1, tensionPerStage)); }
 
     /// <summary>시계판 칸 수 (1시~12시)</summary>
     public const int ClockHours = 12;
@@ -250,8 +253,70 @@ public class BattleManager : MonoBehaviour
     private Unit FoeTargetOf(TimedAction foe)
     {
         if (foe.target != null && foe.target.IsAlive) return foe.target;
+        if (IsDuel && SeatOf(foe.owner) != null) return AliveTargetFor(foe);   // 대전: 상대 자리의 행동
         foreach (BattleSeat s in seats) if (s.Alive) return s.unit;
         return null;
+    }
+
+    // ── 대전 (1:1) ──
+    // 두 사람이 모두 자리(BattleSeat)에 앉고 편(team)이 갈린다: 자리 0 = 0편, 자리 1 = 1편. enemies는 비어 있다.
+    // 모든 컴퓨터가 같은 계산을 하도록 규칙은 편 번호로만 본다 (0편 칸 = 맞물림의 '내 칸', 1편 칸 = '적 칸').
+    // 화면은 컴퓨터마다: 내 자리는 왼쪽(플레이어 자리), 상대는 오른쪽(적 자리)에 선다.
+
+    /// <summary>다음 전투를 대전으로 (GameManager.StartDuel이 켠다 — 한 번 쓰면 끈다)</summary>
+    public static bool NextDuel;
+    /// <summary>이 전투가 대전인가</summary>
+    public bool IsDuel { get; private set; }
+    private int duelCoin;   // 같은 시각에 시작한 맞물림의 선공: 씨앗으로 던진 동전 (라운드마다 번갈아)
+
+    /// <summary>u와 싸우는 쪽의 유닛들 (대전: 다른 편 자리 · 그 밖: 자리 ↔ 적)</summary>
+    private List<Unit> FoesOf(Unit u)
+    {
+        BattleSeat s = SeatOf(u);
+        if (IsDuel && s != null)
+        {
+            List<Unit> list = new List<Unit>();
+            foreach (BattleSeat o in seats) if (o.team != s.team && o.unit != null) list.Add(o.unit);
+            return list;
+        }
+        return s != null ? new List<Unit>(enemies) : SeatUnits();
+    }
+
+    /// <summary>이 자리가 노릴 첫 번째 살아 있는 상대 (자리가 없으면 첫 번째 적)</summary>
+    private Unit FirstAliveFoe(BattleSeat seat)
+    {
+        if (!IsDuel || seat == null) return FirstAliveEnemy();
+        foreach (BattleSeat o in seats) if (o.team != seat.team && o.Alive) return o.unit;
+        return null;
+    }
+
+    /// <summary>commit의 대상 번호 → 유닛 (대전은 상대가 하나뿐)</summary>
+    private Unit FoeBySlot(BattleSeat seat, int slot)
+    {
+        if (slot <= 0) return null;
+        return IsDuel ? FirstAliveFoe(seat) : EnemyBySlot(slot);
+    }
+
+    private bool TeamAlive(int team)
+    {
+        foreach (BattleSeat s in seats) if (s.team == team && s.Alive) return true;
+        return false;
+    }
+
+    /// <summary>내 편 자리인가 (시계판이 동료 칸으로 그릴지)</summary>
+    public bool IsAlly(BattleSeat s) { return s != null && (!IsDuel || me == null || s.team == me.team); }
+
+    /// <summary>
+    /// 대전의 맞물림 선공: 시각을 고르지 못하는 낮은 등급 태엽판은 언제나 뒤에 친다 (한쪽만 그렇다면).
+    /// 그 밖에는 먼저 시작한 쪽, 같은 시각에 시작했으면 동전 (라운드마다 번갈아 — 공평하게)
+    /// </summary>
+    private bool DuelFoeFirst(TimedAction foe, TimedAction mine)
+    {
+        bool mineLow = !CanChooseTime(mine.card.data), foeLow = !CanChooseTime(foe.card.data);
+        if (mineLow != foeLow) return mineLow;
+        int fs = ClockReversed ? foe.EndHour : foe.hour, ms = ClockReversed ? mine.EndHour : mine.hour;
+        if (fs != ms) return ClockReversed ? fs > ms : fs < ms;
+        return (duelCoin + round) % 2 == 1;
     }
 
     /// <summary>다음 전투에 함께 설 다른 자리 (멀티 모험 · 시험용 동료). 한 번 쓰면 비운다</summary>
@@ -341,7 +406,7 @@ public class BattleManager : MonoBehaviour
     /// <summary>번호(1부터)로 적 지정. 시계판에서 내 행동 칸을 가리키고 있으면 그 행동의 대상을 바꾼다.</summary>
     public void SelectTargetByNumber(int number)
     {
-        Unit enemy = enemies.Find(e => e != null && e.slotNumber == number);
+        Unit enemy = IsDuel ? (number == 1 ? FirstAliveFoe(me) : null) : enemies.Find(e => e != null && e.slotNumber == number);
         if (enemy == null || !enemy.IsAlive) return;
 
         if (pendingCard != null) { OnUnitClicked(enemy); return; }   // 태엽판을 고른 채 번호 = 그 적에게 놓기
@@ -372,6 +437,9 @@ public class BattleManager : MonoBehaviour
         // 규칙 난수의 씨앗: 멀티에서는 모두가 같은 값으로 같은 전투를 계산한다
         if (NextSeed != 0) BattleRng.Seed(NextSeed); else BattleRng.SeedRandom();
         NextSeed = 0;
+        IsDuel = NextDuel;
+        NextDuel = false;
+        duelCoin = IsDuel ? BattleRng.Range(0, 2) : 0;   // 대전: 같은 시각 선공 (라운드마다 번갈아)
 
         stage = stageData;
         SetupSeats(player);
@@ -379,7 +447,7 @@ public class BattleManager : MonoBehaviour
         plan.Clear();
         if (Lockstep) MultiBattle.BattleStarted();   // 기력 · 물 · 행동은 자리마다 0에서 (첫 라운드가 시작될 때 채워진다)
         round = 0;
-        TensionPoints = 0;
+        teamTension[0] = teamTension[1] = 0;
         pendingCard = null;
         enemyActions.Clear();
         CurrentHour = 0;
@@ -461,6 +529,7 @@ public class BattleManager : MonoBehaviour
             character = GameManager.Instance != null ? GameManager.Instance.Character : null,
             name = player != null ? player.unitName : "",
         };
+        me.team = IsDuel ? me.index : 0;
         if (player != null) player.isPlayer = true;
         handManager.seat = me.index;
         handManager.headless = false;
@@ -476,6 +545,7 @@ public class BattleManager : MonoBehaviour
             {
                 if (a == null || a.index == me.index) continue;
                 a.local = false;
+                a.team = IsDuel ? a.index : 0;
                 a.unit = SpawnAlly(a, player, n++);
                 GameObject handGo = new GameObject("Hand " + a.name);
                 handGo.transform.SetParent(transform, false);
@@ -495,6 +565,7 @@ public class BattleManager : MonoBehaviour
         Vector3 basePos = player != null ? player.transform.position : Vector3.zero;
         // 첫 동료는 뒤쪽 깊이 · 왼쪽으로 크게 비켜서(내 캐릭터에 가리지 않게), 둘째는 앞쪽에
         Vector3 pos = basePos + (order % 2 == 0 ? new Vector3(-2.1f, 0f, 1.5f) : new Vector3(-1.3f, 0f, -1.7f));
+        if (IsDuel) pos = new Vector3(Mathf.Abs(basePos.x) > 1f ? -basePos.x : 3.6f, 0f, basePos.z);   // 대전: 상대는 맞은편 (적 자리)
         pos.y = spriteGroundY;
 
         GameObject go = new GameObject("Ally " + seat.name);
@@ -511,7 +582,8 @@ public class BattleManager : MonoBehaviour
         int maxHp = seat.maxHp > 0 ? seat.maxHp : seat.character != null ? seat.character.maxHp : 60;
         unit.Init(seat.name, maxHp, null, seat.character != null ? seat.character.resistance : null);
         unit.RestoreVitals(maxHp, seat.hp > 0 ? seat.hp : maxHp);
-        unit.isPlayer = true;
+        unit.isPlayer = !IsDuel;            // 대전의 상대는 화면에서 적처럼 (규칙은 isPlayer를 보지 않는다 — 편 번호로)
+        if (IsDuel) unit.slotNumber = 1;    // 머리 위 [1] · 숫자 키 1
         unit.kindName = look;
         unit.RememberBodyColor();
         unit.CaptureHome();
@@ -551,6 +623,7 @@ public class BattleManager : MonoBehaviour
     private IEnumerator BattleStartRoutine()
     {
         Log($"―― 무대 [{stage.stageName}] 시작 ――");
+        if (IsDuel) Log($"<color={UITheme.HexBrass}>대전</color>: 둘 다 몰래 계획하고, 둘 다 내면 상대의 칸이 드러나며 시계가 돈다. 같은 시각에 시작한 맞물림의 선공은 라운드마다 번갈아.");
         yield return new WaitForSeconds(0.6f);
         StartPlayerTurn();
     }
@@ -603,7 +676,7 @@ public class BattleManager : MonoBehaviour
             seat.actions.Clear();
             seat.queuedInstants.Clear();
             if (seat.Alive && seat.hand != null) seat.hand.RefillHand();
-            if (seat.focus == null || !seat.focus.IsAlive) seat.focus = FirstAliveEnemy();
+            if (seat.focus == null || !seat.focus.IsAlive) seat.focus = FirstAliveFoe(seat);
         }
 
         // 라운드 시작 부품 (태엽 거미 등): 적 행동을 정하기 전에 — 여기서 쓰러진 적이 행동을 남기지 않게, 마지막 적이면 바로 승리
@@ -614,7 +687,7 @@ public class BattleManager : MonoBehaviour
         ClockReversed = RewindActive();                         // 역행: 계획 중에도 시계판이 거꾸로 돌 것을 알려 준다
         RollEnemyActions();
         foreach (BattleSeat seat in seats)
-            if (seat.focus == null || !seat.focus.IsAlive) seat.focus = FirstAliveEnemy();
+            if (seat.focus == null || !seat.focus.IsAlive) seat.focus = FirstAliveFoe(seat);
         plan.Clear();
         planFocus = me.focus;
         WaitingForOthers = false;
@@ -1022,7 +1095,7 @@ public class BattleManager : MonoBehaviour
                 commits.TryGetValue(seat.index, out p);
                 if (p != null && p.choice > 0)
                 {
-                    Unit f = EnemyBySlot(p.choice);
+                    Unit f = FoeBySlot(seat, p.choice);
                     if (f != null && f.IsAlive) seat.focus = f;
                 }
                 if (p == null || p.text == "auto" || seat.ai)
@@ -1041,7 +1114,7 @@ public class BattleManager : MonoBehaviour
                         continue;
                     }
                     if (c.hour <= 0) QueueInstant(seat, card);
-                    else PlaceCard(seat, card, c.hour, EnemyBySlot(c.target), true);
+                    else PlaceCard(seat, card, c.hour, FoeBySlot(seat, c.target), true);
                 }
             }
         }
@@ -1099,7 +1172,7 @@ public class BattleManager : MonoBehaviour
     public string StateText()
     {
         System.Text.StringBuilder sb = new System.Text.StringBuilder();
-        sb.Append('r').Append(round).Append(" t").Append(TensionPoints);
+        sb.Append('r').Append(round).Append(" t").Append(teamTension[0]).Append('/').Append(teamTension[1]);
         foreach (BattleSeat s in seats)
             sb.Append(" | s").Append(s.index).Append(' ').Append(s.unit != null ? s.unit.Hp : -1)
               .Append(" k").Append(s.ki).Append(" w").Append(s.water).Append(" h").Append(s.hand != null ? s.hand.Hand.Count : -1);
@@ -1172,7 +1245,8 @@ public class BattleManager : MonoBehaviour
                     yield return StartCoroutine(GluttonSpitRoutine(a.owner, opponent, a.card.data));
                 if (CheckBattleEnd()) { EndRound(); yield break; }   // 가시에 쓰러졌으면 여기서 끝
                 if (opponent != null) TriggerCardUse(a.owner, opponent, a.card.data);
-                if (!a.owner.isPlayer) AddTension(1);   // 장력: 적이 태엽판(스킬)을 쓸 때마다 한 눈금
+                if (aSeat == null) AddTension(0, 1);                      // 장력: 적이 태엽판(스킬)을 쓸 때마다 한 눈금
+                else if (IsDuel) AddTension(1 - TeamIndex(aSeat), 1);    // 대전: 상대가 쓸 때마다 내 편에
                 if (clashFx && showDiceDisplay) displays[a] = ClashDiceDisplay.Show(a.owner, a.card.data);
             }
 
@@ -1235,13 +1309,15 @@ public class BattleManager : MonoBehaviour
     private IEnumerator ResolveHourRoutine(int h)
     {
         List<TimedAction> mines = new List<TimedAction>();
+        List<TimedAction> foes = enemyActions.FindAll(a => a.Covers(h) && a.owner.IsAlive);
         foreach (BattleSeat seat in seats)
         {
             if (!seat.Alive) continue;
             TimedAction a = seat.actions.Find(x => x.Covers(h));
-            if (a != null) mines.Add(a);
+            if (a == null) continue;
+            if (IsDuel && seat.team != 0) foes.Add(a);   // 대전: 1편의 칸이 '적 칸' 자리에 선다 (모든 컴퓨터가 같게)
+            else mines.Add(a);
         }
-        List<TimedAction> foes = enemyActions.FindAll(a => a.Covers(h) && a.owner.IsAlive);
         Dictionary<TimedAction, TimedAction> pairs = PairHour(h, foes, mines);
 
         foreach (TimedAction foe in foes)
@@ -1254,7 +1330,8 @@ public class BattleManager : MonoBehaviour
                 bool ordered = !CanChooseTime(mine.card.data);   // 낮은 등급 태엽판과의 맞물림은 언제나 적이 먼저 친다
                 Log($"<color={UITheme.HexBrass}>{h}시, 맞물림!</color> {foe.owner.unitName} ↔ {mine.owner.unitName}");
                 // 먼저 시작한 행동이 공격자 (같은 시각에 시작했으면 적). 낮은 등급 태엽판과의 맞물림은 언제나 적이 먼저
-                if (ordered || StartedFirst(foe, mine)) yield return StartCoroutine(ExchangeRoutine(foe, mine, h, null));
+                bool foeFirst = IsDuel ? DuelFoeFirst(foe, mine) : ordered || StartedFirst(foe, mine);
+                if (foeFirst) yield return StartCoroutine(ExchangeRoutine(foe, mine, h, null));
                 else yield return StartCoroutine(ExchangeRoutine(mine, foe, h, null));
             }
             else if (foe.DieAt(h) != null && foe.DieAt(h).diceType == DiceType.Attack)
@@ -1378,13 +1455,15 @@ public class BattleManager : MonoBehaviour
     private static readonly Color tensionColor = new Color(1f, 0.6f, 0.3f);
 
     /// <summary>장력을 올린다. 단계가 오르면 알림.</summary>
-    private void AddTension(int amount)
+    private void AddTension(int team, int amount)
     {
         int max = Mathf.Max(1, tensionPerStage) * MaxTensionStage;
-        if (amount <= 0 || TensionPoints >= max) return;
+        team = Mathf.Clamp(team, 0, 1);
+        if (amount <= 0 || teamTension[team] >= max) return;
 
         int before = TensionStage;
-        TensionPoints = Mathf.Min(max, TensionPoints + amount);
+        teamTension[team] = Mathf.Min(max, teamTension[team] + amount);
+        if (team != TeamIndex(me)) return;   // 대전: 상대 편 장력은 조용히
         if (TensionStage > before)
         {
             Log($"<color={UITheme.HexTension}>장력 {TensionStage}단계!</color> 장력이 필요한 태엽판을 쓸 수 있다");
@@ -1396,7 +1475,7 @@ public class BattleManager : MonoBehaviour
     }
 
     /// <summary>부품 등 전투 밖의 효과가 장력을 올려 줄 때 쓴다</summary>
-    public void GrantTension(int amount) { AddTension(amount); }
+    public void GrantTension(int amount) { AddTension(TeamIndex(ItemOwner), amount); }
 
     /// <summary>
     /// 시계판의 아침 · 밤: 1~6시 = 아침, 7~12시 = 밤 (한 라운드 안에서 아침이 지나고 밤이 온다).
@@ -1407,9 +1486,11 @@ public class BattleManager : MonoBehaviour
     public static string TimeOfHour(int hour) { return IsNightHour(hour) ? "밤" : "아침"; }
 
     /// <summary>이 태엽판에 필요한 장력이 지금 쌓여 있는가</summary>
-    public bool HasTensionFor(CardData card)
+    public bool HasTensionFor(CardData card) { return HasTensionFor(me, card); }
+
+    private bool HasTensionFor(BattleSeat seat, CardData card)
     {
-        return card == null || card.requireTension <= TensionStage;
+        return card == null || card.requireTension <= TensionStageOf(seat);
     }
 
     // ─────────────────────────── 맞물림 이동 연출 ───────────────────────────
@@ -1547,7 +1628,7 @@ public class BattleManager : MonoBehaviour
         BattleSeat seat = SeatOf(action.owner);
         Unit focus = seat != null ? seat.focus : FocusTarget;
         if (focus != null && focus.IsAlive) return focus;
-        return FirstAliveEnemy();
+        return FirstAliveFoe(seat);
     }
 
     private Unit FirstAliveEnemy()
@@ -1585,7 +1666,7 @@ public class BattleManager : MonoBehaviour
         if (!CanChooseTime(card.data))
         {
             // 낮은 등급: 시각은 고르지 않는다 — 적을 누르면 빈 시각 아무 데나 (적이 하나뿐이면 바로)
-            List<Unit> alive = enemies.FindAll(e => e != null && e.IsAlive);
+            List<Unit> alive = FoesOf(playerUnit).FindAll(e => e != null && e.IsAlive);
             if (alive.Count == 1) { OnUnitClicked(alive[0]); return; }
             TimelineChanged();
             Log($"[{card.data.cardName}] 노릴 적을 클릭하세요 (숫자 키도 된다). (다시 클릭하면 취소)");
@@ -1768,7 +1849,7 @@ public class BattleManager : MonoBehaviour
     {
         CardData d = card.data;
         Unit self = seat.unit;
-        Unit target = seat.focus != null && seat.focus.IsAlive ? seat.focus : FirstAliveEnemy();
+        Unit target = seat.focus != null && seat.focus.IsAlive ? seat.focus : FirstAliveFoe(seat);
         if (pay)
         {
             Pay(seat, d.cost);
@@ -1891,7 +1972,7 @@ public class BattleManager : MonoBehaviour
     /// <summary>한 자리의 자동 배치 (동료 · 끊긴 사람 자리에도 쓴다 — 같은 상태면 어느 컴퓨터에서나 같은 결과)</summary>
     private void AutoPlace(BattleSeat seat, bool report)
     {
-        Unit seatFocus = seat.focus != null && seat.focus.IsAlive ? seat.focus : FirstAliveEnemy();
+        Unit seatFocus = seat.focus != null && seat.focus.IsAlive ? seat.focus : FirstAliveFoe(seat);
         List<CardInstance> candidates = new List<CardInstance>(seat.hand.Hand);
         candidates.RemoveAll(c => c == null || c.data == null || c.data.instant);
         candidates.Sort((a, b) => b.data.cost != a.data.cost
@@ -1903,7 +1984,7 @@ public class BattleManager : MonoBehaviour
         int placed = 0;
         foreach (CardInstance card in candidates)
         {
-            if (!CanAfford(seat, card.data.cost) || !HasTensionFor(card.data)) continue;
+            if (!CanAfford(seat, card.data.cost) || !HasTensionFor(seat, card.data)) continue;
             int length = TimedAction.LengthOf(card.data);
             if (!CanChooseTime(card.data))
             {
@@ -1950,7 +2031,17 @@ public class BattleManager : MonoBehaviour
     public CardData PendingCard { get { return pendingCard != null ? pendingCard.data : null; } }
 
     public IReadOnlyList<TimedAction> PlayerActions { get { return playerActions; } }
-    public IReadOnlyList<TimedAction> EnemyActions { get { return enemyActions; } }
+    public IReadOnlyList<TimedAction> EnemyActions
+    {
+        get
+        {
+            if (!IsDuel || me == null) return enemyActions;
+            shownFoeActions.Clear();   // 대전: 상대 자리의 행동 (계획 중에는 비어 있다 — 둘 다 내면 드러난다)
+            foreach (BattleSeat s in seats) if (s.team != me.team) shownFoeActions.AddRange(s.actions);
+            return shownFoeActions;
+        }
+    }
+    private readonly List<TimedAction> shownFoeActions = new List<TimedAction>();
 
     /// <summary>시계판 내용이 바뀔 때마다 1씩 오른다 (ClockDial이 다시 그릴지 판단)</summary>
     public int TimelineVersion { get; private set; }
@@ -2792,9 +2883,9 @@ public class BattleManager : MonoBehaviour
 
             case DiceEffectType.Resonance:
                 // 범위 공격: 맞은 대상 말고 다른 모든 적에게 (적이 쓰면 다른 대상이 없으니 아무 일 없음)
-                if (!self.isPlayer) return;
+                if (SeatOf(self) == null) return;
                 int total = 0;
-                foreach (Unit e in new List<Unit>(enemies))
+                foreach (Unit e in FoesOf(self))
                 {
                     if (e == null || e == opponent || !e.IsAlive) continue;
                     total += DealExtraDamage(e, fx.amount, "울림", resonanceColor);
@@ -2829,8 +2920,8 @@ public class BattleManager : MonoBehaviour
                 break;
 
             case DiceEffectType.Tension:
-                if (!self.isPlayer) return;   // 장력은 플레이어 자원
-                AddTension(fx.amount);
+                if (SeatOf(self) == null) return;   // 장력은 플레이어 자원
+                AddTension(TeamIndex(SeatOf(self)), fx.amount);
                 Log($"  {fx.Describe()}");
                 if (clashFx) StatusPopup(self, $"장력 +{fx.amount}", statusBuffColor);
                 break;
@@ -2904,7 +2995,7 @@ public class BattleManager : MonoBehaviour
             case DiceEffectType.DamageAll:
             {
                 int sum = 0;
-                foreach (Unit e in (self.isPlayer ? new List<Unit>(enemies) : SeatUnits()))
+                foreach (Unit e in FoesOf(self))
                 {
                     if (e == null || !e.IsAlive) continue;
                     sum += DealExtraDamage(e, fx.amount, "광역", overwindColor);
@@ -3310,6 +3401,14 @@ public class BattleManager : MonoBehaviour
     {
         if (Phase == BattlePhase.End) return true;
 
+        if (IsDuel)
+        {
+            bool a = TeamAlive(0), b = TeamAlive(1);
+            if (a && b) return false;
+            EndDuel(a == b ? 0 : TeamAlive(me.team) ? 1 : -1);   // 둘 다 쓰러지면 비김
+            return true;
+        }
+
         if (!AnySeatAlive()) { EndBattle(false); return true; }   // 플레이어 편이 모두 쓰러졌다
 
         bool allDead = true;   // 살아 있는 적이 하나도 없으면 클리어 (적을 안 배치한 무대도 자동 클리어)
@@ -3346,6 +3445,21 @@ public class BattleManager : MonoBehaviour
         }
     }
 
+    /// <summary>대전 끝: 1 = 이김 · 0 = 비김 · -1 = 짐. 결과 화면(다시 하기 · 나가기)은 DuelRun이 띄운다</summary>
+    private void EndDuel(int result)
+    {
+        if (Phase == BattlePhase.End) return;
+        Phase = BattlePhase.End;
+        ClockDial.Close();
+        Time.timeScale = 1f;
+        UpdateHUD();
+        if (BattleCamera.Instance != null) BattleCamera.Instance.Release();
+        Log(result > 0 ? "―― 대전 승리! ――" : result < 0 ? "―― 대전 패배... ――" : "―― 비겼다 ――");
+        Sfx.Play(result >= 0 ? SfxId.Victory : SfxId.Defeat, 1f, 0f);
+        BattleSeat foe = seats.Find(s => s.team != me.team);
+        DuelRun.Finished(result, me.unit != null ? Mathf.Max(0, me.unit.Hp) : 0, foe != null && foe.unit != null ? Mathf.Max(0, foe.unit.Hp) : 0, round);
+    }
+
     /// <summary>승리: "승리!" 연출 → 적의 태엽판 한 장을 골라 흡수 (전투마다 확정) → 다음 챕터로</summary>
     private IEnumerator VictoryRoutine()
     {
@@ -3372,7 +3486,7 @@ public class BattleManager : MonoBehaviour
     {
         float hpScale = Mathf.Max(0.1f, NextEnemyHpScale);
         int party = seats.Count;
-        if (party > 1)
+        if (party > 1 && !IsDuel)
         {
             // 함께 싸우는 사람이 많을수록: 체력 x(1 + 0.6 x (인원-1)) · 적마다 행동 +(인원-1) (노릴 사람이 늘었으니)
             hpScale *= 1f + 0.6f * (party - 1);
@@ -3524,7 +3638,7 @@ public class BattleManager : MonoBehaviour
             enemies.Add(unit);
         }
 
-        if (enemies.Count == 0)
+        if (enemies.Count == 0 && !IsDuel)
             Debug.LogWarning("무대에 배치된 적이 없습니다! Battle Stage 에셋에서 적을 추가하세요.");
     }
 
@@ -3547,6 +3661,15 @@ public class BattleManager : MonoBehaviour
     /// <summary>전투 시작: 플레이어는 적들 쪽, 적들은 플레이어 쪽을 바라본다 (2.5D 스프라이트 좌우).</summary>
     private void FaceOpponents()
     {
+        if (IsDuel)
+        {
+            foreach (BattleSeat s in seats)
+            {
+                List<Unit> foes = FoesOf(s.unit);
+                if (s.unit != null && foes.Count > 0) s.unit.FaceTowards(foes[0].transform.position);
+            }
+            return;
+        }
         if (playerUnit == null || enemies.Count == 0) return;
 
         Vector3 enemyCenter = Vector3.zero;

@@ -36,6 +36,7 @@ public static class MultiSession
         MultiBattle.Ensure();   // 전투의 라운드 맞추기 (Began보다 먼저 — 전투 번호를 0으로)
         UnityEngine.Debug.Log($"[멀티] 판 시작 — {NetModes.Label(Mode)} · {Picks.Length}명 · 내 자리 {mySeat} · 씨앗 {Seed}");
         CoopRun.Reset();        // 모험: 공용 난수 · 칸 순번을 처음부터
+        DuelRun.Reset();        // 대전: 판 번호 · 전적 · 다시 하기를 처음부터
         Began?.Invoke();
     }
 

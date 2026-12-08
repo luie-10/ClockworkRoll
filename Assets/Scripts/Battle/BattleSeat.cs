@@ -4,11 +4,12 @@ using UnityEngine;
 /// <summary>
 /// 플레이어 편의 자리 하나 (혼자 할 때는 하나, 멀티 모험에서는 최대 셋).
 /// 자리마다 따로 갖는 것: 유닛 · 덱/손패 · 기력 · 물 · 부품 · 이번 라운드에 놓은 행동 · 노리는 적.
-/// 장력은 편 전체가 함께 쓴다 (BattleManager.TensionPoints).
+/// 장력은 편 전체가 함께 쓴다 (BattleManager.TensionPoints — 대전은 편마다 따로).
 /// </summary>
 public class BattleSeat
 {
     public int index;              // 자리 번호 (멀티 seat — 혼자면 0)
+    public int team;               // 편 (대전: 자리 번호 = 편 · 그 밖에는 모두 0편)
     public string name;            // 플레이어 이름 (멀티)
     public Unit unit;
     public HandManager hand;       // 내 자리는 화면의 손패, 다른 자리는 화면에 안 보이는 손패

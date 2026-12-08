@@ -184,7 +184,8 @@ public class GameManager : MonoBehaviour
         // 시작 화면 → 로딩 → 첫 챕터. '다시 시작'으로 씬을 다시 불렀으면 시작 화면 없이 바로 덮고 들어간다
         bool restarted = skipTitleOnce;
         skipTitleOnce = false;
-        if (showTitleScreen && !restarted)
+        if (DuelRun.ConsumeRematch()) StartDuel();   // 대전 [다시 하기]: 시작 화면 없이 바로 다음 판
+        else if (showTitleScreen && !restarted)
         {
             // 저장이 있으면 시작 화면에 '이어하기'가 생긴다
             SaveData save = SaveSystem.Load(StoryKey);
@@ -754,6 +755,75 @@ public class GameManager : MonoBehaviour
             }
         }
         return all;
+    }
+
+    // ─────────────────────────── 멀티 대전 ───────────────────────────
+
+    [Header("멀티 대전")]
+    [Tooltip("대전에서 두 사람이 똑같이 갖는 체력")]
+    public int duelHp = 80;
+
+    /// <summary>
+    /// 멀티 대전 한 판: 내 자리 = 씬의 플레이어, 상대 = 맞은편에 세울 자리. 덱은 둘 다 대기실의 pick JSON에서 만든다
+    /// (모든 컴퓨터가 같은 덱). 체력 · 최대 기력은 같게, 부품 없이, 판마다 새 씨앗.
+    /// </summary>
+    public void StartDuel()
+    {
+        if (!DuelRun.Active || playerUnit == null || battleManager == null) { QuitToTitle(); return; }
+        Mode = RunMode.Story;
+        TestStage = null;
+        int seed = DuelRun.NextMatchSeed();
+        int mySeat = MultiSession.MySeat, foeSeat = DuelRun.OpponentSeat;
+        int hp = Mathf.Max(1, duelHp);
+
+        DuelDeck mine = DuelRun.DeckOf(mySeat);
+        CharacterData ch = mine.Character;
+        Character = ch;
+        OwnedDeck = mine.Build();
+        OwnedItems.Clear();
+        MaxKi = startingMaxKi;
+        if (ch != null)
+        {
+            bool redraw = playerUnit.unitName != ch.characterName;
+            playerUnit.unitName = ch.characterName;   // 그림은 캐릭터 이름으로 그린다 — 그린 뒤 이름표만 플레이어 이름으로
+            if (ch.resistance != null) playerUnit.resistance = ch.resistance.Clone();
+            if (redraw) BattleManager.DressUnit(playerUnit, true);
+        }
+        playerUnit.unitName = DuelRun.NameOf(mySeat);
+        playerUnit.RestoreVitals(hp, hp);
+
+        List<BattleSeat> foes = new List<BattleSeat>();
+        if (foeSeat >= 0)
+        {
+            DuelDeck theirs = DuelRun.DeckOf(foeSeat);
+            foes.Add(new BattleSeat
+            {
+                index = foeSeat, name = DuelRun.NameOf(foeSeat), character = theirs.Character, ai = false,
+                baseMaxKi = startingMaxKi, maxHp = hp, hp = hp, deck = theirs.Build(),
+            });
+        }
+        BattleManager.NextAllies = foes;
+        BattleManager.NextLocalSeat = mySeat;
+        BattleManager.NextSeed = seed;
+        BattleManager.NextDuel = true;
+
+        BattleStageData st = ScriptableObject.CreateInstance<BattleStageData>();
+        st.hideFlags = HideFlags.DontUnloadUnusedAsset;
+        st.name = st.stageName = $"대전 {DuelRun.Match}판";
+        Array kinds = Enum.GetValues(typeof(BackdropType));
+        st.backdrop = (BackdropType)kinds.GetValue(new System.Random(seed).Next(kinds.Length));   // 둘이 같은 배경
+        st.backdropVariant = -1;
+        Debug.Log($"[대전] {DuelRun.Match}판 — 나: {mine.name} ({OwnedDeck.Count}장) · 씨앗 {seed}");
+        EnterBattle(st, $"{DuelRun.NameOf(mySeat)}  vs  {(foeSeat >= 0 ? DuelRun.NameOf(foeSeat) : "?")}");
+    }
+
+    /// <summary>대전 [다시 하기]: 씬을 다시 불러 깨끗한 무대에서 다음 판 (방은 그대로)</summary>
+    public void RestartDuel()
+    {
+        Time.timeScale = 1f;
+        skipTitleOnce = true;
+        UnityEngine.SceneManagement.SceneManager.LoadScene(
+            UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
     }
 
     /// <summary>멀티 판에서 나간다 (방을 떠나고 판 정보를 비운다)</summary>

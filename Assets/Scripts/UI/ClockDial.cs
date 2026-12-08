@@ -682,7 +682,7 @@ public class ClockDial : MonoBehaviour
     {
         foreach (BattleSeat seat in bm.Seats)
         {
-            if (seat.local) continue;
+            if (seat.local || !bm.IsAlly(seat)) continue;   // 대전의 상대는 동료가 아니다 (적 칸으로 그린다)
             TimedAction a = FindCovering(seat.actions, hour);
             if (a != null) return a;
         }
@@ -721,7 +721,7 @@ public class ClockDial : MonoBehaviour
         System.Collections.Generic.List<string> allies = new System.Collections.Generic.List<string>();
         foreach (BattleSeat seat in bm.Seats)
         {
-            if (seat.local) continue;
+            if (seat.local || !bm.IsAlly(seat)) continue;   // 대전의 상대는 동료가 아니다 (적 칸으로 그린다)
             TimedAction a = FindCovering(seat.actions, hour);
             if (a != null) allies.Add(DescribeDie(a, hour, UITheme.HexGood));
         }

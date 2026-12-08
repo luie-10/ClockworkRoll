@@ -89,6 +89,16 @@ public class TitleScreen : MonoBehaviour
     }
 
     /// <summary>PV 모드: 캐릭터 선택 없이 정한 캐릭터로 무한 모드를 시작한다</summary>
+    /// <summary>시작 화면을 걷으며 이것을 연다 (멀티 대전). 시작 화면이 열려 있지 않으면 false</summary>
+    public static bool BeginWith(Action start)
+    {
+        if (instance == null || !IsOpen || instance.closing || start == null) return false;
+        CharacterSelect.Close();
+        instance.onStart = start;
+        Begin();
+        return true;
+    }
+
     public static bool EndlessAs(CharacterData character)
     {
         if (instance == null || !IsOpen || instance.closing || instance.onEndless == null) return false;

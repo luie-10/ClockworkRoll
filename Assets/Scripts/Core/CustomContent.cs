@@ -4,7 +4,7 @@ using System.IO;
 using UnityEngine;
 
 // ─────────────────────────── 저장 형식 (JSON) ───────────────────────────
-// 편집기(ContentEditor)에서 만든 태엽판 · 적 · 무대. persistentDataPath/custom_content.json 하나에 모두 담는다.
+// 편집기(ContentEditor)에서 만든 태엽판 · 적 · 무대 · 대전 덱. persistentDataPath/custom_content.json 하나에 모두 담는다.
 // 다른 것을 가리킬 때는 문자열 참조를 쓴다: "b:<에셋 이름>" = 게임에 들어 있는 것, "c:<id>" = 직접 만든 것.
 
 [Serializable]
@@ -99,6 +99,16 @@ public class CustomStage
     public List<string> deck = new List<string>();
 }
 
+/// <summary>대전에 들고 가는 덱: 캐릭터 + 태엽판 목록 (멀티 → 대전 대기실에서 고른다)</summary>
+[Serializable]
+public class CustomDeck
+{
+    public string id;
+    public string name = "새 덱";
+    public string character = "";          // CharacterData.characterName (빈칸 = 첫 캐릭터)
+    public List<string> cards = new List<string>();
+}
+
 [Serializable]
 public class CustomLibrary
 {
@@ -106,6 +116,7 @@ public class CustomLibrary
     public List<CustomCard> cards = new List<CustomCard>();
     public List<CustomEnemy> enemies = new List<CustomEnemy>();
     public List<CustomStage> stages = new List<CustomStage>();
+    public List<CustomDeck> decks = new List<CustomDeck>();
 }
 
 /// <summary>

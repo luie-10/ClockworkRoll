@@ -5,7 +5,7 @@ using UnityEngine;
 ///   -mpjoin CODE   시작 화면이 뜨면 그 방에 들어가 준비한다
 ///   -mpstart N     방장이면 N명이 모두 준비됐을 때 시작한다
 ///   -mpfast        전투 연출을 끄고 시계를 빨리 돌린다 (시험을 빨리)
-///   -mpauto        판이 시작되면 알아서 논다: 자동 배치 → 시계 진행 · 지도 첫 칸 · 보상 첫 장
+///   -mpauto        판이 시작되면 알아서 논다: 자동 배치 → 시계 진행 · 지도 첫 칸 · 보상 첫 장 · 대전 다시 하기 한 번
 ///   -mpserver URL  방 서버 주소 (로컬 시험: http://127.0.0.1:8787)
 ///   -mpslot N      같은 컴퓨터에서 여럿을 띄울 때 플레이어 id를 나눈다 (NetClient.MyId)
 /// </summary>
@@ -17,6 +17,7 @@ public class MultiTestBot : MonoBehaviour
     private float timer;
     private bool joined, readied;
     private float retryIn = 5f;
+    private static int rematches;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Boot()
@@ -85,6 +86,7 @@ public class MultiTestBot : MonoBehaviour
         }
 
         if (VictoryScreen.IsOpen) { VictoryScreen.AutoPick(); return; }
+        if (DuelResult.IsOpen) { if (rematches < 1) { rematches++; DuelResult.AutoRematch(); } return; }   // 대전: 한 번만 다시 하기 (그 길을 시험)
         if (RouteScreen.IsOpen) RouteScreen.AutoPick();
 
         BattleManager bm = BattleManager.Instance;

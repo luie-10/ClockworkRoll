@@ -23,14 +23,15 @@ public class ContentEditor : MonoBehaviour
     /// <summary>편집기에서 시험 전투를 시작했으면 true — 시작 화면으로 돌아오면 편집기를 다시 연다 (GameManager)</summary>
     public static bool ReopenOnTitle;
 
-    private enum Tab { Cards, Enemies, Stages }
+    private enum Tab { Cards, Enemies, Stages, Decks }
+    private const int TabCount = 4;
     private Tab tab;
-    private string selCard, selEnemy, selStage;   // 고른 것의 id
+    private string selCard, selEnemy, selStage, selDeck;   // 고른 것의 id
     private int selPart;
     private string deleteArmed;                    // 삭제를 한 번 누른 항목 (한 번 더 누르면 지운다)
     private float deleteArmedAt;
 
-    private readonly Button[] tabButtons = new Button[3];
+    private readonly Button[] tabButtons = new Button[TabCount];
     private RectTransform listContent, formContent, previewRoot, overlay;
     private ScrollRect formScroll;
     private Text statusText;
@@ -127,8 +128,8 @@ public class ContentEditor : MonoBehaviour
         title.fontStyle = FontStyle.Bold;
         UIBuilder.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -14f), new Vector2(300f, 60f));
 
-        string[] tabNames = { "태엽판", "적", "무대" };
-        for (int i = 0; i < 3; i++)
+        string[] tabNames = { "태엽판", "적", "무대", "덱" };
+        for (int i = 0; i < TabCount; i++)
         {
             int k = i;
             Button b = UIBuilder.Button("Tab" + i, root, tabNames[i], UITheme.InkSolid, 24);
@@ -214,7 +215,7 @@ public class ContentEditor : MonoBehaviour
     private void ShowTab(Tab t)
     {
         tab = t;
-        for (int i = 0; i < 3; i++) UITheme.StyleButton(tabButtons[i], i == (int)t, 24);
+        for (int i = 0; i < TabCount; i++) UITheme.StyleButton(tabButtons[i], i == (int)t, 24);
         ClosePicker();
         EnsureSelection();
         BuildList();
@@ -229,12 +230,14 @@ public class ContentEditor : MonoBehaviour
             case Tab.Cards:   if (Lib.cards.Find(c => c.id == selCard) == null) selCard = Lib.cards.Count > 0 ? Lib.cards[0].id : null; break;
             case Tab.Enemies: if (Lib.enemies.Find(c => c.id == selEnemy) == null) selEnemy = Lib.enemies.Count > 0 ? Lib.enemies[0].id : null; break;
             case Tab.Stages:  if (Lib.stages.Find(c => c.id == selStage) == null) selStage = Lib.stages.Count > 0 ? Lib.stages[0].id : null; break;
+            case Tab.Decks:   if (Lib.decks.Find(c => c.id == selDeck) == null) selDeck = Lib.decks.Count > 0 ? Lib.decks[0].id : null; break;
         }
     }
 
     private CustomCard Card { get { return Lib.cards.Find(c => c.id == selCard); } }
     private CustomEnemy Enemy { get { return Lib.enemies.Find(c => c.id == selEnemy); } }
     private CustomStage StageSel { get { return Lib.stages.Find(c => c.id == selStage); } }
+    private CustomDeck DeckSel { get { return Lib.decks.Find(c => c.id == selDeck); } }
 
     private void Select(string id)
     {
@@ -243,6 +246,7 @@ public class ContentEditor : MonoBehaviour
             case Tab.Cards: selCard = id; break;
             case Tab.Enemies: selEnemy = id; selPart = 0; break;
             case Tab.Stages: selStage = id; break;
+            case Tab.Decks: selDeck = id; break;
         }
         deleteArmed = null;
         BuildList();
@@ -250,12 +254,12 @@ public class ContentEditor : MonoBehaviour
         BuildPreview();
     }
 
-    private string SelectedId { get { return tab == Tab.Cards ? selCard : tab == Tab.Enemies ? selEnemy : selStage; } }
+    private string SelectedId { get { return tab == Tab.Cards ? selCard : tab == Tab.Enemies ? selEnemy : tab == Tab.Stages ? selStage : selDeck; } }
 
     private void BuildList()
     {
         Clear(listContent);
-        string what = tab == Tab.Cards ? "태엽판" : tab == Tab.Enemies ? "적" : "무대";
+        string what = tab == Tab.Cards ? "태엽판" : tab == Tab.Enemies ? "적" : tab == Tab.Stages ? "무대" : "덱";
         Btn(listContent, "+ 새 " + what + " 만들기", -1f, CreateNew, true, 22).gameObject.name = "NewButton";
         LE(listContent.GetChild(listContent.childCount - 1).gameObject, -1f, 52f);
 
@@ -291,6 +295,10 @@ public class ContentEditor : MonoBehaviour
             case Tab.Stages:
                 foreach (CustomStage s in Lib.stages)
                     Entry(s.id, Safe(s.name), $"{BackdropLabels[(int)s.backdrop]} · 적 {s.enemies.Count}");
+                break;
+            case Tab.Decks:
+                foreach (CustomDeck d in Lib.decks)
+                    Entry(d.id, Safe(d.name), $"{DeckCharacter(d).characterName} · {d.cards.Count}장");
                 break;
         }
 
@@ -343,6 +351,16 @@ public class ContentEditor : MonoBehaviour
                 selStage = s.id;
                 break;
             }
+            case Tab.Decks:
+            {
+                // 처음 덱: 첫 캐릭터의 시작 덱 (빈 덱으로는 싸울 수 없으니)
+                CharacterData ch = CharacterData.Default;
+                CustomDeck d = new CustomDeck { id = CustomContent.NewId(), character = ch != null ? ch.characterName : "" };
+                FillStarter(d);
+                Lib.decks.Add(d);
+                selDeck = d.id;
+                break;
+            }
         }
         Changed();
         BuildList(); BuildForm(); BuildPreview();
@@ -377,6 +395,14 @@ public class ContentEditor : MonoBehaviour
                 Lib.stages.Insert(Lib.stages.IndexOf(src) + 1, s); selStage = s.id;
                 break;
             }
+            case Tab.Decks:
+            {
+                CustomDeck src = DeckSel; if (src == null) return;
+                CustomDeck d = JsonUtility.FromJson<CustomDeck>(JsonUtility.ToJson(src));
+                d.id = CustomContent.NewId(); d.name = src.name + " (복제)";
+                Lib.decks.Insert(Lib.decks.IndexOf(src) + 1, d); selDeck = d.id;
+                break;
+            }
         }
         Changed();
         BuildList(); BuildForm(); BuildPreview();
@@ -393,6 +419,7 @@ public class ContentEditor : MonoBehaviour
             case Tab.Cards: Lib.cards.RemoveAll(c => c.id == id); break;
             case Tab.Enemies: Lib.enemies.RemoveAll(c => c.id == id); break;
             case Tab.Stages: Lib.stages.RemoveAll(c => c.id == id); break;
+            case Tab.Decks: Lib.decks.RemoveAll(c => c.id == id); break;
         }
         EnsureSelection();
         Changed();
@@ -423,7 +450,44 @@ public class ContentEditor : MonoBehaviour
             case Tab.Cards: if (Card != null) CardForm(Card); else Note("왼쪽 위의 [+ 새 태엽판 만들기]로 시작하세요."); break;
             case Tab.Enemies: if (Enemy != null) EnemyForm(Enemy); else Note("왼쪽 위의 [+ 새 적 만들기]로 시작하세요."); break;
             case Tab.Stages: if (StageSel != null) StageForm(StageSel); else Note("왼쪽 위의 [+ 새 무대 만들기]로 시작하세요. 무대에는 직접 만든 적과 게임의 적을 함께 세울 수 있습니다."); break;
+            case Tab.Decks: if (DeckSel != null) DeckForm(DeckSel); else Note("왼쪽 위의 [+ 새 덱 만들기]로 시작하세요. 만든 덱은 [멀티 모드] → 대전 대기실에서 골라 들고 갑니다."); break;
         }
+    }
+
+    // ── 대전 덱 ──
+
+    private static CharacterData DeckCharacter(CustomDeck d)
+    {
+        CharacterData ch = string.IsNullOrEmpty(d.character) ? null : CharacterData.All.Find(c => c != null && c.characterName == d.character);
+        return ch != null ? ch : CharacterData.Default;
+    }
+
+    /// <summary>덱을 그 캐릭터의 시작 덱으로 채운다</summary>
+    private static void FillStarter(CustomDeck d)
+    {
+        d.cards.Clear();
+        GameManager gm = GameManager.Instance;
+        if (gm == null) return;
+        foreach (DeckEntry e in gm.StartingDeckOf(DeckCharacter(d)))
+            if (e != null && e.data != null && CustomContent.FindBuiltinCard(CustomContent.Ref(e.data)) != null) d.cards.Add(CustomContent.Ref(e.data));
+    }
+
+    private void DeckForm(CustomDeck d)
+    {
+        Section("기본");
+        Field(Row("이름"), d.name, -1f, v => { d.name = v; Changed(); BuildList(); }, "덱 이름");
+        List<CharacterData> chars = CharacterData.All.FindAll(c => c != null);
+        string[] names = chars.ConvertAll(c => c.characterName).ToArray();
+        int at = Mathf.Max(0, chars.IndexOf(DeckCharacter(d)));
+        Cycle(Row("캐릭터"), names, at, i => { d.character = names[i]; BuildList(); });
+        Note("캐릭터의 체력 · 내성 · 물(수유) 같은 성질을 씁니다. 대전에서는 두 사람의 체력이 같습니다.");
+
+        Section($"태엽판 ({d.cards.Count}/{DuelDeck.MaxCards}장)");
+        CardRefList(d.cards);
+        if (d.cards.Count == 0) Note("<color=" + UITheme.HexBad + ">덱이 비어 있으면 캐릭터의 시작 덱으로 싸웁니다.</color>");
+        else if (d.cards.Count > DuelDeck.MaxCards) Note("<color=" + UITheme.HexBad + $">{DuelDeck.MaxCards}장까지만 들고 갑니다 (넘는 것은 뺍니다).</color>");
+        else if (d.cards.Count < 8) Note("<color=" + UITheme.HexTension + ">8장보다 적으면 금방 손패가 마릅니다.</color>");
+        Btn(Row(null), "캐릭터의 시작 덱으로 다시 채우기", 340f, () => { FillStarter(d); Rebuild(); });
     }
 
     // ── 태엽판 ──
@@ -952,6 +1016,11 @@ public class ContentEditor : MonoBehaviour
                 break;
             }
 
+            case Tab.Decks:
+                if (DeckSel == null) return;
+                previewText = PreviewText(-60f, 24f);
+                break;
+
             case Tab.Stages:
             {
                 if (StageSel == null) return;
@@ -1041,6 +1110,13 @@ public class ContentEditor : MonoBehaviour
                 previewText.text = DescribeStage(s);
                 break;
             }
+            case Tab.Decks:
+            {
+                CustomDeck d = DeckSel;
+                if (d == null) return;
+                previewText.text = DescribeDeck(d);
+                break;
+            }
         }
     }
 
@@ -1097,6 +1173,26 @@ public class ContentEditor : MonoBehaviour
         s += $"\n<color={UITheme.HexBrass}>덱</color> {(deck.Count > 0 ? string.Join(", ", deck) : $"<color={UITheme.HexBad}>비어 있음</color>")}";
         s += $"\n<color={UITheme.HexBrass}>외형</color> {LookLabel(e.look)}" + (e.look == CustomLook.Parts3D ? $" · 부품 {e.parts.Count}개" : "");
         return s;
+    }
+
+    private string DescribeDeck(CustomDeck d)
+    {
+        CharacterData ch = DeckCharacter(d);
+        string t = $"<size=24><b>{Safe(d.name)}</b></size>\n<color={UITheme.HexBrass}>캐릭터</color> {(ch != null ? ch.characterName : "?")}   <color={UITheme.HexBrass}>태엽판</color> {d.cards.Count}장";
+        int[] curve = new int[5];
+        int custom = 0;
+        foreach (string r in d.cards)
+        {
+            CardData b = CustomContent.FindBuiltinCard(r);
+            CustomCard c = CustomContent.FindCard(r);
+            int cost = b != null ? b.cost : c != null ? c.cost : 0;
+            curve[Mathf.Clamp(cost, 0, 4)]++;
+            if (c != null) custom++;
+        }
+        t += $"\n<color={UITheme.HexBrass}>기력</color> 0: {curve[0]} · 1: {curve[1]} · 2: {curve[2]} · 3: {curve[3]} · 4+: {curve[4]}";
+        if (custom > 0) t += $"\n<color={UITheme.HexBrass}>직접 만든 태엽판</color> {custom}장 <color={UITheme.HexDim}>— 정의를 상대에게 같이 보냅니다</color>";
+        t += $"\n\n<color={UITheme.HexDim}>[멀티 모드] → 대전 방에서 ◀ ▶로 골라 들고 갑니다.\n둘 다 몰래 계획하고, 둘 다 내면 상대의 칸이 드러나며 시계가 돕니다.</color>";
+        return t;
     }
 
     private string DescribeStage(CustomStage s)
