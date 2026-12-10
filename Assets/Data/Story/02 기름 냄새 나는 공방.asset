@@ -116,6 +116,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 912c0aa390acad03ea47aa1e5afddc07, type: 2}
   - {fileID: 11400000, guid: 4dc2f2c5549821d067093b7181663c4a, type: 2}
   - {fileID: 11400000, guid: 0de89c4418d8d940d2cc43f0440bed6f, type: 2}
+  - {fileID: 11400000, guid: 044086e3b8ca42b99473a433e47e5d85, type: 2}
+  - {fileID: 11400000, guid: eb8dc232444843df815d7b98f9f417d2, type: 2}
   routeElites:
   - {fileID: 11400000, guid: fdcad4a3da9db616b12fde5ef8bc0420, type: 2}
   - {fileID: 11400000, guid: 9f7845c0b37d364adb96590aef2f7cf9, type: 2}

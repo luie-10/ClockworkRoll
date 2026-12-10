@@ -471,12 +471,16 @@ public class BattleManager : MonoBehaviour
         KiGauge.Ensure(kiText);        // 기력: 숫자 대신 구슬
         if (endTurnButton != null)
         {
-            Text label = endTurnButton.GetComponentInChildren<Text>();
-            if (label != null) label.text = "시계 진행 ▶";
-            endTurnLabel = label;
-            // 오른쪽 아래 구석 (손패 부채꼴의 오른쪽 빈자리) — 화면 가운데 높이에 떠 있으면 무대와 겹쳐 잘 안 보인다
+            // [시계 진행]: 오른쪽 아래 구석으로 내리고 크게 — 계획을 마치면 눈이 바로 가는 곳 (주 버튼 황동)
             RectTransform endRt = (RectTransform)endTurnButton.transform;
-            UIBuilder.Place(endRt, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-28f, 26f), new Vector2(260f, 84f));
+            endRt.anchorMin = endRt.anchorMax = endRt.pivot = new Vector2(1f, 0f);
+            endRt.anchoredPosition = new Vector2(-UITheme.S6, UITheme.S6);
+            endRt.sizeDelta = new Vector2(320f, 112f);
+            UITheme.StyleButton(endTurnButton, true, 40);
+            endRt.SetAsLastSibling();   // 손패 위에 (카드가 버튼을 가리지 않게)
+            Text label = endTurnButton.GetComponentInChildren<Text>();
+            if (label != null) { label.text = "시계 진행 ▶"; label.fontSize = 40; label.fontStyle = FontStyle.Bold; }
+            endTurnLabel = label;
             EndTurnNudge.Ensure(endTurnButton);   // 낼 카드가 없으면 버튼 둘레가 빛나 재촉한다
             EnsureAutoButton();
         }
@@ -1721,6 +1725,9 @@ public class BattleManager : MonoBehaviour
             if (!CanChooseTime(pendingCard.data))
             {
                 Log($"[{pendingCard.data.cardName}]은(는) 시각을 고를 수 없다 ({DiceInfo.RarityName(timeChoiceRarity)} 이상만). 적을 클릭하세요.");
+                ClashBanner.Show("시계판에 놓을 수 없다",
+                    $"{DiceInfo.RarityName(timeChoiceRarity)} 이상 태엽판만 시계판에 직접 놓는다  ·  노릴 적을 누르세요", UITheme.Bad);
+                Sfx.Play(SfxId.CardReturn, 0.8f);
                 return;
             }
             int length = TimedAction.LengthOf(pendingCard.data);

@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c432b655cc2ee62408eb86f1bf1d0dbc, type: 3}
+  m_Name: "번쩍이는 관인"
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  enemyName: "번쩍이는 관인"
+  nicknames: []
+  maxHp: 28
+  resistance:
+    slash: 0
+    thrust: 1
+    blunt: 0
+  sprite: {fileID: 0}
+  spriteHeight: 2.0
+  poses:
+    slash: {fileID: 0}
+    thrust: {fileID: 0}
+    blunt: {fileID: 0}
+    guard: {fileID: 0}
+    evade: {fileID: 0}
+    hit: {fileID: 0}
+    down: {fileID: 0}
+  modelPrefab: {fileID: 0}
+  tintColor: {r: 0.9, g: 0.7, b: 0.35, a: 1}
+  actionsPerRound: 1
+  behavior: 3
+  trait: 16
+  traitAmount: 1
+  extraTraits: []
+  deck:
+  - {fileID: 11400000, guid: 532f7c4314d846f4a4eb7ea641356b45, type: 2}
+  - {fileID: 11400000, guid: c52017ccdca94589ae0af2fc8d0aabb2, type: 2}
+  - {fileID: 11400000, guid: a87d4cf5d50142b081e03bb12d75556e, type: 2}
+  barks:
+  - "결재 대기 중."
+  - "승인? 반려?"
+  attackBarks:
+  - "승인!"
+  hurtBarks:
+  - "무효다, 무효!"
+  deathBarks:
+  - "직인이... 깨진다..."

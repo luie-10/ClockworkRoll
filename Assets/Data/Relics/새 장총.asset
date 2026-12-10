@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c432b655cc2ee62408eb86f1bf1d0dbc, type: 3}
+  m_Name: "새 장총"
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  enemyName: "새 장총"
+  nicknames: []
+  maxHp: 20
+  resistance:
+    slash: 0
+    thrust: 0
+    blunt: 1
+  sprite: {fileID: 0}
+  spriteHeight: 2.0
+  poses:
+    slash: {fileID: 0}
+    thrust: {fileID: 0}
+    blunt: {fileID: 0}
+    guard: {fileID: 0}
+    evade: {fileID: 0}
+    hit: {fileID: 0}
+    down: {fileID: 0}
+  modelPrefab: {fileID: 0}
+  tintColor: {r: 0.2, g: 0.21, b: 0.24, a: 1}
+  actionsPerRound: 1
+  behavior: 1
+  trait: 15
+  traitAmount: 2
+  extraTraits: []
+  deck:
+  - {fileID: 11400000, guid: c2284122376b474092da4d778462e304, type: 2}
+  - {fileID: 11400000, guid: a19abfcf6f6640508b6ce6831f3b33f8, type: 2}
+  - {fileID: 11400000, guid: e551320fec524056bfb2ccb41f9c20ce, type: 2}
+  barks:
+  - "찰칵."
+  - "표적 확인."
+  attackBarks:
+  - "발사!"
+  hurtBarks:
+  - "조준경이!"
+  deathBarks:
+  - "탄창이... 비었다..."

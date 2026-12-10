@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c432b655cc2ee62408eb86f1bf1d0dbc, type: 3}
+  m_Name: "낡은 왕관"
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  enemyName: "낡은 왕관"
+  nicknames: []
+  maxHp: 30
+  resistance:
+    slash: 1
+    thrust: 0
+    blunt: 0
+  sprite: {fileID: 0}
+  spriteHeight: 2.0
+  poses:
+    slash: {fileID: 0}
+    thrust: {fileID: 0}
+    blunt: {fileID: 0}
+    guard: {fileID: 0}
+    evade: {fileID: 0}
+    hit: {fileID: 0}
+    down: {fileID: 0}
+  modelPrefab: {fileID: 0}
+  tintColor: {r: 0.55, g: 0.42, b: 0.2, a: 1}
+  actionsPerRound: 1
+  behavior: 0
+  trait: 12
+  traitAmount: 1
+  extraTraits: []
+  deck:
+  - {fileID: 11400000, guid: fe19db9bcf1f49eabb161b4a29e71c65, type: 2}
+  - {fileID: 11400000, guid: 5f182c031f514cf3ae1b8c925e21ce21, type: 2}
+  - {fileID: 11400000, guid: e6fb36278dda42feb0222feb638f1152, type: 2}
+  barks:
+  - "짐은... 아직..."
+  - "왕좌는 어디인가."
+  attackBarks:
+  - "무릎 꿇어라."
+  hurtBarks:
+  - "불경하다!"
+  deathBarks:
+  - "왕관이... 떨어진다..."

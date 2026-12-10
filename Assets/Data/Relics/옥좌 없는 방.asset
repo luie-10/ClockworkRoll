@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c003ed42cc88e314487d92d5af1e7bb6, type: 3}
+  m_Name: "옥좌 없는 방"
+  m_EditorClassIdentifier: Assembly-CSharp::BattleStageData
+  stageName: "옥좌 없는 방"
+  backdrop: 1
+  backdropVariant: -1
+  enemies:
+  - enemy: {fileID: 11400000, guid: c11668b348474044b14fdef0d0c3beeb, type: 2}
+    spawnPosition: {x: 2.6, y: 0, z: -0.9}
+  - enemy: {fileID: 11400000, guid: 2d83b9cfb2054e37a5947f15ee06a250, type: 2}
+    spawnPosition: {x: 4.0, y: 0, z: 0.8}
+  deckOverride: []

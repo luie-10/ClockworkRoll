@@ -150,6 +150,25 @@ public static class DiceInfo
         return sb.ToString();
     }
 
+    /// <summary>상태이상 한 줄 설명 (정보창에서 "녹 3 — …"처럼 붙인다). n = 지금 수치 (없으면 다음 턴 수치)</summary>
+    public static string StatusExplain(StatusEntry e)
+    {
+        int n = e.now > 0 ? e.now : e.next;
+        string when = e.now > 0 ? "" : "다음 턴부터 ";
+        switch (e.kind)
+        {
+            case StatusIcons.Kind.Rust:      return $"{when}칸(주사위)의 최댓값 -{n} · 칸을 굴릴 때마다 1씩 벗겨진다";
+            case StatusIcons.Kind.Burn:      return $"라운드가 시작될 때마다 피해 {n} · 그 뒤 절반으로 식는다";
+            case StatusIcons.Kind.Strength:  return $"{when}공격 칸 위력 +{n} (이번 라운드)";
+            case StatusIcons.Kind.Endurance: return $"{when}수비 칸 위력 +{n} (이번 라운드)";
+            case StatusIcons.Kind.Feeble:    return $"{when}공격 칸 위력 -{n} (이번 라운드)";
+            case StatusIcons.Kind.Fragile:   return $"{when}공격에 맞을 때 피해 +{n} (이번 라운드)";
+            case StatusIcons.Kind.Paralysis: return $"{when}칸 {n}개가 최솟값으로 굴러간다";
+            case StatusIcons.Kind.Plating:   return $"{when}공격에 맞을 때 받는 피해 -{n}";
+            default:                         return "";
+        }
+    }
+
     /// <summary>상태이상 하나 (이름표 아이콘 · 정보창 글자 공용)</summary>
     public struct StatusEntry
     {
