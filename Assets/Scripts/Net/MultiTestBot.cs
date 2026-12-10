@@ -6,13 +6,14 @@ using UnityEngine;
 ///   -mpstart N     방장이면 N명이 모두 준비됐을 때 시작한다
 ///   -mpfast        전투 연출을 끄고 시계를 빨리 돌린다 (시험을 빨리)
 ///   -mpauto        판이 시작되면 알아서 논다: 자동 배치 → 시계 진행 · 지도 첫 칸 · 보상 첫 장 · 대전 다시 하기 한 번
-///   -mpserver URL  방 서버 주소 (로컬 시험: http://127.0.0.1:8787)
+///   -mphost MODE   시작 화면이 뜨면 그 모드(adventure · duel)의 방을 만든다 (방장)
+///   -mpdirect      Relay 없이 직접 연결 (같은 컴퓨터 127.0.0.1 · 다른 주소는 -mpaddr IP) — 직접 연결 방 코드는 LOCAL
 ///   -mpslot N      같은 컴퓨터에서 여럿을 띄울 때 플레이어 id를 나눈다 (NetClient.MyId)
 /// </summary>
 public class MultiTestBot : MonoBehaviour
 {
     public static bool Auto, Fast;
-    private string joinCode;
+    private string joinCode, hostMode;
     private int startAt;
     private float timer;
     private bool joined, readied;
@@ -23,20 +24,20 @@ public class MultiTestBot : MonoBehaviour
     private static void Boot()
     {
         string code = Arg("-mpjoin");
-        string server = Arg("-mpserver");
+        string host = Arg("-mphost");
         bool auto = HasArg("-mpauto");
-        if (code == null && !auto && server == null) return;
-        if (!string.IsNullOrEmpty(server)) PlayerPrefs.SetString("mp.server", server);
+        if (code == null && host == null && !auto) return;
         GameObject go = new GameObject("MultiTestBot");
         DontDestroyOnLoad(go);
         MultiTestBot bot = go.AddComponent<MultiTestBot>();
         bot.joinCode = code;
+        bot.hostMode = host;
         int n;
         bot.startAt = int.TryParse(Arg("-mpstart"), out n) ? n : 0;
         Auto = auto;
         Fast = HasArg("-mpfast");
         if (auto) { QualitySettings.vSyncCount = 0; Application.targetFrameRate = 20; TutorialCoach.Suppressed = true; }   // 한 컴퓨터에 여럿 띄워도 버티게
-        Debug.Log($"[시험 봇] 방 {code ?? "-"} · 자동 {auto} · 서버 {NetClient.ServerBase}");
+        Debug.Log($"[시험 봇] 방 {code ?? "-"} · 자동 {auto} · 방장 {host ?? "-"} · {(NetClient.Direct ? "직접 연결" : "Relay")}");
     }
 
     private static string Arg(string name)
@@ -58,6 +59,12 @@ public class MultiTestBot : MonoBehaviour
         {
             joined = true;
             MultiLobby.JoinCode(joinCode);
+            return;
+        }
+        if (!joined && hostMode != null && TitleScreen.IsOpen)
+        {
+            joined = true;
+            MultiLobby.HostCode(hostMode);
             return;
         }
         // 들어가다 실패했으면 (느린 컴퓨터에서 시간 초과 등) 잠시 뒤 다시

@@ -1,33 +1,33 @@
 using System;
-using System.Collections;
-using System.Collections.Concurrent;
-using System.IO;
-using System.Net.WebSockets;
-using System.Text;
-using System.Threading;
+using System.Collections.Generic;
 using System.Threading.Tasks;
+using Unity.Services.Authentication;
+using Unity.Services.Core;
+using Unity.Services.Relay;
+using Unity.Services.Relay.Models;
 using UnityEngine;
-using UnityEngine.Networking;
 
 /// <summary>
-/// 멀티 방 연결 (씬이 바뀌어도 남는다).
-///   NetClient.Ensure().CreateRoom("adventure", (code, err) => …)   방 만들기 (HTTP)
-///   NetClient.Ensure().Join("ABCD")                                 들어가기 (WebSocket)
+/// 멀티 방 연결 (씬이 바뀌어도 남는다). 서버 없이: 방을 만든 사람의 게임이 곧 방이다 (LocalRoom).
+///   NetClient.Ensure().CreateRoom("adventure", (code, err) => …)   방 만들기 (방장 · Relay 참가 코드를 받는다)
+///   NetClient.Ensure().Join(code)                                   들어가기 (방장은 자기 방에, 참가자는 Relay로 방장에게)
 ///   Send(payload) · SetReady · StartGame · Leave
 ///
-/// 소켓은 뒤의 작업(Task)이 붙들고, 받은 글은 줄(inbox)에 쌓았다가 Update에서 메인 스레드로 꺼낸다 — 이벤트는 모두 메인 스레드에서 불린다.
-/// 끊기면 같은 id로 다시 붙는다(1 · 2 · 4 · 8초 간격). 서버는 같은 자리를 돌려주고, 시작된 판이면 지난 메시지를 다시 보내 준다(replay).
+/// 연결은 Unity Relay (RelayLink). Unity 서비스에 익명으로 로그인한다 — 플레이어는 계정이 필요 없다.
+/// 시험용 직접 연결: 실행 인자 -mpdirect (또는 PlayerPrefs "mp.direct" = 1) → Relay 없이 UDP, 주소는 -mpaddr / "mp.addr" (기본 127.0.0.1).
+/// 이벤트는 모두 메인 스레드(Update)에서 불린다.
+/// 참가자가 끊기면 같은 id로 다시 붙는다(1 · 2 · 4 · 8초 간격). 방장은 같은 자리를 돌려주고, 시작된 판이면 지난 메시지를 다시 보내 준다(replay).
 /// start · msg는 seq로 거른다 — 같은 메시지를 두 번 처리하지 않는다.
-/// 서버 주소: PlayerPrefs "mp.server" (로컬 시험: http://127.0.0.1:8787) → 없으면 랭킹 서버와 같은 곳.
-/// 한 컴퓨터에서 빌드를 여러 개 띄워 시험할 때는 실행 인자 -mpslot 2 처럼 주면 다른 사람으로 들어간다.
+/// 방장이 나가면 방이 끝난다 (host_left).
+/// 한 컴퓨터에서 여럿을 띄워 시험할 때는 실행 인자 -mpslot 2 처럼 주면 다른 사람으로 들어간다.
 /// </summary>
 public class NetClient : MonoBehaviour
 {
     public enum Link { Idle, Connecting, Online, Reconnecting, Closed }
 
-    private const float PingEvery = 20f, DeadAfter = 50f;
-    private const int Timeout = 10;
-    private const string OpenMark = "\u0000open", CloseMark = "\u0000closed";
+    private const float PingEvery = 10f, DeadAfter = 40f, ConnectTimeout = 15f, KickDelay = 0.5f;
+    private const int RetryFirst = 2, RetryInRoom = 6;
+    public const string DirectCode = "LOCAL";
 
     public static NetClient Instance { get; private set; }
 
@@ -45,13 +45,23 @@ public class NetClient : MonoBehaviour
     /// <summary>지금 방에 들어가 있는가 (연결이 잠깐 끊겨 다시 붙는 중이어도 true)</summary>
     public static bool InRoom { get { return Instance != null && Instance.Status != Link.Idle && Instance.Status != Link.Closed; } }
 
-    public static string ServerBase
+    /// <summary>Relay 없이 직접 연결 (시험 · 같은 와이파이)</summary>
+    public static bool Direct
     {
         get
         {
-            string s = "";
-            try { s = PlayerPrefs.GetString("mp.server", ""); } catch { }
-            return (string.IsNullOrEmpty(s) ? Ranking.ServerUrl : s).TrimEnd('/');
+            if (HasArg("-mpdirect")) return true;
+            try { return PlayerPrefs.GetInt("mp.direct", 0) == 1; } catch { return false; }
+        }
+    }
+
+    private static string DirectAddress
+    {
+        get
+        {
+            string a = Arg("-mpaddr");
+            if (string.IsNullOrEmpty(a)) { try { a = PlayerPrefs.GetString("mp.addr", ""); } catch { } }
+            return string.IsNullOrEmpty(a) ? "127.0.0.1" : a;
         }
     }
 
@@ -60,11 +70,8 @@ public class NetClient : MonoBehaviour
     {
         get
         {
-            string id = Ranking.PlayerId;
-            string[] args = Environment.GetCommandLineArgs();
-            for (int i = 0; i + 1 < args.Length; i++)
-                if (args[i] == "-mpslot") return id + "-" + args[i + 1];
-            return id;
+            string slot = Arg("-mpslot");
+            return slot != null ? Ranking.PlayerId + "-" + slot : Ranking.PlayerId;
         }
     }
 
@@ -86,16 +93,20 @@ public class NetClient : MonoBehaviour
     public event Action RosterChanged;
     /// <summary>연결 상태가 바뀌었다</summary>
     public event Action StatusChanged;
-    /// <summary>들어갈 수 없다 (full · started · gone · no_room · net) — 다시 붙지 않는다</summary>
+    /// <summary>들어갈 수 없다 · 방이 끝났다 (full · started · no_room · host_left · no_service · net) — 다시 붙지 않는다</summary>
     public event Action<string> Failed;
 
-    // ── 소켓 ──
-    private readonly ConcurrentQueue<string> inbox = new ConcurrentQueue<string>();
-    private readonly ConcurrentQueue<string> outbox = new ConcurrentQueue<string>();
-    private readonly SemaphoreSlim outSignal = new SemaphoreSlim(0);
-    private CancellationTokenSource cts;
-    private int generation;          // 옛 소켓에서 늦게 온 표시는 버린다
-    private float lastHeard, lastPing, retryAt;
+    // ── 연결 ──
+    private RelayLink link;
+    private LocalRoom room;                                          // 방장만
+    private bool hosting;
+    private readonly Queue<string> toRoom = new Queue<string>();     // 방장 → 자기 방 (네트워크를 거치지 않는다)
+    private readonly Queue<string> inbox = new Queue<string>();      // 자기 방 → 방장
+    private readonly List<string> outbox = new List<string>();       // 참가자: 이어지기 전에 보낸 것 (hello 뒤에 나간다)
+    private readonly List<KeyValuePair<int, float>> kicks = new List<KeyValuePair<int, float>>();
+    private int generation;          // 옛 연결에서 늦게 온 소식은 버린다
+    private bool opening, helloSent;
+    private float lastHeard, lastPing, retryAt, openedAt;
     private int retries;
 
     // ─────────────────────────── 방 만들기 · 들어가기 ───────────────────────────
@@ -103,28 +114,61 @@ public class NetClient : MonoBehaviour
     /// <summary>방을 만든다 (들어가지는 않는다 — 받은 코드로 Join). 실패하면 code = null, error에 까닭</summary>
     public void CreateRoom(string mode, Action<string, string> done)
     {
-        StartCoroutine(Http("POST", "/api/room/create", "{\"mode\":\"" + mode + "\"}", (status, info) =>
-        {
-            if (info != null && !string.IsNullOrEmpty(info.code)) done(info.code, null);
-            else done(null, status == 429 ? "방을 너무 자주 만들었다. 잠시 뒤에 다시" : status == 0 ? "서버에 닿지 못했다" : "방을 만들지 못했다");
-        }));
+        if (InRoom || hosting) Leave();
+        HostRoom(mode, done);
     }
 
-    /// <summary>방 정보 (인원 · 모드 · 시작 여부). 없는 방이면 info = null</summary>
-    public void RoomInfo(string code, Action<NetRoomInfo, string> done)
+    private async void HostRoom(string mode, Action<string, string> done)
     {
-        StartCoroutine(Http("GET", "/api/room/" + code, null, (status, info) =>
+        int gen = ++generation;
+        RelayLink l = null;
+        string code;
+        try
         {
-            if (status == 200 && info != null) done(info, null);
-            else done(null, status == 404 ? "그런 방이 없다" : status == 0 ? "서버에 닿지 못했다" : "방을 찾지 못했다");
-        }));
+            if (Direct)
+            {
+                l = RelayLink.HostDirect(RelayLink.DirectPort);
+                code = DirectCode;
+            }
+            else
+            {
+                await EnsureServices();
+                Allocation alloc = await RelayService.Instance.CreateAllocationAsync(NetModes.Max(mode) - 1);
+                code = await RelayService.Instance.GetJoinCodeAsync(alloc.AllocationId);
+                l = RelayLink.Host(alloc.ToRelayServerData("dtls"));
+            }
+        }
+        catch (Exception e)
+        {
+            if (l != null) l.Dispose();
+            Debug.Log("[멀티] 방을 만들지 못했다: " + e.GetType().Name + ": " + e.Message);
+            if (this != null && gen == generation) done(null, Explain(e));
+            return;
+        }
+        if (this == null || gen != generation) { l.Dispose(); return; }   // 그새 나갔다
+
+        link = l;
+        hosting = true;
+        room = new LocalRoom(code, mode, MyId, RoomSend, id => kicks.Add(new KeyValuePair<int, float>(id, Time.unscaledTime + KickDelay)));
+        l.Received += (id, text) => { if (room != null) room.OnMessage(id, text); };
+        l.Disconnected += id => { if (room != null) room.OnDisconnected(id); };
+        Debug.Log($"[멀티] 방을 열었다: {code} ({NetModes.Label(mode)}{(Direct ? " · 직접 연결" : "")})");
+        done(code, null);
+    }
+
+    private void RoomSend(int conn, string text)
+    {
+        if (conn == LocalRoom.HostConn) inbox.Enqueue(text);
+        else if (link != null) link.Send(conn, text);
     }
 
     /// <summary>방에 붙는다 (이미 다른 방에 있으면 먼저 나간다)</summary>
     public void Join(string code)
     {
-        if (InRoom) Leave();
-        RoomCode = code.ToUpperInvariant();
+        code = (code ?? "").Trim().ToUpperInvariant();
+        bool mine = hosting && room != null && code == room.Code;
+        if (InRoom && !mine) Leave();
+        RoomCode = code;
         Mode = null;
         HostId = null;
         Seat = -1;
@@ -133,14 +177,30 @@ public class NetClient : MonoBehaviour
         Seed = 0;
         LastSeq = 0;
         retries = 0;
+        if (mine)
+        {
+            SetStatus(Link.Connecting);
+            toRoom.Enqueue(Hello());
+            return;
+        }
         Open(Link.Connecting);
     }
 
-    /// <summary>방에서 나간다 (자리는 시작 전이면 다른 사람에게 넘어간다)</summary>
+    /// <summary>방에서 나간다 (방장이면 방이 끝난다)</summary>
     public void Leave()
     {
-        CloseSocket();
-        while (outbox.TryDequeue(out _)) { }
+        if (hosting && room != null)
+        {
+            room.Close();
+            if (link != null) { link.Tick(); link.Tick(); }   // 끝났다는 소식이 나가게
+        }
+        CloseLink();
+        room = null;
+        hosting = false;
+        toRoom.Clear();
+        inbox.Clear();
+        outbox.Clear();
+        kicks.Clear();
         RoomCode = null;
         Seat = -1;
         Members = new NetMember[0];
@@ -155,7 +215,7 @@ public class NetClient : MonoBehaviour
         Post(ready ? "{\"t\":\"ready\",\"ready\":true}" : "{\"t\":\"ready\",\"ready\":false}");
     }
 
-    /// <summary>방장만: 판을 시작한다 (서버가 씨앗을 붙여 모두에게 start를 뿌린다)</summary>
+    /// <summary>방장만: 판을 시작한다 (방이 씨앗을 붙여 모두에게 start를 뿌린다)</summary>
     public void StartGame(NetPayload payload)
     {
         Post(JsonUtility.ToJson(new NetMessage { t = "start", payload = payload }));
@@ -170,30 +230,34 @@ public class NetClient : MonoBehaviour
     private void Post(string json)
     {
         if (!InRoom) return;
-        outbox.Enqueue(json);   // 끊긴 동안 보낸 것도 다시 붙으면 hello 뒤에 나간다
-        outSignal.Release();
+        if (hosting) { toRoom.Enqueue(json); return; }
+        if (link != null && link.Ready && helloSent) link.Send(0, json);
+        else outbox.Add(json);   // 끊긴 동안 보낸 것도 다시 붙으면 hello 뒤에 나간다
     }
 
-    // ─────────────────────────── 받기 (메인 스레드) ───────────────────────────
+    private static string Hello()
+    {
+        return JsonUtility.ToJson(new NetMessage { t = "hello", id = MyId, name = Ranking.PlayerName });
+    }
+
+    // ─────────────────────────── 매 프레임 (메인 스레드) ───────────────────────────
 
     void Update()
     {
-        while (inbox.TryDequeue(out string raw))
+        if (link != null) link.Tick();
+
+        if (hosting && room != null)
         {
-            if (raw.StartsWith(OpenMark, StringComparison.Ordinal))
+            while (toRoom.Count > 0) room.OnMessage(LocalRoom.HostConn, toRoom.Dequeue());
+            while (inbox.Count > 0) Handle(inbox.Dequeue());
+            float t = Time.unscaledTime;
+            for (int i = kicks.Count - 1; i >= 0; i--)
             {
-                if (Tag(raw) != generation) continue;
-                lastHeard = lastPing = Time.unscaledTime;
-                continue;   // hello는 소켓 쪽이 붙자마자 먼저 보냈다 — welcome을 받으면 Online
+                if (kicks[i].Value > t) continue;
+                if (link != null) link.Kick(kicks[i].Key);
+                kicks.RemoveAt(i);
             }
-            if (raw.StartsWith(CloseMark, StringComparison.Ordinal))
-            {
-                if (Tag(raw) != generation) continue;
-                Dropped();
-                continue;
-            }
-            lastHeard = Time.unscaledTime;
-            Handle(raw);
+            return;
         }
 
         float now = Time.unscaledTime;
@@ -202,16 +266,11 @@ public class NetClient : MonoBehaviour
             if (now - lastPing > PingEvery) { lastPing = now; Post("{\"t\":\"ping\"}"); }
             if (now - lastHeard > DeadAfter) { Debug.Log("[멀티] 응답이 없어 다시 붙는다"); Dropped(); }
         }
-        else if ((Status == Link.Reconnecting || Status == Link.Connecting) && cts == null && now >= retryAt)
+        else if (Status == Link.Reconnecting || Status == Link.Connecting)
         {
-            Open(Status);
+            if (link == null && !opening && now >= retryAt) Open(Status);
+            else if (link != null && !link.Ready && now - openedAt > ConnectTimeout) { Debug.Log("[멀티] 방장에게 닿지 못했다"); Dropped(); }
         }
-    }
-
-    private static int Tag(string mark)
-    {
-        int i = mark.IndexOf(':');
-        return i >= 0 && int.TryParse(mark.Substring(i + 1), out int g) ? g : -1;
     }
 
     private void Handle(string raw)
@@ -265,17 +324,19 @@ public class NetClient : MonoBehaviour
 
     private void Fail(string code)
     {
-        CloseSocket();
+        Debug.Log("[멀티] 방에서 나왔다: " + (string.IsNullOrEmpty(code) ? "net" : code));
+        CloseLink();
         SetStatus(Link.Closed);
         Failed?.Invoke(string.IsNullOrEmpty(code) ? "net" : code);
     }
 
     private void Dropped()
     {
-        CloseSocket();
+        CloseLink();
         if (Status == Link.Idle || Status == Link.Closed) return;
-        // 처음 붙을 때부터 안 되면 몇 번만, 방에 있다가 끊긴 것이면 계속 다시 붙는다
-        if (Status == Link.Connecting && retries >= 2) { Fail("net"); return; }
+        // 처음 붙을 때 안 되면 몇 번만, 방에 있다가 끊긴 것이면 조금 더 — 방장이 곧 방이라 오래 안 닿으면 방이 끝난 것이다
+        if (Status == Link.Connecting && retries >= RetryFirst) { Fail("net"); return; }
+        if (Status != Link.Connecting && retries >= RetryInRoom) { Fail("host_left"); return; }
         retries++;
         retryAt = Time.unscaledTime + Mathf.Min(8f, Mathf.Pow(2f, retries - 1));
         if (Status != Link.Connecting) SetStatus(Link.Reconnecting);
@@ -288,142 +349,138 @@ public class NetClient : MonoBehaviour
         StatusChanged?.Invoke();
     }
 
-    // ─────────────────────────── 소켓 (뒤의 작업) ───────────────────────────
+    // ─────────────────────────── 참가자 연결 ───────────────────────────
 
-    private void Open(Link state)
+    private async void Open(Link state)
     {
-        CloseSocket();
+        CloseLink();
         SetStatus(state);
         int gen = ++generation;
-        cts = new CancellationTokenSource();
-        string url = ServerBase.Replace("https://", "wss://").Replace("http://", "ws://") + "/api/room/" + RoomCode + "/ws";
-        string hello = JsonUtility.ToJson(new NetMessage { t = "hello", id = MyId, name = Ranking.PlayerName });
-        CancellationToken token = cts.Token;
-        Task.Run(() => SocketLoop(url, hello, gen, token));
-    }
-
-    private void CloseSocket()
-    {
-        if (cts == null) return;
-        try { cts.Cancel(); } catch { }
-        cts = null;
-        generation++;   // 옛 소켓이 늦게 보내는 open · closed 표시는 버린다
-    }
-
-    private async Task SocketLoop(string url, string hello, int gen, CancellationToken token)
-    {
-        string why = "";
-        using (ClientWebSocket ws = new ClientWebSocket())
-        {
-            try
-            {
-                ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(15);
-                using (CancellationTokenSource connectTimeout = CancellationTokenSource.CreateLinkedTokenSource(token))
-                {
-                    connectTimeout.CancelAfter(TimeSpan.FromSeconds(Timeout));
-                    await ws.ConnectAsync(new Uri(url), connectTimeout.Token).ConfigureAwait(false);
-                }
-                await SendText(ws, hello, token).ConfigureAwait(false);
-                inbox.Enqueue(OpenMark + ":" + gen);
-
-                Task sender = SendLoop(ws, token);
-                byte[] buffer = new byte[16 * 1024];
-                using (MemoryStream message = new MemoryStream())
-                {
-                    while (!token.IsCancellationRequested && ws.State == WebSocketState.Open)
-                    {
-                        WebSocketReceiveResult r = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), token).ConfigureAwait(false);
-                        if (r.MessageType == WebSocketMessageType.Close) { why = "closed " + ws.CloseStatus + " " + ws.CloseStatusDescription; break; }
-                        message.Write(buffer, 0, r.Count);
-                        if (!r.EndOfMessage) continue;
-                        if (r.MessageType == WebSocketMessageType.Text)
-                            inbox.Enqueue(Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length));
-                        message.SetLength(0);
-                    }
-                }
-                try { await sender.ConfigureAwait(false); } catch { }
-            }
-            catch (OperationCanceledException) { why = "cancelled"; }
-            catch (Exception e) { why = e.GetType().Name + ": " + e.Message; }
-
-            if (ws.State == WebSocketState.Open)
-            {
-                try
-                {
-                    using (CancellationTokenSource bye = new CancellationTokenSource(1000))
-                        await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", bye.Token).ConfigureAwait(false);
-                }
-                catch { }
-            }
-        }
-        if (why != "cancelled") Debug.Log("[멀티] 연결이 끊겼다: " + why);
-        inbox.Enqueue(CloseMark + ":" + gen);
-    }
-
-    private async Task SendLoop(ClientWebSocket ws, CancellationToken token)
-    {
+        opening = true;
+        RelayLink l = null;
         try
         {
-            while (!token.IsCancellationRequested && ws.State == WebSocketState.Open)
+            if (Direct) l = RelayLink.JoinDirect(DirectAddress, RelayLink.DirectPort);
+            else
             {
-                await outSignal.WaitAsync(token).ConfigureAwait(false);
-                // 줄에 남은 것은 꺼내지 않고 들여다본 뒤 보낸 다음에 뺀다 — 보내다 끊기면 다음 연결이 이어서 보낸다
-                while (outbox.TryPeek(out string json))
-                {
-                    await SendText(ws, json, token).ConfigureAwait(false);
-                    outbox.TryDequeue(out _);
-                }
+                await EnsureServices();
+                JoinAllocation join = await RelayService.Instance.JoinAllocationAsync(RoomCode);
+                l = RelayLink.Join(join.ToRelayServerData("dtls"));
             }
         }
-        catch (OperationCanceledException) { }
-        catch (Exception e) { Debug.Log("[멀티] 보내지 못했다: " + e.Message); }
-    }
-
-    private static Task SendText(ClientWebSocket ws, string text, CancellationToken token)
-    {
-        byte[] bytes = Encoding.UTF8.GetBytes(text);
-        return ws.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, token);
-    }
-
-    // ─────────────────────────── HTTP ───────────────────────────
-
-    private IEnumerator Http(string method, string path, string body, Action<int, NetRoomInfo> done)
-    {
-        using (UnityWebRequest req = new UnityWebRequest(ServerBase + path, method))
+        catch (RelayServiceException e) when (e.Reason == RelayExceptionReason.JoinCodeNotFound || e.Reason == RelayExceptionReason.AllocationNotFound
+                                               || e.Reason == RelayExceptionReason.InvalidRequest || e.Reason == RelayExceptionReason.EntityNotFound)
         {
-            if (body != null)
-            {
-                req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body));
-                req.SetRequestHeader("Content-Type", "application/json");
-            }
-            req.downloadHandler = new DownloadHandlerBuffer();
-            req.timeout = Timeout;
-            yield return req.SendWebRequest();
-
-            int status = req.result == UnityWebRequest.Result.ConnectionError ? 0 : (int)req.responseCode;
-            NetRoomInfo info = null;
-            string text = req.downloadHandler != null ? req.downloadHandler.text : null;
-            if (!string.IsNullOrEmpty(text))
-            {
-                try { info = JsonUtility.FromJson<NetRoomInfo>(text); } catch { }
-            }
-            if (status < 200 || status >= 300)
-            {
-                Debug.Log($"[멀티] {method} {path}: {status} {req.error} {text}");
-                info = null;
-            }
-            done(status, info);
+            opening = false;
+            if (l != null) l.Dispose();
+            if (this == null || gen != generation) return;
+            Debug.Log("[멀티] 방을 찾지 못했다: " + e.Reason);
+            Fail(state == Link.Connecting ? "no_room" : "host_left");
+            return;
         }
+        catch (Exception e)
+        {
+            opening = false;
+            if (l != null) l.Dispose();
+            if (this == null || gen != generation) return;
+            Debug.Log("[멀티] 붙지 못했다: " + e.GetType().Name + ": " + e.Message);
+            if (IsServiceProblem(e)) { Fail("no_service"); return; }
+            Dropped();
+            return;
+        }
+        opening = false;
+        if (this == null || gen != generation) { l.Dispose(); return; }
+
+        link = l;
+        helloSent = false;
+        openedAt = Time.unscaledTime;
+        l.Connected += _ =>
+        {
+            if (gen != generation) return;
+            lastHeard = lastPing = Time.unscaledTime;
+            l.Send(0, Hello());
+            helloSent = true;
+            foreach (string json in outbox) l.Send(0, json);
+            outbox.Clear();
+        };
+        l.Received += (_, text) =>
+        {
+            if (gen != generation) return;
+            lastHeard = Time.unscaledTime;
+            Handle(text);
+        };
+        l.Disconnected += _ => { if (gen == generation) Dropped(); };
+    }
+
+    private void CloseLink()
+    {
+        generation++;   // 옛 연결이 늦게 보내는 소식은 버린다
+        helloSent = false;
+        if (link == null) return;
+        try { link.Dispose(); } catch { }
+        link = null;
+    }
+
+    // ─────────────────────────── Unity 서비스 ───────────────────────────
+
+    private static Task servicesTask;
+
+    private static Task EnsureServices()
+    {
+        if (servicesTask == null || servicesTask.IsFaulted || servicesTask.IsCanceled) servicesTask = InitServices();
+        return servicesTask;
+    }
+
+    private static async Task InitServices()
+    {
+        if (UnityServices.State != ServicesInitializationState.Initialized)
+        {
+            InitializationOptions options = new InitializationOptions();
+            string slot = Arg("-mpslot");
+            if (!string.IsNullOrEmpty(slot)) options.SetProfile("slot" + slot);   // 한 컴퓨터에 여럿: 익명 계정을 나눈다
+            await UnityServices.InitializeAsync(options);
+        }
+        if (!AuthenticationService.Instance.IsSignedIn) await AuthenticationService.Instance.SignInAnonymouslyAsync();
+    }
+
+    private static bool IsServiceProblem(Exception e)
+    {
+        if (e is AuthenticationException || e is ServicesInitializationException) return true;
+        if (e is RelayServiceException r && (r.Reason == RelayExceptionReason.Unauthorized || r.Reason == RelayExceptionReason.Forbidden || r.Reason == RelayExceptionReason.InactiveProject)) return true;
+        string s = e.Message ?? "";
+        return s.IndexOf("project", StringComparison.OrdinalIgnoreCase) >= 0 && (s.IndexOf("link", StringComparison.OrdinalIgnoreCase) >= 0 || s.IndexOf("cloud", StringComparison.OrdinalIgnoreCase) >= 0);
+    }
+
+    /// <summary>방을 만들지 못한 까닭 (대기실에 그대로 띄운다)</summary>
+    private static string Explain(Exception e)
+    {
+        if (IsServiceProblem(e)) return "Unity 서비스에 연결되지 않았다 (프로젝트 설정 > Services)";
+        if (e is RelayServiceException r && r.Reason == RelayExceptionReason.NoSuitableRelay) return "가까운 중계 서버를 찾지 못했다. 잠시 뒤에 다시";
+        if (e is RelayServiceException r2 && r2.Reason == RelayExceptionReason.Conflict) return "방을 너무 자주 만들었다. 잠시 뒤에 다시";
+        return Direct ? "포트를 열지 못했다 (게임이 이미 방을 열고 있나?)" : "인터넷에 닿지 못했다";
+    }
+
+    // ─────────────────────────── 도우미 ───────────────────────────
+
+    private static string Arg(string name)
+    {
+        string[] args = Environment.GetCommandLineArgs();
+        for (int i = 0; i + 1 < args.Length; i++) if (args[i] == name) return args[i + 1];
+        return null;
+    }
+
+    private static bool HasArg(string name)
+    {
+        return Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0;
     }
 
     void OnDestroy()
     {
-        CloseSocket();
-        if (Instance == this) Instance = null;
+        if (Instance == this) { Leave(); Instance = null; }
     }
 
     void OnApplicationQuit()
     {
-        CloseSocket();
+        Leave();
     }
 }

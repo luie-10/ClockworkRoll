@@ -140,6 +140,13 @@ public class MultiLobby : MonoBehaviour
         instance.JoinByCode();
     }
 
+    /// <summary>시험용 (MultiTestBot): 대기실을 열고 이 모드의 방을 만든다</summary>
+    public static void HostCode(string mode)
+    {
+        Open();
+        instance.CreateRoom(mode);
+    }
+
     /// <summary>시험용: 방장이고 minPlayers명 이상 모두 준비됐으면 시작</summary>
     public static void StartIfReady(int minPlayers)
     {
@@ -158,18 +165,10 @@ public class MultiLobby : MonoBehaviour
     {
         if (busy) return;
         string code = (codeInput.text ?? "").Trim().ToUpperInvariant();
-        if (code.Length != 4) { chooseStatus.text = Bad("방 코드는 네 글자다"); return; }
+        if (NetClient.Direct && code.Length == 0) code = NetClient.DirectCode;
+        if (!NetClient.Direct && code.Length != 6) { chooseStatus.text = Bad("방 코드는 여섯 글자다"); return; }
         SaveName();
-        SetBusy(true);
-        chooseStatus.text = "방을 찾는 중…";
-        NetClient.Ensure().RoomInfo(code, (info, error) =>
-        {
-            if (this == null) return;
-            if (info == null) { ShowChoose(Bad(error)); return; }
-            if (info.started) { ShowChoose(Bad("이미 시작한 방이다")); return; }
-            if (info.count >= info.max) { ShowChoose(Bad($"방이 가득 찼다 ({info.count}/{info.max})")); return; }
-            EnterRoom(code);
-        });
+        EnterRoom(code);   // 가득 찼거나 시작한 방이면 방장이 거절한다 (OnFailed)
     }
 
     private void EnterRoom(string code)
@@ -218,8 +217,11 @@ public class MultiLobby : MonoBehaviour
         {
             case "full": why = "방이 가득 찼다"; break;
             case "started": why = "이미 시작한 방이다"; break;
-            case "gone": why = "방이 사라졌다"; break;
-            default: why = "서버에 닿지 못했다 · 인터넷 연결을 확인하자"; break;
+            case "gone":
+            case "no_room": why = "그런 방이 없다. 코드를 다시 확인하자"; break;
+            case "host_left": why = "방장이 나갔다"; break;
+            case "no_service": why = "Unity 서비스에 연결되지 않았다 (프로젝트 설정 > Services)"; break;
+            default: why = "방장에게 닿지 못했다. 인터넷 연결을 확인하자"; break;
         }
         ShowChoose(Bad(why));
     }
@@ -521,12 +523,12 @@ public class MultiLobby : MonoBehaviour
         lobby.nameInput.onEndEdit.AddListener(_ => lobby.SaveName());
 
         Caption(choose, "CodeLabel", "받은 코드로 들어가기", RightX, 268f, RightW);
-        lobby.codeInput = Field(choose, RightX, 300f, 208f, 52f, "ABCD", 4);
+        lobby.codeInput = Field(choose, RightX, 300f, 208f, 52f, "ABC123", 6);
         lobby.codeInput.textComponent.fontSize = 28;
         lobby.codeInput.onValidateInput = (text, index, ch) =>
         {
             ch = char.ToUpperInvariant(ch);
-            return (ch >= 'A' && ch <= 'Z') || (ch >= '2' && ch <= '9') ? ch : '\0';
+            return (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') ? ch : '\0';
         };
         lobby.codeInput.onEndEdit.AddListener(_ =>
         {

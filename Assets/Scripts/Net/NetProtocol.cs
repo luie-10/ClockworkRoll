@@ -1,7 +1,7 @@
 using System;
 
-// 멀티 방 메시지 (서버 Server/cloudflare/src/room.js 머리말과 같은 모양). JsonUtility로 주고받는다.
-// 서버는 규칙을 모른다 — payload는 그대로 중계하고, 순번(seq)만 붙여 모두에게 같은 순서로 뿌린다.
+// 멀티 방 메시지 (방장 게임 안의 LocalRoom ↔ 참가자, Server/cloudflare/src/room.js 머리말과 같은 모양). JsonUtility로 주고받는다.
+// 방은 규칙을 모른다 — payload는 그대로 중계하고, 순번(seq)만 붙여 모두에게 같은 순서로 뿌린다.
 
 /// <summary>방 참가자 한 명</summary>
 [Serializable]
@@ -84,18 +84,6 @@ public class NetMessage
 public class NetReplay
 {
     public NetMessage[] log;
-}
-
-/// <summary>POST /api/room/create · GET /api/room/:code 응답</summary>
-[Serializable]
-public class NetRoomInfo
-{
-    public string code;
-    public string mode;
-    public int count;
-    public int max;
-    public bool started;
-    public string error;
 }
 
 public static class NetModes
