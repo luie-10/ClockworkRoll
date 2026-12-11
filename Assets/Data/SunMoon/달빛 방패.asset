@@ -10,14 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
-  m_Name: "달빛 방패"
+  m_Name: "\uB2EC\uBE5B \uBC29\uD328"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardName: "달빛 방패"
-  cardArt: {fileID: 0}
+  cardName: "\uB2EC\uBE5B \uBC29\uD328"
+  cardArt: {fileID: 21300000, guid: 905a728e88d9e724aa05be3f8052f580, type: 3}
   rarity: 2
   cost: 1
   requireTension: 0
-  cardDescription: "달이 뜨면 칼끝이 미끄러진다."
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
+  cardDescription: "\uB2EC\uC774 \uB728\uBA74 \uCE7C\uB05D\uC774 \uBBF8\uB044\uB7EC\uC9C4\uB2E4."
   diceList:
   - diceName: 
     diceType: 1

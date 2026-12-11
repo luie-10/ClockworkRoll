@@ -192,7 +192,7 @@ public class CharacterSelect : MonoBehaviour
         Add("참격", r.slash);
         Add("관통", r.thrust);
         Add("타격", r.blunt);
-        return parts.Count > 0 ? string.Join(" · ", parts) : "모두 보통";
+        return parts.Count > 0 ? string.Join(", ", parts) : "모두 보통";
     }
 
     /// <summary>'으로' / '로' — 받침이 없거나 ㄹ 받침이면 '로'</summary>

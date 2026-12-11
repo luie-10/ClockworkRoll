@@ -208,7 +208,7 @@ public static class DiceInfo
             case DiceEffectType.Jackpot:        return "<color=#ffb347>대박</color>: 굴린 눈이 이 칸의 최댓값이면 위력 +n";
             case DiceEffectType.DoubleOrNothing:return "<color=#ffb347>모 아니면 도</color>: 굴릴 때 반반 확률로 눈이 두 배가 되거나 0이 된다";
             case DiceEffectType.CoinFlip:       return "<color=#ffb347>동전 던지기</color>: 앞면이면 상대에게 피해 n, 뒷면이면 자신에게 피해 n의 절반 (체력 1은 남는다)";
-            case DiceEffectType.Roulette:       return "<color=#ffb347>룰렛</color>: 여섯 칸 중 하나가 걸린다: 다음 라운드 기력 +1 · 태엽판 n장 뽑기 · 탄력 n · 체력 2n 회복 / 자신에게 녹 n · 정지 1";
+            case DiceEffectType.Roulette:       return "<color=#ffb347>룰렛</color>: 여섯 칸 중 하나가 걸린다: 다음 라운드 기력 +1, 태엽판 n장 뽑기, 탄력 n, 체력 2n 회복 / 자신에게 녹 n, 정지 1";
             case DiceEffectType.AllIn:          return "<color=#ffb347>올인</color>: 쓸 때 남은 기력을 모두 태워, 기력 1당 이 태엽판의 모든 칸 위력 +n";
             case DiceEffectType.Damage:         return "<color=#ff7a6b>피해</color>: 지정한 적에게 곧바로 피해 n (균열 · 철갑 적용)";
             case DiceEffectType.DamageAll:      return "<color=#ff7a6b>광역 피해</color>: 모든 적에게 곧바로 피해 n";

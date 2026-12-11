@@ -10,14 +10,19 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
-  m_Name: "울부짖음"
+  m_Name: "\uC6B8\uBD80\uC9D6\uC74C"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardName: "울부짖음"
-  cardArt: {fileID: 0}
+  cardName: "\uC6B8\uBD80\uC9D6\uC74C"
+  cardArt: {fileID: 21300000, guid: 14aa997d1e2a29c4688fdf393ff564cc, type: 3}
   rarity: 1
   cost: 1
   requireTension: 0
-  cardDescription: "신도들이 그것을 '계시'라 불렀다."
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
+  cardDescription: "\uC2E0\uB3C4\uB4E4\uC774 \uADF8\uAC83\uC744 '\uACC4\uC2DC'\uB77C
+    \uBD88\uB800\uB2E4."
   diceList:
   - diceName: 
     diceType: 1

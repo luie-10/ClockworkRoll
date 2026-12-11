@@ -17,6 +17,10 @@ MonoBehaviour:
   rarity: 2
   cost: 1
   requireTension: 0
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
   cardDescription: "\uBC14\uB298\uC774 \uC11C\uBA74, \uB2E4\uC74C \uCE78\uB3C4 \uC624\uC9C0
     \uC54A\uB294\uB2E4."
   diceList:

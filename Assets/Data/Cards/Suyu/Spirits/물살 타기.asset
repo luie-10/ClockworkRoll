@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: "\uBB3C\uC0B4 \uD0C0\uAE30"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
   cardName: "\uBB3C\uC0B4 \uD0C0\uAE30"
-  cardArt: {fileID: 0}
+  cardArt: {fileID: 21300000, guid: a8d4e773b6bc645448906da8c92b5c00, type: 3}
   rarity: 1
   cost: 1
   requireTension: 0
@@ -28,8 +28,8 @@ MonoBehaviour:
     diceDetail: 4
     minRoll: 3
     maxRoll: 6
-    diceEffectDescription: "[맞물림 승리시] 다음 칸 위력
-      +2"
+    diceEffectDescription: "[\uB9DE\uBB3C\uB9BC \uC2B9\uB9AC\uC2DC] \uB2E4\uC74C
+      \uCE78 \uC704\uB825 +2"
     effects:
     - trigger: 1
       effect: 9

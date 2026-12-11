@@ -107,7 +107,7 @@ public class CompendiumPanel : MonoBehaviour
         }
 
         foreach (CardData c in story.startingDeck) AddSource(c, "시작 덱");
-        foreach (CardData c in story.rewardPool) AddSource(c, "갈래길 보상 (궤짝 · 강적 · 이벤트)");
+        foreach (CardData c in story.rewardPool) AddSource(c, "갈래길 보상 (궤짝, 강적, 이벤트)");
         for (int i = 0; i < story.chapters.Count; i++)
         {
             ChapterData ch = story.chapters[i];
@@ -146,7 +146,7 @@ public class CompendiumPanel : MonoBehaviour
         foreach (RunItem it in RunItems.All)
         {
             if (it == null) continue;
-            string oneLine = (it.description ?? "").Replace("\n", " · ");
+            string oneLine = (it.description ?? "").Replace("\n", "  ");
             items.Add(new EntryInfo
             {
                 head = $"<b>{it.name}</b>",
@@ -188,12 +188,12 @@ public class CompendiumPanel : MonoBehaviour
             table.Append($"\n  <color={UITheme.HexGold}>{loop}회차</color>  체력 x{hpN:0.##} / x{hpB:0.##}  ·  위력 +{pwN} / +{pwB}");
         }
         AddGimmick(endlessTag, "회차마다 강해지는 적", IconPainter.Elite, UITheme.Enemy,
-            $"체력 +{hpPer:0.##}배씩 · {powerEvery}회차마다 위력 +1 · 여기에 고른 제약이 더해진다",
+            $"체력 +{hpPer:0.##}배씩, {powerEvery}회차마다 위력 +1, 여기에 고른 제약이 더해진다",
             $"회차가 오를수록 모든 적이 강해진다.\n\n  · 체력 배율: 회차마다 +{hpPer:0.##}  (보스는 +{bossHp:0.##} 더)\n  · 모든 칸 위력: {powerEvery}회차마다 +1  (2회차부터 보스는 +1 더)\n  · 그 위에 지금까지 고른 <color={UITheme.HexGold}>제약</color>이 모두 더해진다\n\n{table}");
 
         StringBuilder pool = new StringBuilder();
         foreach (EndlessConstraint c in EndlessConstraints.All)
-            pool.Append($"\n  <color={UITheme.HexGold}>{c.name}</color>  <color={UITheme.HexDim}>최대 {c.maxStacks}단계</color>  <color={UITheme.HexMuted}>{c.Describe(1).Replace("\n", " · ")}</color>");
+            pool.Append($"\n  <color={UITheme.HexGold}>{c.name}</color>  <color={UITheme.HexDim}>최대 {c.maxStacks}단계</color>  <color={UITheme.HexMuted}>{c.Describe(1).Replace("\n", "  ")}</color>");
         AddGimmick(endlessTag, "제약 고르기", IconPainter.Gear, UITheme.Gold,
             $"보스를 넘길 때마다 {EndlessConstraints.All.Count}가지 중 3개가 나오고, 1개를 고른다",
             $"회차 보스를 쓰러뜨리면 제약 3개 중 <color={UITheme.HexGold}>하나를 반드시 고른다</color> (건너뛸 수 없다).\n\n  · 고른 제약은 이번 판이 끝날 때까지 남고, 다음 전투부터 모든 적에게 걸린다\n  · 같은 제약을 다시 고르면 단계가 오른다 (제약마다 최대 단계가 있다)\n  · 최대 단계에 이른 제약은 더 나오지 않는다\n  · 지금 걸린 제약은 멈춤 메뉴에서 볼 수 있다\n\n<color={UITheme.HexBrass}><b>제약 목록 (1단계 기준)</b></color>{pool}");
@@ -202,7 +202,7 @@ public class CompendiumPanel : MonoBehaviour
             "챕터 보스 중 하나 · 이름을 감춘다",
             $"지도 꼭대기의 보스는 스토리 챕터 보스 중 하나가 무작위로 나온다 (방금 나온 보스는 되도록 피한다).\n\n  · 이름이 <color={UITheme.HexGold}>???</color>로 감춰져, 싸워 보기 전에는 누군지 모른다\n  · 배경도 무작위\n  · 같은 회차의 잡몹보다 체력 · 위력이 높다");
 
-        AddGimmick(endlessTag, "회복 · 기록 · 랭킹", IconPainter.Rest, UITheme.Good,
+        AddGimmick(endlessTag, "회복, 기록, 랭킹", IconPainter.Rest, UITheme.Good,
             $"보스를 넘기면 최대 체력의 {Mathf.RoundToInt(heal * 100)}% 회복",
             $"  · 보스를 쓰러뜨릴 때마다 최대 체력의 {Mathf.RoundToInt(heal * 100)}%를 회복한다\n  · 보스를 넘긴 회차가 최고 기록으로 남는다 (시작 화면의 무한 모드 버튼 아래)\n  · 온라인 랭킹: 보스를 넘길 때마다 기록이 올라간다 (시작 화면 [랭킹 보기])");
 
@@ -214,7 +214,7 @@ public class CompendiumPanel : MonoBehaviour
             b.Append($"무한 모드에서 보스를 넘길 때 고를 수 있는 제약. 최대 {c.maxStacks}단계.\n\n<color={UITheme.HexBrass}><b>단계별</b></color>");
             for (int n = 1; n <= c.maxStacks; n++) b.Append($"\n  <color={UITheme.HexGold}>{n}단계</color>  {c.Describe(n).Replace("\n", "\n         ")}");
             if (c.trait != EnemyTrait.None) b.Append($"\n\n<color={UITheme.HexDim}>원래 이 특성을 가진 적에게는 수치가 더해진다</color>");
-            AddGimmick(pactTag, c.name, c.icon, c.color, c.Describe(1).Replace("\n", " · ") + $"  <color={UITheme.HexDim}>(최대 {c.maxStacks})</color>", b.ToString());
+            AddGimmick(pactTag, c.name, c.icon, c.color, c.Describe(1).Replace("\n", "  ") + $"  <color={UITheme.HexDim}>(최대 {c.maxStacks})</color>", b.ToString());
         }
 
         // ── 지도 칸 ──
@@ -223,7 +223,7 @@ public class CompendiumPanel : MonoBehaviour
         AddGimmick(mapTag, "전투", IconPainter.Fight, UITheme.Enemy, "갈래길 적 무리 하나와 싸운다", "갈래길 적 무리 하나와 싸운다.\n이기면 쓰러뜨린 적의 태엽판을 흡수할 수 있다.");
         AddGimmick(mapTag, "강적", IconPainter.Elite, new Color(1f, 0.32f, 0.6f), "더 센 적 · 이기면 태엽판 3장 중 1장", "더 센 강적 무리와 싸운다.\n이기면 흡수에 더해, 태엽판 3장 중 1장을 덱에 넣는다.");
         AddGimmick(mapTag, "휴식", IconPainter.Rest, UITheme.Good, $"최대 체력 {rest}% 회복 / 태엽판 버리기", $"둘 중 하나를 고른다.\n  · 최대 체력의 {rest}% 회복\n  · 덱에서 태엽판 1장 버리기\n\n꼭대기 바로 아래층은 언제나 휴식이다.");
-        AddGimmick(mapTag, "이벤트", IconPainter.Event, UITheme.Absorb, "무작위 사건 · 선택지마다 결과가 다르다", "무작위 사건이 일어난다. 선택지마다 결과가 다르다 (체력 · 태엽판 · 부품 · 전투 …).\n같은 지도에서는 본 사건이 되도록 다시 나오지 않는다.");
+        AddGimmick(mapTag, "이벤트", IconPainter.Event, UITheme.Absorb, "무작위 사건, 선택지마다 결과가 다르다", "무작위 사건이 일어난다. 선택지마다 결과가 다르다 (체력, 태엽판, 부품, 전투 …).\n같은 지도에서는 본 사건이 되도록 다시 나오지 않는다.");
         AddGimmick(mapTag, "고철 수거상", IconPainter.Remove, UITheme.Ki, "덱에서 태엽판 1장을 버린다", "덱에서 쓸모없는 태엽판 1장을 버린다 (덱이 너무 작으면 버릴 수 없다).");
         AddGimmick(mapTag, "궤짝", IconPainter.Treasure, UITheme.Brass, "부품 3개 중 1개", "부품 3개 중 1개를 고른다. 부품 목록은 [부품] 탭.");
 
@@ -482,9 +482,9 @@ public class CompendiumPanel : MonoBehaviour
 
         StringBuilder sb = new StringBuilder();
         string keywords = DiceInfo.CardKeywords(c);
-        sb.Append($"<color={rarityHex}>{DiceInfo.RarityName(c.rarity)}</color>  ·  <color={UITheme.HexKi}>기력 {c.cost}</color>  ·  <color={UITheme.HexGold}>{DiceInfo.LengthLabel(c)}</color>");
-        if (c.requireTension > 0) sb.Append($"  ·  <color={UITheme.HexTension}>장력 {c.requireTension}단계</color>");
-        if (keywords.Length > 0) sb.Append($"  ·  {keywords}");
+        sb.Append($"<color={rarityHex}>{DiceInfo.RarityName(c.rarity)}</color>   <color={UITheme.HexKi}>기력 {c.cost}</color>   <color={UITheme.HexGold}>{DiceInfo.LengthLabel(c)}</color>");
+        if (c.requireTension > 0) sb.Append($"   <color={UITheme.HexTension}>장력 {c.requireTension}단계</color>");
+        if (keywords.Length > 0) sb.Append($"   {keywords}");
         if (!string.IsNullOrEmpty(c.cardDescription)) sb.Append($"\n\n<i><color={UITheme.HexMuted}>{c.cardDescription}</color></i>");
         sb.Append($"\n\n<color={UITheme.HexBrass}><b>칸</b></color>\n{DiceInfo.Detail(c)}");
         string glossary = DiceInfo.Keywords(c);

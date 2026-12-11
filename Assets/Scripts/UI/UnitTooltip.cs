@@ -188,7 +188,7 @@ public class UnitTooltip : MonoBehaviour
             parts.Add($"<color={DiceInfo.ColorHex(type)}>{DiceInfo.Name(type)}</color> " +
                       $"<color={ResistanceSet.ColorHex(r)}>x{ResistanceSet.Multiplier(r):0.0} {ResistanceSet.Label(r)}</color>");
         }
-        string body = parts.Count > 0 ? string.Join($"<color={UITheme.HexDim}> · </color>", parts) : $"<color={UITheme.HexMuted}>절단 · 천공 · 충격 모두 보통</color>";
+        string body = parts.Count > 0 ? string.Join($"<color={UITheme.HexDim}>, </color>", parts) : $"<color={UITheme.HexMuted}>절단, 천공, 충격 모두 보통</color>";
         return $"\n<color={UITheme.HexBrass}><b>받는 피해</b></color>  {body}";
     }
 }

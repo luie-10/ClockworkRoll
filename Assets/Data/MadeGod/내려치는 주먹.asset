@@ -10,14 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
-  m_Name: "내려치는 주먹"
+  m_Name: "\uB0B4\uB824\uCE58\uB294 \uC8FC\uBA39"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardName: "내려치는 주먹"
-  cardArt: {fileID: 0}
+  cardName: "\uB0B4\uB824\uCE58\uB294 \uC8FC\uBA39"
+  cardArt: {fileID: 21300000, guid: 496f45275fd7a224e8964894dfb835fb, type: 3}
   rarity: 2
   cost: 2
   requireTension: 0
-  cardDescription: "생각 없이, 그저 무겁게."
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
+  cardDescription: "\uC0DD\uAC01 \uC5C6\uC774, \uADF8\uC800 \uBB34\uAC81\uAC8C."
   diceList:
   - diceName: 
     diceType: 0

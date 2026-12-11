@@ -112,7 +112,7 @@ public class PvMode : MonoBehaviour
                 tag = "장점", title = "태엽판마다 다른 연출", scene = "basic",
                 body = () => "걸작 태엽판은 저마다 전용 연출이 있다.\n" +
                              "[열두 번의 타종]은 종이 울리고, [그믐달 베기]는 달이 뜨고, [마지막 판돈]은 동전이 쏟아진다.\n\n" +
-                             "맞물림마다 주사위가 굴러가고, 큰 한 방에는 히트스톱 · 화면 흔들림 · 빛이 따라온다.",
+                             "맞물림마다 주사위가 굴러가고, 큰 한 방에는 히트스톱, 화면 흔들림, 빛이 따라온다.",
                 demo = "걸작 태엽판 세 장을 놓고 시계를 돌린다",
                 tryIt = "시계가 도는 동안 주사위와 결과 배너를 지켜보세요",
                 play = DemoSignatures,
@@ -129,7 +129,7 @@ public class PvMode : MonoBehaviour
             new Slide
             {
                 tag = "장점", title = "갈래길 지도 로그라이트", scene = SceneRoute,
-                body = () => "큰 싸움 사이엔 지도를 걷는다. 칸마다 <b>전투 · 강적 · 이벤트 · 휴식 · 고철상 · 궤짝</b>.\n\n" +
+                body = () => "큰 싸움 사이엔 지도를 걷는다. 칸마다 <b>전투, 강적, 이벤트, 휴식, 고철상, 궤짝</b>.\n\n" +
                              "무한 모드는 회차마다 적이 강해지고, 꼭대기의 보스는 싸우기 전까지 정체를 알 수 없다. " +
                              "보스를 넘길 때마다 제약 3개 중 하나를 골라 스스로 난도를 올린다.",
                 tryIt = "칸에 마우스를 올리면 무엇이 있는지 보여요",
@@ -137,7 +137,7 @@ public class PvMode : MonoBehaviour
             new Slide
             {
                 tag = "장점", title = "두툼한 내용과 자동 일러스트", scene = SceneTitle, dock = Dock.Bottom,
-                body = () => $"태엽판 <b>{CardCount()}장</b> · 적 <b>{EnemyCount()}종</b> · 캐릭터 <b>{CharacterData.All.Count}명</b>. 사전에서 모두 볼 수 있다.\n" +
+                body = () => $"태엽판 <b>{CardCount()}장</b>, 적 <b>{EnemyCount()}종</b>, 캐릭터 <b>{CharacterData.All.Count}명</b>. 사전에서 모두 볼 수 있다.\n" +
                              "그림이 없는 적도 이름만 보고 <b>자동 일러스트</b>로 그려지고, 태엽판 메달 그림도 저절로 만들어진다.",
                 demo = "사전을 열어 태엽판과 적 목록을 넘긴다",
                 tryIt = "목록을 눌러 자세히 보세요",
@@ -149,9 +149,9 @@ public class PvMode : MonoBehaviour
             new Slide
             {
                 tag = "변경점", date = "12/04", title = "게임 안 편집기", scene = SceneTitle, dock = Dock.Bottom,
-                body = () => "태엽판 · 적 · 무대를 게임 안에서 직접 만든다. 고칠 때마다 자동 저장되고, 버튼 하나로 시험 전투.\n" +
-                             "· 태엽판: 희귀도 · 기력 · 칸(주사위)과 효과    · 무대: 배경과 적 배치 (최대 5마리)\n" +
-                             "· 적: 체력 · 행동 · 특성 · 덱 · 대사. 생김새는 <b>2D</b>(자동 그림 · PNG) 또는 <b>3D</b>(기존 모델 · 부품 조립)",
+                body = () => "태엽판, 적, 무대를 게임 안에서 직접 만든다. 고칠 때마다 자동 저장되고, 버튼 하나로 시험 전투.\n" +
+                             "· 태엽판: 희귀도, 기력, 칸(주사위)과 효과    · 무대: 배경과 적 배치 (최대 5마리)\n" +
+                             "· 적: 체력, 행동, 특성, 덱, 대사. 생김새는 <b>2D</b>(자동 그림, PNG) 또는 <b>3D</b>(기존 모델, 부품 조립)",
                 demo = "편집기를 연다",
                 tryIt = "적 탭 → 새 적 → 생김새를 3D 부품 조립으로 바꿔 보세요",
                 play = DemoEditor,
@@ -200,7 +200,7 @@ public class PvMode : MonoBehaviour
             new Slide
             {
                 tag = "변경점", date = "12/02", title = "새 보스와 하이라이트 기술", scene = "boss",
-                body = () => "3D 보스 [신의 손] · [용사의 검], 3D 강적 [녹슨 검], 2D 보스 [태엽 삼킴이], 강적 [만들어진 신] · [해와 달의 파수꾼]이 새로 왔다.\n\n" +
+                body = () => "3D 보스 [신의 손], [용사의 검], 3D 강적 [녹슨 검], 2D 보스 [태엽 삼킴이], 강적 [만들어진 신], [해와 달의 파수꾼]이 새로 왔다.\n\n" +
                              "보스의 하이라이트 기술은 <b>힘 모으기 → 보스 컷인 → 폭발</b>. 적중하면 한층 강한 타격감.",
                 demo = "[용사의 검]의 하이라이트 기술 연출",
                 tryIt = "[시연 다시]로 한 번 더 볼 수 있어요",
@@ -211,7 +211,7 @@ public class PvMode : MonoBehaviour
                 tag = "변경점", date = "11/30", title = "새 캐릭터 수유와 캐릭터 선택", scene = SceneTitle, dock = Dock.Bottom,
                 body = () => "무한 모드를 시작하기 전에 캐릭터를 고른다. 새 캐릭터 <b>수유</b>는 고유 자원 <b>물</b>을 쓴다: " +
                              "남은 기력이 물로 고이고, 모자란 기력을 물로 낸다.\n" +
-                             "보상은 정령(물 · 불 · 바람 · 얼음 · 번개 · 땅) 태엽판 66장. 전용 태엽판 15장과 자세 그림 7종.",
+                             "보상은 정령(물, 불, 바람, 얼음, 번개, 땅) 태엽판 66장. 전용 태엽판 15장과 자세 그림 7종.",
                 demo = "캐릭터 선택 화면을 연다",
                 tryIt = "← → 로 캐릭터를 바꿔 보세요 (Enter를 누르면 무한 모드가 시작돼요)",
                 play = DemoCharacters,
@@ -220,8 +220,8 @@ public class PvMode : MonoBehaviour
             new Slide
             {
                 tag = "변경점", date = "11/29", title = "새 효과음과 설정 탭", scene = SceneTitle, dock = Dock.Bottom,
-                body = () => "효과음을 새로 만들었다. 소리마다 변형 4개라 칠 때마다 조금씩 다르고, 래칫 · 스프링 · 경첩 · 종탑 종 같은 태엽 소리로 바뀌었다.\n" +
-                             "설정은 <b>그래픽 · 화면 · 소리</b> 탭으로 나뉘고 전체 음량이 생겼다.",
+                body = () => "효과음을 새로 만들었다. 소리마다 변형 4개라 칠 때마다 조금씩 다르고, 래칫, 스프링, 경첩, 종탑 종 같은 태엽 소리로 바뀌었다.\n" +
+                             "설정은 <b>그래픽, 화면, 소리</b> 탭으로 나뉘고 전체 음량이 생겼다.",
                 demo = "설정 창을 연다",
                 tryIt = "소리 탭에서 효과음을 들어 보세요",
                 play = DemoSettings,
@@ -231,8 +231,8 @@ public class PvMode : MonoBehaviour
             new Slide
             {
                 tag = "PV", title = "끝까지 봐 주셔서 고맙습니다", scene = SceneTitle, dock = Dock.Right,
-                body = () => $"<color={gold}>장점</color>  시계판 맞물림 전투 · 태엽판마다 다른 연출 · 기억을 삼키는 덱 빌딩 · 갈래길 로그라이트 · 자동 일러스트\n\n" +
-                             $"<color={good}>변경점</color>  게임 안 편집기 · 시간 영감 · 역행 · 해 보기 튜토리얼 · 읽기 쉬운 전투 화면 · 새 보스 · 수유 · 효과음과 설정",
+                body = () => $"<color={gold}>장점</color>  시계판 맞물림 전투, 태엽판마다 다른 연출, 기억을 삼키는 덱 빌딩, 갈래길 로그라이트, 자동 일러스트\n\n" +
+                             $"<color={good}>변경점</color>  게임 안 편집기, 시간 영감, 역행, 해 보기 튜토리얼, 읽기 쉬운 전투 화면, 새 보스, 수유, 효과음과 설정",
                 tryIt = "우클릭 = PV 끝내기 (시작 화면으로)",
             },
         };
@@ -833,7 +833,7 @@ public class PvMode : MonoBehaviour
         gap2.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
         SmallButton(buttons, "끝내기", false, End, 100f);
 
-        Text hint = UIBuilder.Label("Hint", bg.transform, "우클릭 다음  ·  Shift + 우클릭 이전  ·  H 접기", 16, UITheme.TextDim, TextAnchor.UpperLeft);
+        Text hint = UIBuilder.Label("Hint", bg.transform, "우클릭 다음   Shift + 우클릭 이전   H 접기", 16, UITheme.TextDim, TextAnchor.UpperLeft);
         hint.horizontalOverflow = HorizontalWrapMode.Overflow;
         hintLine = hint.gameObject;
 

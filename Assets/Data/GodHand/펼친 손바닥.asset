@@ -10,32 +10,37 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
-  m_Name: "펼친 손바닥"
+  m_Name: "\uD3BC\uCE5C \uC190\uBC14\uB2E5"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardName: "펼친 손바닥"
-  cardArt: {fileID: 0}
+  cardName: "\uD3BC\uCE5C \uC190\uBC14\uB2E5"
+  cardArt: {fileID: 21300000, guid: 036386c5cbee74f489ff0981f4d5b183, type: 3}
   rarity: 2
   cost: 1
   requireTension: 0
-  cardDescription: "손바닥의 눈이 모든 칼끝을 본다."
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
+  cardDescription: "\uC190\uBC14\uB2E5\uC758 \uB208\uC774 \uBAA8\uB4E0 \uCE7C\uB05D\uC744
+    \uBCF8\uB2E4."
   diceList:
-  - diceName:
+  - diceName: 
     diceType: 1
     diceDetail: 3
     minRoll: 5
     maxRoll: 9
-    diceEffectDescription:
+    diceEffectDescription: 
     effects:
     - trigger: 1
       effect: 14
       amount: 2
       nextTurn: 0
-  - diceName:
+  - diceName: 
     diceType: 1
     diceDetail: 4
     minRoll: 4
     maxRoll: 7
-    diceEffectDescription:
+    diceEffectDescription: 
     effects:
     - trigger: 1
       effect: 4

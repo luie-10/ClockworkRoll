@@ -10,21 +10,26 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
-  m_Name: "대지 가르기"
+  m_Name: "\uB300\uC9C0 \uAC00\uB974\uAE30"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardName: "대지 가르기"
-  cardArt: {fileID: 0}
+  cardName: "\uB300\uC9C0 \uAC00\uB974\uAE30"
+  cardArt: {fileID: 21300000, guid: 79c4a9c861ce6e24fb13dfeed536280c, type: 3}
   rarity: 3
   cost: 3
   requireTension: 0
-  cardDescription: "칼끝이 땅에 닿는 순간, 종탑이 흔들렸다."
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
+  cardDescription: "\uCE7C\uB05D\uC774 \uB545\uC5D0 \uB2FF\uB294 \uC21C\uAC04, \uC885\uD0D1\uC774
+    \uD754\uB4E4\uB838\uB2E4."
   diceList:
-  - diceName:
+  - diceName: 
     diceType: 0
     diceDetail: 2
     minRoll: 9
     maxRoll: 15
-    diceEffectDescription:
+    diceEffectDescription: 
     effects:
     - trigger: 3
       effect: 11

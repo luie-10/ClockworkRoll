@@ -11,7 +11,7 @@
 | **합** | 칸마다 따로 겨룬다. **같은 칸에 내 칸과 적 칸이 있으면 그 둘만 합**(먼저 시작한 행동이 공격자). 상대가 없는 칸의 공격 칸은 **일방 공격**, 수비 칸은 아무 일 없음 — 어느 칸에 무엇을 맞댈지가 수싸움의 핵심 |
 | **기력** | 태엽판 비용. 라운드마다 **최대치까지 다시 차고** 남은 기력은 넘어가지 않는다 (`3/3`). 최대치는 부품(이번 판)과 스킬(이번 전투)로 늘어난다. |
 | **녹** | 출혈 대신. 굴리는 칸의 **최댓값이 깎이고**, 칸을 하나 굴릴 때마다 1씩 벗겨진다 |
-| **타입 상성** | **참격 > 관통 > 타격 > 참격** 순환. 우위한 쪽은 굴림 **+2** (`BattleManager.typeAdvantageBonus`) |
+| **공격 종류** | 절단 · 천공 · 충격. 굴림 보정은 없고, 맞는 쪽 내성으로 피해만 달라진다 (허점 x1.5 · 급소 x2.0). 회피는 공격 상대로 굴림 **+2** (`BattleManager.typeAdvantageBonus`) |
 | **회피 보정** | 회피 칸은 상대가 공격 칸일 때 굴림 **+2** |
 | **동점 규칙** | 합에서 같은 값이 나오면 **양쪽 모두 무효** (팽팽하게 밀림) |
 | **태엽판 흡수** | 승리하면 승리 화면 후 쓰러뜨린 적의 태엽판이 펼쳐지고, **전투마다 확정으로 한 장**을 골라 흡수한다. 고른 태엽판은 ◈로 덱에 들어간다. |
@@ -44,7 +44,7 @@
 | `Scripts/Data/BattleStageData.cs` | 무대 1개 = 배경, 적 배치, 덱 오버라이드 |
 | `Scripts/Data/EnemyData.cs` | 적 1종 = 이름, 체력, 외형 프리팹, 사용 태엽판 목록 |
 | `Scripts/Story/DialogueManager.cs` | 대사 재생(타이핑 효과), 좌클릭/Space 진행, 종료 시 콜백 |
-| `Scripts/Battle/BattleManager.cs` | 전투 진행. **기력**, **타입 상성**, 동점 무효, **침식 발동**, 턴 순서, 승패 판정 |
+| `Scripts/Battle/BattleManager.cs` | 전투 진행. **기력**, **내성 피해**, 동점 무효, **침식 발동**, 턴 순서, 승패 판정 |
 | `Scripts/Battle/Unit.cs` | 3D 유닛(공용). 체력, 피격 플래시, **이동 연출(MoveToRoutine)**, 클릭 입력 |
 | `Scripts/Battle/DeckEntry.cs` | 덱 카드 1장 단위. **흡수 여부 + 침식 수치** 보관 |
 | `Scripts/Battle/HandManager.cs` | 덱 셔플/드로우/손패 UI 생성/버림패 순환 |
@@ -152,7 +152,7 @@ Project 창 우클릭 → **Create → Ruina** 메뉴:
 
 | 하고 싶은 것 | 손볼 곳 |
 |---|---|
-| 상성표 수정 (순환/보정치) | `BattleManager`의 `advantageOver` 딕셔너리 + `typeAdvantageBonus` |
+| 내성 배율 · 회피 보정 수정 | `ResistanceSet`(배율) · `BattleManager.typeAdvantageBonus`(회피 보정) |
 | 동점 규칙 (공격자 우위로 되돌리기 등) | `ResolveClashRoutine`의 `atkRoll == defRoll` 분기 |
 | 침식 발동 효과 다양화 (기력 태우기, 덱에서 카드 소멸 등) | `UseCardRoutine`의 침식 판정 블록 |
 | 흡수 거부/선택 시스템 (승리 후 "흡수할까 폐기할까" 선택) | `GameManager.AbsorbCards`를 선택지 UI와 연결 |

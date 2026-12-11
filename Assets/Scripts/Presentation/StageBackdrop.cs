@@ -149,7 +149,7 @@ public abstract class StageBackdrop : MonoBehaviour
     /// <summary>맞물림에서 충격이 들어갈 때 (1 = 큰 충격, 0.3 = 가벼운 충돌)</summary>
     public static void Impact(float strength)
     {
-        if (Active != null) Active.OnImpact(Mathf.Max(0f, strength));
+        if (Active != null) Active.OnImpact(Mathf.Max(0f, strength) * GraphicsOptions.FlashScale);   // 번쩍임 줄이기면 1/4
     }
 
     /// <summary>감정 단계(0~5)가 바뀔 때</summary>

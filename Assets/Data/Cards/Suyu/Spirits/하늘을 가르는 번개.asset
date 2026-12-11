@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: "\uD558\uB298\uC744 \uAC00\uB974\uB294 \uBC88\uAC1C"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
   cardName: "\uD558\uB298\uC744 \uAC00\uB974\uB294 \uBC88\uAC1C"
-  cardArt: {fileID: 0}
+  cardArt: {fileID: 21300000, guid: 3e479c5342e28c944abb6f4fbf9ac32c, type: 3}
   rarity: 4
   cost: 3
   requireTension: 3
@@ -29,7 +29,7 @@ MonoBehaviour:
     minRoll: 8
     maxRoll: 12
     diceEffectDescription: "[\uC801\uC911\uC2DC] \uC6B8\uB9BC 8 [\uC801\uC911\uC2DC]
-      정지 2"
+      \uC815\uC9C0 2"
     effects:
     - trigger: 0
       effect: 12
@@ -44,7 +44,7 @@ MonoBehaviour:
     diceDetail: 1
     minRoll: 7
     maxRoll: 11
-    diceEffectDescription: "[적중시] 균열 3"
+    diceEffectDescription: "[\uC801\uC911\uC2DC] \uADE0\uC5F4 3"
     effects:
     - trigger: 0
       effect: 7

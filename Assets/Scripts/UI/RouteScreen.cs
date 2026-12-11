@@ -331,7 +331,7 @@ public class RouteScreen : MonoBehaviour
                 coopChosen = coopChosen ?? (reachable.Count > 0 ? reachable[0] : boss);
                 break;
             }
-            statusTitle = baseTitle + "   ·   " + CoopRun.WaitLine();
+            statusTitle = baseTitle + "   " + CoopRun.WaitLine();
             yield return null;
         }
         statusTitle = baseTitle;
@@ -1223,7 +1223,7 @@ public class RouteScreen : MonoBehaviour
         int lost = LoseHp(7);
         Player.ChangeMaxHp(6);
         yield return Message(titleText.text, "태엽이 손가락 끝을 물어뜯는다. 끝까지 감자 째깍, 하고 초침이 다시 돈다. 그 박자가 가슴속 태엽에 옮아 붙는다.\n\n" +
-                                             $"<color={UITheme.HexBad}>체력 -{lost}</color>   ·   <color={UITheme.HexGood}>최대 체력 +6</color>   ·   " +
+                                             $"<color={UITheme.HexBad}>체력 -{lost}</color>   <color={UITheme.HexGood}>최대 체력 +6</color>   " +
                                              $"<color={UITheme.HexMuted}>체력 {Player.Hp}/{Player.MaxHp}</color>");
     }
 
@@ -1337,7 +1337,7 @@ public class RouteScreen : MonoBehaviour
         List<RunItem> items = GameManager.Instance.OwnedItems;
         if (items.Count == 0) return "";
         List<string> names = items.ConvertAll(i => i.name);
-        return $"\n<size=18><color={UITheme.HexBrass}>부품</color>  {string.Join(" · ", names)}</size>";
+        return $"\n<size=18><color={UITheme.HexBrass}>부품</color>  {string.Join(", ", names)}</size>";
     }
 
     private IEnumerator RaidStorehouse()
@@ -1417,7 +1417,7 @@ public class RouteScreen : MonoBehaviour
         n.fontStyle = FontStyle.Bold;
         n.supportRichText = true;
         UIBuilder.Place(n.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -160f), new Vector2(-24f, 44f));
-        Text d = UIBuilder.Label("Desc", frame.transform, desc, 23, UITheme.TextMain, TextAnchor.UpperCenter);
+        Text d = UIBuilder.Label("Desc", frame.transform, desc, 23, UITheme.TextMain, TextAnchor.UpperLeft);   // 여러 줄 설명은 왼쪽 정렬 (제목만 가운데)
         d.supportRichText = true;
         d.lineSpacing = 1.25f;
         UIBuilder.Place(d.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -212f), new Vector2(-32f, 120f));
@@ -1478,7 +1478,7 @@ public class RouteScreen : MonoBehaviour
         Unit p = Player;
         int deck = GameManager.Instance != null && GameManager.Instance.OwnedDeck != null ? Deck.Count : 0;
         statusText.text = p != null
-            ? $"{p.unitName}   <color={UITheme.HexGood}>체력 {p.Hp} / {p.MaxHp}</color>   ·   <color={UITheme.HexKi}>최대 기력 {GameManager.Instance.MaxKi}</color>   ·   태엽판 {deck}장" + ItemLine()
+            ? $"{p.unitName}   <color={UITheme.HexGood}>체력 {p.Hp} / {p.MaxHp}</color>   <color={UITheme.HexKi}>최대 기력 {GameManager.Instance.MaxKi}</color>   태엽판 {deck}장" + ItemLine()
             : $"태엽판 {deck}장";
 
         if (!mapLayer.gameObject.activeSelf) return;
@@ -1549,7 +1549,7 @@ public class RouteScreen : MonoBehaviour
         string rarityHex = "#" + ColorUtility.ToHtmlStringRGB(rarity);
         string text =
             $"<size=26><b>{card.cardName}</b></size>\n" +
-            $"<color={rarityHex}>{DiceInfo.RarityName(card.rarity)}</color> · <color={UITheme.HexKi}>기력 {card.cost}</color> · <color={UITheme.HexGold}>{DiceInfo.LengthLabel(card)}</color>\n\n" +
+            $"<color={rarityHex}>{DiceInfo.RarityName(card.rarity)}</color>   <color={UITheme.HexKi}>기력 {card.cost}</color>   <color={UITheme.HexGold}>{DiceInfo.LengthLabel(card)}</color>\n\n" +
             DiceInfo.Detail(card, "");
         Text label = UIBuilder.Label("Text", frame.transform, text, 19, UITheme.TextMain, TextAnchor.UpperLeft);
         UIBuilder.Stretch(label.rectTransform, 16f);
@@ -1557,7 +1557,7 @@ public class RouteScreen : MonoBehaviour
         VictoryScreen.AddCardArt(frame.rectTransform, card);
         frame.gameObject.AddComponent<CardHover>().card = card;
         label.resizeTextForBestFit = true;
-        label.resizeTextMinSize = 12;
+        label.resizeTextMinSize = UITheme.MinTextSize;
         label.resizeTextMaxSize = 19;
         label.verticalOverflow = VerticalWrapMode.Truncate;
     }

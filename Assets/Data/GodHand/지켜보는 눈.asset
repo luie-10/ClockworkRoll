@@ -10,32 +10,37 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
-  m_Name: "지켜보는 눈"
+  m_Name: "\uC9C0\uCF1C\uBCF4\uB294 \uB208"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardName: "지켜보는 눈"
-  cardArt: {fileID: 0}
+  cardName: "\uC9C0\uCF1C\uBCF4\uB294 \uB208"
+  cardArt: {fileID: 21300000, guid: 6de6240fa89d85c4c9fdc6a844161a94, type: 3}
   rarity: 2
   cost: 2
   requireTension: 0
-  cardDescription: "눈이 깜박이지 않는 한, 시간은 그의 편이다."
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
+  cardDescription: "\uB208\uC774 \uAE5C\uBC15\uC774\uC9C0 \uC54A\uB294 \uD55C, \uC2DC\uAC04\uC740
+    \uADF8\uC758 \uD3B8\uC774\uB2E4."
   diceList:
-  - diceName:
+  - diceName: 
     diceType: 1
     diceDetail: 4
     minRoll: 4
     maxRoll: 8
-    diceEffectDescription:
+    diceEffectDescription: 
     effects:
     - trigger: 1
       effect: 10
       amount: 1
       nextTurn: 0
-  - diceName:
+  - diceName: 
     diceType: 0
     diceDetail: 0
     minRoll: 4
     maxRoll: 8
-    diceEffectDescription:
+    diceEffectDescription: 
     effects:
     - trigger: 0
       effect: 6

@@ -12,11 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
   m_Name: "\uAD00\uD1B5"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardName: "천공"
-  cardArt: {fileID: 21300000, guid: 7d0c71042cc7ecc4f9cb80f308a52346, type: 3}
+  cardName: "\uCC9C\uACF5"
+  cardArt: {fileID: 21300000, guid: e217673e15b98814fa6c3ef336369659, type: 3}
   rarity: 0
   cost: 1
   requireTension: 0
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
   cardDescription: 
   diceList:
   - diceName: 

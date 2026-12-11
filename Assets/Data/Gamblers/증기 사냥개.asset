@@ -48,7 +48,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 8c4015bfb6103c8a6af3f14cddda1aa4, type: 2}
   barks:
   - "\uD06C\uB974\uB974\u2026"
-  - "\uC26C\uC775\u2014!"
+  - "\uC26C\uC775!"
   attackBarks:
   - "\uCEF9!"
   hurtBarks:

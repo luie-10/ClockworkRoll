@@ -130,9 +130,9 @@ public class CardTooltip : MonoBehaviour
 
         string rarityHex = "#" + ColorUtility.ToHtmlStringRGB(DiceInfo.RarityColor(d.rarity));
         string s = $"<size=26><b>{(absorbed ? "❖ " : "")}{d.cardName}</b></size>   " +
-                   $"<color={rarityHex}>{DiceInfo.RarityName(d.rarity)}</color> · <color={UITheme.HexKi}>기력 {d.cost}</color> · <color={UITheme.HexGold}>{DiceInfo.LengthLabel(d)}</color>";
+                   $"<color={rarityHex}>{DiceInfo.RarityName(d.rarity)}</color>   <color={UITheme.HexKi}>기력 {d.cost}</color>   <color={UITheme.HexGold}>{DiceInfo.LengthLabel(d)}</color>";
         if (d.requireTension > 0)
-            s += $" · <color={UITheme.HexTension}>장력 {d.requireTension}단계 필요</color>";
+            s += $"   <color={UITheme.HexTension}>장력 {d.requireTension}단계 필요</color>";
 
         if (d.exhaust) s += $"\n<color={UITheme.HexBad}>소멸</color>";
         if (d.innate) s += $"\n<color={UITheme.HexGold}>선천</color>";
@@ -150,7 +150,7 @@ public class CardTooltip : MonoBehaviour
         if (terms.Length > 0) s += $"\n<color={UITheme.HexBrass}><b>용어</b></color>\n<size=18>" + terms + "</size>";
 
         if (absorbed)
-            s += $"\n<color={UITheme.HexAbsorb}>흡수한 기억 · 뒤틀림 {entry.corruption} — 쓸 때마다 기억이 새어 나와 나를 해칠 수 있다</color>";
+            s += $"\n<color={UITheme.HexAbsorb}>흡수한 기억 · 뒤틀림 {entry.corruption}. 쓸 때마다 기억이 새어 나와 나를 해칠 수 있다</color>";
         return s;
     }
 }

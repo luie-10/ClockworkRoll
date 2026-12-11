@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: "\uC0B0\uB4E4\uBC14\uB78C"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
   cardName: "\uC0B0\uB4E4\uBC14\uB78C"
-  cardArt: {fileID: 0}
+  cardArt: {fileID: 21300000, guid: ecf9eef2d58aef5429f137b7d41c7c62, type: 3}
   rarity: 0
   cost: 1
   requireTension: 0
@@ -28,8 +28,8 @@ MonoBehaviour:
     diceDetail: 4
     minRoll: 3
     maxRoll: 6
-    diceEffectDescription: "[맞물림 승리시] 태엽판 1장
-      \uBF51\uAE30"
+    diceEffectDescription: "[\uB9DE\uBB3C\uB9BC \uC2B9\uB9AC\uC2DC] \uD0DC\uC5FD\uD310
+      1\uC7A5 \uBF51\uAE30"
     effects:
     - trigger: 1
       effect: 2

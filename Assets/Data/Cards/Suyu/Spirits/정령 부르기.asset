@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: "\uC815\uB839 \uBD80\uB974\uAE30"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
   cardName: "\uC815\uB839 \uBD80\uB974\uAE30"
-  cardArt: {fileID: 0}
+  cardArt: {fileID: 21300000, guid: 4f5a9337ce3bcb44c9d7e505ba9b97bf, type: 3}
   rarity: 1
   cost: 1
   requireTension: 0

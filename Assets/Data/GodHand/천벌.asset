@@ -10,21 +10,25 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
-  m_Name: "천벌"
+  m_Name: "\uCC9C\uBC8C"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardName: "천벌"
-  cardArt: {fileID: 0}
+  cardName: "\uCC9C\uBC8C"
+  cardArt: {fileID: 21300000, guid: f1623901fce10dd4696438124bf9bd07, type: 3}
   rarity: 3
   cost: 3
   requireTension: 0
-  cardDescription: "태엽을 한 바퀴 더 감아, 내리친다."
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
+  cardDescription: "\uD0DC\uC5FD\uC744 \uD55C \uBC14\uD034 \uB354 \uAC10\uC544, \uB0B4\uB9AC\uCE5C\uB2E4."
   diceList:
-  - diceName:
+  - diceName: 
     diceType: 0
     diceDetail: 2
     minRoll: 6
     maxRoll: 10
-    diceEffectDescription:
+    diceEffectDescription: 
     effects:
     - trigger: 3
       effect: 11
@@ -34,12 +38,12 @@ MonoBehaviour:
       effect: 8
       amount: 1
       nextTurn: 1
-  - diceName:
+  - diceName: 
     diceType: 0
     diceDetail: 2
     minRoll: 4
     maxRoll: 8
-    diceEffectDescription:
+    diceEffectDescription: 
     effects:
     - trigger: 0
       effect: 15

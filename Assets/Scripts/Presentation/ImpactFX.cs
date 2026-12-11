@@ -17,11 +17,15 @@ public static class ImpactFX
     /// <summary>주사위 한 쌍이 부딪히는 지점</summary>
     public static void Clash(Vector3 pos, Color color)
     {
-        FxQuad.Spawn(RingTexture(), pos, color, 0.28f, Vector2.one * 0.3f, Vector2.one * 2.2f);
-        FxQuad.Spawn(StarTexture(), pos, HotWhite, 0.16f, Vector2.one * 1.6f, Vector2.one * 0.5f, Random.Range(-20f, 20f));
-        FxQuad.Spawn(GlowTexture(), pos, color, 0.2f, Vector2.one * 1.6f, Vector2.one * 0.6f);
-        FxLight.Spawn(pos, color, 2.4f, 6f, 0.18f);
+        float k = GraphicsOptions.FlashScale;   // 번쩍임 줄이기: 맞물림 빛을 1/4로
+        FxQuad.Spawn(RingTexture(), pos, Dim(color, k), 0.28f, Vector2.one * 0.3f, Vector2.one * 2.2f);
+        FxQuad.Spawn(StarTexture(), pos, Dim(HotWhite, k), 0.16f, Vector2.one * 1.6f, Vector2.one * 0.5f, Random.Range(-20f, 20f));
+        FxQuad.Spawn(GlowTexture(), pos, Dim(color, k), 0.2f, Vector2.one * 1.6f, Vector2.one * 0.6f);
+        FxLight.Spawn(pos, color, 2.4f * k, 6f, 0.18f);
     }
+
+    /// <summary>투명도만 k배 (번쩍임 줄이기)</summary>
+    private static Color Dim(Color c, float k) { c.a *= k; return c; }
 
     /// <summary>공격이 들어간 지점. from = 때린 쪽 위치 (자국의 방향을 정한다)</summary>
     public static void Hit(Vector3 pos, Vector3 from, DiceDetail detail, Color color, bool big)

@@ -19,7 +19,10 @@ MonoBehaviour:
   requireTension: 0
   exhaust: 0
   innate: 0
-  cardDescription: "\uBC31 \uB144\uC9F8 \uB3CC\uACE0 \uC788\uB2E4\uACE0 \uC7A5\uC778\uC740 \uC6B0\uACBC\uB2E4."
+  instant: 0
+  instantEffects: []
+  cardDescription: "\uBC31 \uB144\uC9F8 \uB3CC\uACE0 \uC788\uB2E4\uACE0 \uC7A5\uC778\uC740
+    \uC6B0\uACBC\uB2E4."
   diceList:
   - diceName: 
     diceType: 0

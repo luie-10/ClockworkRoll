@@ -8,7 +8,7 @@ using UnityEngine;
 /// 메뉴 'ClockworkRoll/일러스트 굽기' — 그림이 비어 있는 곳을 자동 일러스트(Illustrator)로 그려
 /// PNG로 저장하고 에셋에 연결한다. 이미 그림이 들어 있는 곳은 건드리지 않는다.
 ///
-///   태엽판(CardData.cardArt)        → Assets/Art/Generated/Cards/이름.png
+///   태엽판(CardData.cardArt)        → Assets/Art/Generated/Cards/이름.png (CardPainter, 416x160)
 ///   적(EnemyData.sprite + 포즈 7종)  → Assets/Art/Generated/Characters/이름_포즈.png
 ///   씬의 대사 초상화 / 플레이어 그림   → Assets/Art/Generated/Portraits, Characters
 ///
@@ -28,6 +28,54 @@ public static class IllustrationBaker
     /// </summary>
     [MenuItem("ClockworkRoll/일러스트 다시 굽기 (자동 그림을 새로 그리기)")]
     public static void Rebake() { BakeAll(true); }
+
+    /// <summary>
+    /// 태엽판 그림만 지금 그리는 방식(CardPainter)으로 새로 굽는다 — 비어 있거나 자동으로 구운 것만.
+    /// 적 · 플레이어 · 초상화는 건드리지 않는다.
+    /// </summary>
+    [MenuItem("ClockworkRoll/태엽판 그림만 다시 굽기")]
+    public static void RebakeCardsMenu()
+    {
+        int n = RebakeCards();
+        EditorUtility.DisplayDialog("태엽판 그림 다시 굽기", $"태엽판 {n}장을 새로 그렸습니다.\n저장 위치: {Root}/Cards", "확인");
+    }
+
+    public static int RebakeCards()
+    {
+        int n = 0;
+        try
+        {
+            AssetDatabase.StartAssetEditing();
+            foreach (string guid in AssetDatabase.FindAssets("t:CardData"))
+            {
+                CardData card = AssetDatabase.LoadAssetAtPath<CardData>(AssetDatabase.GUIDToAssetPath(guid));
+                if (card == null || !NeedsArt(card.cardArt, true)) continue;
+                string name = string.IsNullOrEmpty(card.cardName) ? card.name : card.cardName;
+                foreach (char ch in Path.GetInvalidFileNameChars()) name = name.Replace(ch, '_');
+                Directory.CreateDirectory($"{Root}/Cards");
+                Texture2D tex = CardPainter.Draw(card);
+                File.WriteAllBytes($"{Root}/Cards/{name}.png", tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+                n++;
+            }
+        }
+        finally { AssetDatabase.StopAssetEditing(); }
+
+        // 파일을 다 쓴 뒤 한꺼번에 가져오고 연결한다 (가져오기 설정 · 스프라이트 연결)
+        foreach (string guid in AssetDatabase.FindAssets("t:CardData"))
+        {
+            CardData card = AssetDatabase.LoadAssetAtPath<CardData>(AssetDatabase.GUIDToAssetPath(guid));
+            if (card == null || !NeedsArt(card.cardArt, true)) continue;
+            string name = string.IsNullOrEmpty(card.cardName) ? card.name : card.cardName;
+            foreach (char ch in Path.GetInvalidFileNameChars()) name = name.Replace(ch, '_');
+            Sprite s = ImportPng($"{Root}/Cards/{name}.png", new Vector2(0.5f, 0.5f), FilterMode.Trilinear, true);
+            if (s == null) continue;
+            card.cardArt = s;
+            EditorUtility.SetDirty(card);
+        }
+        AssetDatabase.SaveAssets();
+        return n;
+    }
 
     /// <summary>
     /// 프로젝트 창에서 고른 적(EnemyData)만 지금 그리는 방식으로 다시 그린다.
@@ -71,8 +119,9 @@ public static class IllustrationBaker
         {
             CardData card = AssetDatabase.LoadAssetAtPath<CardData>(AssetDatabase.GUIDToAssetPath(guid));
             if (card == null || !NeedsArt(card.cardArt, redrawGenerated)) continue;
-            Texture2D tex = Illustrator.DrawCard(card).ToTexture(card.cardName, FilterMode.Bilinear);
-            card.cardArt = SavePng(tex, "Cards", string.IsNullOrEmpty(card.cardName) ? card.name : card.cardName, new Vector2(0.5f, 0.5f), FilterMode.Bilinear);
+            Texture2D tex = CardPainter.Draw(card);
+            card.cardArt = SavePng(tex, "Cards", string.IsNullOrEmpty(card.cardName) ? card.name : card.cardName, new Vector2(0.5f, 0.5f), FilterMode.Trilinear, true);
+            Object.DestroyImmediate(tex);
             EditorUtility.SetDirty(card);
             cards++;
         }
@@ -184,7 +233,7 @@ public static class IllustrationBaker
     }
 
     /// <summary>텍스처를 PNG로 저장하고 픽셀 아트용 스프라이트로 불러온다 (pivot: 0~1)</summary>
-    private static Sprite SavePng(Texture2D tex, string folder, string name, Vector2 pivot, FilterMode filter = FilterMode.Point)
+    private static Sprite SavePng(Texture2D tex, string folder, string name, Vector2 pivot, FilterMode filter = FilterMode.Point, bool mips = false)
     {
         string dir = $"{Root}/{folder}";
         Directory.CreateDirectory(dir);
@@ -192,6 +241,12 @@ public static class IllustrationBaker
         foreach (char ch in Path.GetInvalidFileNameChars()) name = name.Replace(ch, '_');
         string path = $"{dir}/{name}.png";
         File.WriteAllBytes(path, tex.EncodeToPNG());
+        return ImportPng(path, pivot, filter, mips);
+    }
+
+    /// <summary>디스크의 PNG를 스프라이트로 가져온다 (pivot: 0~1)</summary>
+    private static Sprite ImportPng(string path, Vector2 pivot, FilterMode filter, bool mips)
+    {
         AssetDatabase.ImportAsset(path);
 
         TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
@@ -202,11 +257,11 @@ public static class IllustrationBaker
         }
         importer.textureType = TextureImporterType.Sprite;
         importer.spriteImportMode = SpriteImportMode.Single;
-        importer.filterMode = filter;   // 캐릭터 = Point (픽셀 그대로), 카드 그림 = Bilinear (부드럽게)
-        importer.mipmapEnabled = false;
+        importer.filterMode = filter;   // 캐릭터 = Point (픽셀 그대로), 카드 그림 = Trilinear (칠한 그림)
+        importer.mipmapEnabled = mips;   // 카드 그림은 손패에서 작게 보이므로 밉맵을 둔다
         importer.alphaIsTransparency = true;
         importer.textureCompression = TextureImporterCompression.Uncompressed;
-        importer.spritePixelsPerUnit = 32f;
+        importer.spritePixelsPerUnit = mips ? 64f : 32f;
         TextureImporterSettings settings = new TextureImporterSettings();
         importer.ReadTextureSettings(settings);
         settings.spriteAlignment = (int)SpriteAlignment.Custom;

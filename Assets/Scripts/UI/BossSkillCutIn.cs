@@ -6,7 +6,7 @@ using UnityEngine.UI;
 /// 보스 하이라이트 기술 컷인 (BattleManager.BossHighlightRoutine이 부른다).
 ///   1) 화면이 어두워지고 위아래 레터박스가 두껍게 내려오며 하얗게 번쩍인다
 ///   2) 비스듬한 띠가 오른쪽에서 쳐들어오고, 보스 그림이 크게 (잔상 두 겹과 함께) 밀려 들어온다
-///   3) "BOSS SKILL" 꼬리표 → 기술 이름이 한 글자씩 쾅쾅 찍히고 → 보스 이름
+///   3) "보스 기술" 꼬리표 → 기술 이름이 한 글자씩 쾅쾅 찍히고 → 보스 이름
 ///   4) 속도선이 띠를 계속 훑고, 띠가 떨린다. 끝나면 띠가 왼쪽으로 빠져나가며 사라진다
 /// Play는 전투가 기다릴 시간(초)을 돌려준다.
 /// </summary>
@@ -79,17 +79,17 @@ public class BossSkillCutIn : MonoBehaviour
             group.alpha = 1f;
 
             // 1) 어둠 · 레터박스 · 번쩍임
-            dim.color = new Color(0f, 0f, 0f, 0.62f * Ease(Mathf.Clamp01(t / 0.18f)) * close);
+            dim.color = UITheme.Alpha(UITheme.Fx.Ink, 0.62f * Ease(Mathf.Clamp01(t / 0.18f)) * close);
             float bars = Ease(Mathf.Clamp01(t / 0.16f)) * close;
             topBar.sizeDelta = bottomBar.sizeDelta = new Vector2(0f, 120f * bars);
-            flash.color = new Color(1f, 1f, 1f, Mathf.Clamp01(1f - t / 0.12f) * 0.85f);
+            flash.color = new Color(1f, 1f, 1f, Mathf.Clamp01(1f - t / 0.12f) * 0.85f * GraphicsOptions.FlashScale);
 
             // 2) 띠: 오른쪽에서 쳐들어와 떨리다가, 끝에 왼쪽으로 빠져나간다
             float enter = Ease(Mathf.Clamp01((t - 0.06f) / 0.2f));
             float leave = Mathf.Clamp01((t - (Total - 0.28f)) / 0.28f);
-            float shake = t < 0.6f ? Mathf.Sin(t * 90f) * 6f * (1f - t / 0.6f) : 0f;
+            float shake = t < 0.6f ? Mathf.Sin(t * 90f) * 6f * (1f - t / 0.6f) * GraphicsOptions.FlashScale : 0f;
             band.anchoredPosition = new Vector2((1f - enter) * 2200f - leave * leave * 2400f, shake);
-            bandImg.color = new Color(0.03f, 0.02f, 0.04f, 0.9f);
+            bandImg.color = UITheme.Alpha(UITheme.Fx.Ink, 0.9f);
 
             // 보스 그림: 크게 밀려 들어와 천천히 앞으로 (잔상 두 겹이 뒤따른다)
             float push = Ease(Mathf.Clamp01((t - 0.1f) / 0.3f));
@@ -188,7 +188,7 @@ public class BossSkillCutIn : MonoBehaviour
         // 꼬리표 · 기술 이름 · 보스 이름 (띠 왼쪽)
         c.tagBack = Plain("TagBack", c.band, Color.white);
         UIBuilder.Place(c.tagBack.rectTransform, mid, mid, new Vector2(0f, 0.5f), new Vector2(-760f, 92f), new Vector2(230f, 40f));
-        c.tagText = UIBuilder.Label("Tag", c.tagBack.transform, "BOSS SKILL", 26, Color.black, TextAnchor.MiddleCenter, false);
+        c.tagText = UIBuilder.Label("Tag", c.tagBack.transform, "보스 기술", 26, UITheme.Fx.Ink, TextAnchor.MiddleCenter, false);
         c.tagText.fontStyle = FontStyle.Bold;
         UIBuilder.Stretch(c.tagText.rectTransform);
 
@@ -198,7 +198,7 @@ public class BossSkillCutIn : MonoBehaviour
         c.nameRt = c.nameText.rectTransform;
         UIBuilder.Place(c.nameRt, mid, mid, new Vector2(0f, 0.5f), new Vector2(-760f, 0f), new Vector2(1100f, 140f));
         Shadow sh = c.nameText.gameObject.AddComponent<Shadow>();
-        sh.effectColor = new Color(0f, 0f, 0f, 0.8f);
+        sh.effectColor = UITheme.Alpha(UITheme.Fx.Ink, 0.8f);
         sh.effectDistance = new Vector2(6f, -6f);
 
         c.bossText = UIBuilder.Label("Boss", c.band, "", 30, Color.white, TextAnchor.MiddleLeft);
@@ -226,7 +226,7 @@ public class BossSkillCutIn : MonoBehaviour
 
     private static RectTransform Bar(Transform parent, bool top)
     {
-        Image img = Plain(top ? "TopBar" : "BottomBar", parent, new Color(0f, 0f, 0f, 0.95f));
+        Image img = Plain(top ? "TopBar" : "BottomBar", parent, UITheme.Alpha(UITheme.Fx.Ink, 0.95f));
         RectTransform rt = img.rectTransform;
         rt.anchorMin = new Vector2(0f, top ? 1f : 0f);
         rt.anchorMax = new Vector2(1f, top ? 1f : 0f);

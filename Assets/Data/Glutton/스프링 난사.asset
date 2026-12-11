@@ -10,33 +10,38 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
-  m_Name: "스프링 난사"
+  m_Name: "\uC2A4\uD504\uB9C1 \uB09C\uC0AC"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardName: "스프링 난사"
-  cardArt: {fileID: 0}
+  cardName: "\uC2A4\uD504\uB9C1 \uB09C\uC0AC"
+  cardArt: {fileID: 21300000, guid: a1a431cf04b9ba1469c21c377f0a244c, type: 3}
   rarity: 1
   cost: 2
   requireTension: 0
-  cardDescription: "뱃속에서 튕겨 나온 스프링이 사방으로 흩어진다."
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
+  cardDescription: "\uBC43\uC18D\uC5D0\uC11C \uD295\uACA8 \uB098\uC628 \uC2A4\uD504\uB9C1\uC774
+    \uC0AC\uBC29\uC73C\uB85C \uD769\uC5B4\uC9C4\uB2E4."
   diceList:
-  - diceName:
+  - diceName: 
     diceType: 0
     diceDetail: 0
     minRoll: 3
     maxRoll: 6
-    diceEffectDescription:
+    diceEffectDescription: 
     effects: []
-  - diceName:
+  - diceName: 
     diceType: 0
     diceDetail: 0
     minRoll: 3
     maxRoll: 6
-    diceEffectDescription:
+    diceEffectDescription: 
     effects: []
-  - diceName:
+  - diceName: 
     diceType: 0
     diceDetail: 1
     minRoll: 3
     maxRoll: 6
-    diceEffectDescription:
+    diceEffectDescription: 
     effects: []

@@ -19,6 +19,8 @@ MonoBehaviour:
   requireTension: 0
   exhaust: 0
   innate: 0
+  instant: 0
+  instantEffects: []
   cardDescription: "\uC816\uC740 \uCE7C\uB0A0\uC5D0 \uCCAB \uD587\uBE5B\uC774 \uBC88\uC9C4\uB2E4."
   diceList:
   - diceName: 

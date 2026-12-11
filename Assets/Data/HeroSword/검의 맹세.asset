@@ -10,30 +10,35 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
-  m_Name: "검의 맹세"
+  m_Name: "\uAC80\uC758 \uB9F9\uC138"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardName: "검의 맹세"
-  cardArt: {fileID: 0}
+  cardName: "\uAC80\uC758 \uB9F9\uC138"
+  cardArt: {fileID: 21300000, guid: bb41da404347acd41b85e23c05782218, type: 3}
   rarity: 2
   cost: 2
   requireTension: 0
-  cardDescription: "지켜야 할 것이 있던 시절의 자세."
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
+  cardDescription: "\uC9C0\uCF1C\uC57C \uD560 \uAC83\uC774 \uC788\uB358 \uC2DC\uC808\uC758
+    \uC790\uC138."
   diceList:
-  - diceName:
+  - diceName: 
     diceType: 1
     diceDetail: 3
     minRoll: 6
     maxRoll: 11
-    diceEffectDescription:
+    diceEffectDescription: 
     effects:
     - trigger: 1
       effect: 4
       amount: 2
       nextTurn: 1
-  - diceName:
+  - diceName: 
     diceType: 0
     diceDetail: 0
     minRoll: 7
     maxRoll: 12
-    diceEffectDescription:
+    diceEffectDescription: 
     effects: []

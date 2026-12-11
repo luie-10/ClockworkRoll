@@ -29,5 +29,6 @@ MonoBehaviour:
     effect: 7
     amount: 1
     nextTurn: 0
-  cardDescription: "\uAD00\uC808 \uD2C8\uC5D0 \uBD89\uC740 \uAC00\uB8E8\uB97C \uD55C \uC90C \uBFCC\uB9B0\uB2E4."
+  cardDescription: "\uAD00\uC808 \uD2C8\uC5D0 \uBD89\uC740 \uAC00\uB8E8\uB97C \uD55C
+    \uC90C \uBFCC\uB9B0\uB2E4."
   diceList: []

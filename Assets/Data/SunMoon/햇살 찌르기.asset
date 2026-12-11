@@ -10,14 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
-  m_Name: "햇살 찌르기"
+  m_Name: "\uD587\uC0B4 \uCC0C\uB974\uAE30"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardName: "햇살 찌르기"
-  cardArt: {fileID: 0}
+  cardName: "\uD587\uC0B4 \uCC0C\uB974\uAE30"
+  cardArt: {fileID: 21300000, guid: 21e25141941a24c4fa12243523dd7e24, type: 3}
   rarity: 1
   cost: 1
   requireTension: 0
-  cardDescription: "눈부신 틈으로 파고든다."
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
+  cardDescription: "\uB208\uBD80\uC2E0 \uD2C8\uC73C\uB85C \uD30C\uACE0\uB4E0\uB2E4."
   diceList:
   - diceName: 
     diceType: 0

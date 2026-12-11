@@ -76,9 +76,9 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
         // 프리팹에 저장된 글자도 게임 글꼴로
         foreach (Text t in GetComponentsInChildren<Text>(true)) UITheme.ApplyFont(t);
 
-        FitText(diceText, 12);
-        FitText(nameText, 14);
-        FitText(costText, 12);
+        FitText(diceText);
+        FitText(nameText);
+        FitText(costText);
     }
 
     /// <summary>
@@ -188,13 +188,13 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
             costText.transform.parent.SetAsLastSibling();
     }
 
-    private static void FitText(Text t, int minSize)
+    private static void FitText(Text t)
     {
         if (t == null) return;
         t.supportRichText = true;
         t.resizeTextForBestFit = true;
         t.resizeTextMaxSize = t.fontSize;
-        t.resizeTextMinSize = Mathf.Min(minSize, t.fontSize);
+        t.resizeTextMinSize = Mathf.Min(UITheme.MinTextSize, t.fontSize);   // 16 밑으로는 줄지 않는다
         t.horizontalOverflow = HorizontalWrapMode.Wrap;
         t.verticalOverflow = VerticalWrapMode.Truncate;
     }
@@ -248,10 +248,10 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
         {
             // 칸 = 시계판에서 차지하는 시간
             string rarityHex = ColorUtility.ToHtmlStringRGB(DiceInfo.RarityColor(d.rarity));
-            string meta = $"{DiceInfo.LengthLabel(d)} · <color=#{rarityHex}>{DiceInfo.RarityName(d.rarity)}</color>";
-            if (d.requireTension > 0) meta += $" · <color={UITheme.HexTension}>장력 {d.requireTension}</color>";
+            string meta = $"{DiceInfo.LengthLabel(d)}   <color=#{rarityHex}>{DiceInfo.RarityName(d.rarity)}</color>";
+            if (d.requireTension > 0) meta += $"   <color={UITheme.HexTension}>장력 {d.requireTension}</color>";
             string keys = DiceInfo.CardKeywords(d);
-            if (keys.Length > 0) meta += $" · <color={UITheme.HexGold}>{keys}</color>";
+            if (keys.Length > 0) meta += $"   <color={UITheme.HexGold}>{keys}</color>";
             metaText.text = meta;
         }
 

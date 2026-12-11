@@ -10,14 +10,19 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
-  m_Name: "녹슨 맹세"
+  m_Name: "\uB179\uC2A8 \uB9F9\uC138"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardName: "녹슨 맹세"
-  cardArt: {fileID: 0}
+  cardName: "\uB179\uC2A8 \uB9F9\uC138"
+  cardArt: {fileID: 21300000, guid: dd2ab285e2bb3c94892acaca7af1b23c, type: 3}
   rarity: 1
   cost: 1
   requireTension: 0
-  cardDescription: "지킬 사람은 없지만 자세는 남았다."
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
+  cardDescription: "\uC9C0\uD0AC \uC0AC\uB78C\uC740 \uC5C6\uC9C0\uB9CC \uC790\uC138\uB294
+    \uB0A8\uC558\uB2E4."
   diceList:
   - diceName: 
     diceType: 1

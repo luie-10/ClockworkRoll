@@ -286,11 +286,11 @@ public class ContentEditor : MonoBehaviour
         {
             case Tab.Cards:
                 foreach (CustomCard c in Lib.cards)
-                    Entry(c.id, Safe(c.name), $"{DiceInfo.RarityName(c.rarity)} · 기력 {c.cost} · {(c.instant ? "즉발" : $"칸 {c.dice.Count}개")}");
+                    Entry(c.id, Safe(c.name), $"{DiceInfo.RarityName(c.rarity)}   기력 {c.cost}   {(c.instant ? "즉발" : $"칸 {c.dice.Count}개")}");
                 break;
             case Tab.Enemies:
                 foreach (CustomEnemy e in Lib.enemies)
-                    Entry(e.id, Safe(e.name), $"체력 {e.maxHp} · {LookLabel(e.look)} · 덱 {e.deck.Count}장");
+                    Entry(e.id, Safe(e.name), $"체력 {e.maxHp}   {LookLabel(e.look)}   덱 {e.deck.Count}장");
                 break;
             case Tab.Stages:
                 foreach (CustomStage s in Lib.stages)
@@ -480,7 +480,7 @@ public class ContentEditor : MonoBehaviour
         string[] names = chars.ConvertAll(c => c.characterName).ToArray();
         int at = Mathf.Max(0, chars.IndexOf(DeckCharacter(d)));
         Cycle(Row("캐릭터"), names, at, i => { d.character = names[i]; BuildList(); });
-        Note("캐릭터의 체력 · 내성 · 물(수유) 같은 성질을 씁니다. 대전에서는 두 사람의 체력이 같습니다.");
+        Note("캐릭터의 체력, 내성, 물(수유) 같은 성질을 씁니다. 대전에서는 두 사람의 체력이 같습니다.");
 
         Section($"태엽판 ({d.cards.Count}/{DuelDeck.MaxCards}장)");
         CardRefList(d.cards);
@@ -504,7 +504,7 @@ public class ContentEditor : MonoBehaviour
         Toggle(kw, c.exhaust, "소멸", v => c.exhaust = v);
         Toggle(kw, c.innate, "선천", v => c.innate = v);
         Toggle(kw, c.instant, "즉발", v => { c.instant = v; Rebuild(); });
-        Note("소멸: 한 번 쓰면 이번 전투에서 사라짐 · 선천: 첫 손패에 반드시 · 즉발: 시계판에 놓지 않고 누르는 즉시 효과");
+        Note("소멸: 한 번 쓰면 이번 전투에서 사라짐, 선천: 첫 손패에 반드시, 즉발: 시계판에 놓지 않고 누르는 즉시 효과");
         Field(Row("설명", 84f), c.description, -1f, v => { c.description = v; Changed(); }, "태엽판에 적을 설명 (생략 가능)", true);
 
         if (c.instant)
@@ -516,7 +516,7 @@ public class ContentEditor : MonoBehaviour
         }
 
         Section("칸 (주사위)");
-        Note("칸마다 시계판의 한 시각에 놓여 굴립니다. 공격 칸(절단 · 천공 · 충격)과 수비 칸(방어 · 회피)이 맞물려 눈이 큰 쪽이 이깁니다.");
+        Note("칸마다 시계판의 한 시각에 놓여 굴립니다. 공격 칸(절단, 천공, 충격)과 수비 칸(방어, 회피)이 맞물려 눈이 큰 쪽이 이깁니다.");
         for (int i = 0; i < c.dice.Count; i++)
         {
             int k = i;
@@ -632,7 +632,7 @@ public class ContentEditor : MonoBehaviour
         Btn(Row(null), "+ 추가 특성", 200f, () => { e.extraTraits.Add(new EnemyTraitEntry { trait = EnemyTrait.Shell, amount = 1 }); Rebuild(); });
 
         Section("내성 (맞을 때 피해 배율)");
-        RectTransform res = Row("절단 · 천공 · 충격");
+        RectTransform res = Row("절단, 천공, 충격");
         Cycle(res, ResistLabels, (int)e.resistance.slash, v => e.resistance.slash = (Resistance)v, 108f);
         Cycle(res, ResistLabels, (int)e.resistance.thrust, v => e.resistance.thrust = (Resistance)v, 108f);
         Cycle(res, ResistLabels, (int)e.resistance.blunt, v => e.resistance.blunt = (Resistance)v, 108f);
@@ -693,7 +693,7 @@ public class ContentEditor : MonoBehaviour
                 int idx = Mathf.Max(0, models.FindIndex(m => m.key == e.model));
                 Cycle(Row("모델"), models.ConvertAll(m => m.label).ToArray(), idx, v => e.model = models[v].key, 220f);
                 FloatField(Row("크기"), e.modelScale, 0.5f, 2f, 0.05f, v => e.modelScale = v);
-                Note("모델의 생김새와 동작(베기 · 찌르기 · 쓰러짐 …)은 그대로, 체력 · 덱 · 특성은 여기서 정한 대로.");
+                Note("모델의 생김새와 동작(베기, 찌르기, 쓰러짐 …)은 그대로, 체력, 덱, 특성은 여기서 정한 대로.");
                 break;
             }
             case CustomLook.Parts3D:
@@ -715,8 +715,8 @@ public class ContentEditor : MonoBehaviour
     private void PartsForm(CustomEnemy e)
     {
         FloatField(Row("전체 크기"), e.partsScale, 0.5f, 2f, 0.05f, v => e.partsScale = v);
-        Note("좌표: X = 앞(-, 플레이어 쪽) / 뒤(+) · Y = 높이 (바닥 0) · Z = 카메라 쪽(-) / 안쪽(+). 크기는 실제 크기.\n" +
-             "동작: 몸통이 숙이고 · 앞팔이 휘두르고(무기도 함께) · 머리가 끄덕입니다. 미리보기 아래 버튼으로 확인하세요.");
+        Note("좌표: X = 앞(-, 플레이어 쪽) / 뒤(+), Y = 높이 (바닥 0), Z = 카메라 쪽(-) / 안쪽(+). 크기는 실제 크기.\n" +
+             "동작: 몸통이 숙이고, 앞팔이 휘두르고(무기도 함께), 머리가 끄덕입니다. 미리보기 아래 버튼으로 확인하세요.");
 
         if (e.parts.Count == 0)
         {
@@ -736,7 +736,7 @@ public class ContentEditor : MonoBehaviour
             if (i != selPart)
             {
                 RectTransform r = Row(null, 40f);
-                Button b = Btn(r, $"부품 {i + 1}   {ShapeLabels[(int)p.shape]} · {GroupLabels[(int)p.group]} · {FinishLabels[(int)p.finish]}", -1f, () => { selPart = k; Rebuild(); });
+                Button b = Btn(r, $"부품 {i + 1}   {ShapeLabels[(int)p.shape]}   {GroupLabels[(int)p.group]}   {FinishLabels[(int)p.finish]}", -1f, () => { selPart = k; Rebuild(); });
                 Text t = b.GetComponentInChildren<Text>();
                 t.alignment = TextAnchor.MiddleLeft; t.fontSize = 18; t.fontStyle = FontStyle.Normal;
                 t.rectTransform.offsetMin = new Vector2(52f, 0f);
@@ -866,7 +866,7 @@ public class ContentEditor : MonoBehaviour
         foreach (CardData c in CustomContent.BuiltinCards)
         {
             string r = CustomContent.Ref(c);
-            items.Add(new PickItem { label = c.cardName, sub = $"{DiceInfo.RarityName(c.rarity)} · 기력 {c.cost} · {DiceInfo.Summary(c)}", pick = () => onPick(r) });
+            items.Add(new PickItem { label = c.cardName, sub = $"{DiceInfo.RarityName(c.rarity)}   기력 {c.cost}   {DiceInfo.Summary(c)}", pick = () => onPick(r) });
         }
         OpenPicker("태엽판 고르기", items);
     }
@@ -877,12 +877,12 @@ public class ContentEditor : MonoBehaviour
         foreach (CustomEnemy e in Lib.enemies)
         {
             string r = CustomContent.Ref(e);
-            items.Add(new PickItem { label = "★ " + Safe(e.name), sub = $"직접 만든 것 · 체력 {e.maxHp} · {LookLabel(e.look)}", pick = () => onPick(r) });
+            items.Add(new PickItem { label = "★ " + Safe(e.name), sub = $"직접 만든 것   체력 {e.maxHp}   {LookLabel(e.look)}", pick = () => onPick(r) });
         }
         foreach (EnemyData e in CustomContent.BuiltinEnemies)
         {
             string r = CustomContent.Ref(e);
-            string trait = e.trait != EnemyTrait.None ? " · " + EnemyTypeInfo.Name(e.trait) : "";
+            string trait = e.trait != EnemyTrait.None ? "   " + EnemyTypeInfo.Name(e.trait) : "";
             items.Add(new PickItem { label = e.enemyName, sub = $"체력 {e.maxHp}{trait}{(e.modelPrefab != null ? " · 3D" : "")}", pick = () => onPick(r) });
         }
         OpenPicker("적 고르기", items);
@@ -1072,7 +1072,7 @@ public class ContentEditor : MonoBehaviour
                 previewText.text = CardTooltip.BuildText(cardTemp, null);
                 if (cardTex != null) Destroy(cardTex);
                 if (cardSprite != null) Destroy(cardSprite);
-                cardTex = Illustrator.DrawCard(cardTemp).ToTexture("CardPreview");
+                cardTex = CardPainter.Draw(cardTemp);
                 cardSprite = Sprite.Create(cardTex, new Rect(0, 0, cardTex.width, cardTex.height), new Vector2(0.5f, 0.5f));
                 cardArt.sprite = cardSprite;
                 break;
@@ -1158,10 +1158,10 @@ public class ContentEditor : MonoBehaviour
     {
         string s = $"<size=24><b>{Safe(e.name)}</b></size>   <color={UITheme.HexGood}>체력 {e.maxHp}</color> · 라운드당 행동 {e.actions}";
         string b = EnemyTypeInfo.Name(e.behavior);
-        s += $"\n<color={UITheme.HexBrass}>행동</color> {(b.Length > 0 ? b : "무작위")} <color={UITheme.HexDim}>— {(EnemyTypeInfo.Describe(e.behavior).Length > 0 ? EnemyTypeInfo.Describe(e.behavior) : "아무 시각에나")}</color>";
-        if (e.trait != EnemyTrait.None) s += $"\n<color={UITheme.HexBrass}>특성</color> {EnemyTypeInfo.Name(e.trait)} <color={UITheme.HexDim}>— {EnemyTypeInfo.Describe(e.trait, e.traitAmount)}</color>";
+        s += $"\n<color={UITheme.HexBrass}>행동</color> {(b.Length > 0 ? b : "무작위")} <color={UITheme.HexDim}>  {(EnemyTypeInfo.Describe(e.behavior).Length > 0 ? EnemyTypeInfo.Describe(e.behavior) : "아무 시각에나")}</color>";
+        if (e.trait != EnemyTrait.None) s += $"\n<color={UITheme.HexBrass}>특성</color> {EnemyTypeInfo.Name(e.trait)} <color={UITheme.HexDim}>  {EnemyTypeInfo.Describe(e.trait, e.traitAmount)}</color>";
         foreach (EnemyTraitEntry x in e.extraTraits)
-            if (x.trait != EnemyTrait.None) s += $"\n<color={UITheme.HexBrass}>특성</color> {EnemyTypeInfo.Name(x.trait)} <color={UITheme.HexDim}>— {EnemyTypeInfo.Describe(x.trait, x.amount)}</color>";
+            if (x.trait != EnemyTrait.None) s += $"\n<color={UITheme.HexBrass}>특성</color> {EnemyTypeInfo.Name(x.trait)} <color={UITheme.HexDim}>  {EnemyTypeInfo.Describe(x.trait, x.amount)}</color>";
         s += $"\n<color={UITheme.HexBrass}>내성</color> 절단 <color={ResistanceSet.ColorHex(e.resistance.slash)}>{ResistanceSet.Label(e.resistance.slash)}</color> · " +
              $"천공 <color={ResistanceSet.ColorHex(e.resistance.thrust)}>{ResistanceSet.Label(e.resistance.thrust)}</color> · " +
              $"충격 <color={ResistanceSet.ColorHex(e.resistance.blunt)}>{ResistanceSet.Label(e.resistance.blunt)}</color>";
@@ -1185,7 +1185,7 @@ public class ContentEditor : MonoBehaviour
             curve[Mathf.Clamp(cost, 0, 4)]++;
             if (c != null) custom++;
         }
-        t += $"\n<color={UITheme.HexBrass}>기력</color> 0: {curve[0]} · 1: {curve[1]} · 2: {curve[2]} · 3: {curve[3]} · 4+: {curve[4]}";
+        t += $"\n<color={UITheme.HexBrass}>기력</color> 0: {curve[0]}   1: {curve[1]}   2: {curve[2]}   3: {curve[3]}   4+: {curve[4]}";
         if (custom > 0) t += $"\n<color={UITheme.HexBrass}>직접 만든 태엽판</color> {custom}장";
         return t;
     }
@@ -1194,7 +1194,7 @@ public class ContentEditor : MonoBehaviour
     {
         string t = $"<size=24><b>{Safe(s.name)}</b></size>\n<color={UITheme.HexBrass}>배경</color> {BackdropLabels[(int)s.backdrop]}";
         for (int i = 0; i < s.enemies.Count; i++) t += $"\n<color={UITheme.HexEnemy}>[{i + 1}]</color> {CustomContent.EnemyName(s.enemies[i].enemy)}";
-        if (s.enemies.Count == 0) t += $"\n<color={UITheme.HexBad}>적이 없습니다 — 적을 세워야 싸울 수 있습니다.</color>";
+        if (s.enemies.Count == 0) t += $"\n<color={UITheme.HexBad}>적이 없습니다. 적을 세워야 싸울 수 있습니다.</color>";
         t += $"\n<color={UITheme.HexBrass}>플레이어 덱</color> {(s.customDeck && s.deck.Count > 0 ? $"직접 고른 {s.deck.Count}장" : "시작 덱")}";
         return t;
     }

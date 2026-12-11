@@ -604,7 +604,7 @@ public class GameManager : MonoBehaviour
     {
         string where = string.IsNullOrEmpty(s.chapterTitle) ? $"{s.chapterIndex + 1}번째 장" : s.chapterTitle;
         if (s.onRoute) where += " 뒤 갈래길";
-        return $"{where} · 체력 {s.hp}/{s.maxHp} · 태엽판 {s.deck.Count}장";
+        return $"{where}   체력 {s.hp}/{s.maxHp}   태엽판 {s.deck.Count}장";
     }
 
     /// <summary>갈래길 지도에서 칸 하나를 마칠 때마다 RouteScreen이 부른다 (seed = 지도의 씨앗, path = 지나온 칸)</summary>
@@ -904,7 +904,7 @@ public class GameManager : MonoBehaviour
     {
         List<string> parts = new List<string>();
         foreach (KeyValuePair<EndlessConstraint, int> kv in Constraints) parts.Add(kv.Value > 1 ? $"{kv.Key.name} {kv.Value}" : kv.Key.name);
-        return parts.Count > 0 ? string.Join(" · ", parts) : "없음";
+        return parts.Count > 0 ? string.Join(", ", parts) : "없음";
     }
 
     /// <summary>이번 회차 보스 무대 (디버그 창이 보여 준다)</summary>

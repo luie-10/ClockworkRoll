@@ -17,7 +17,12 @@ MonoBehaviour:
   rarity: 1
   cost: 1
   requireTension: 0
-  cardDescription: "\uBB3C\uB54C \uB080 \uC9D1\uAC8C\uAC00 \uB290\uB9BF\uB290\uB9BF, \uAE4A\uAC8C \uBB38\uB2E4."
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
+  cardDescription: "\uBB3C\uB54C \uB080 \uC9D1\uAC8C\uAC00 \uB290\uB9BF\uB290\uB9BF,
+    \uAE4A\uAC8C \uBB38\uB2E4."
   diceList:
   - diceName: 
     diceType: 0

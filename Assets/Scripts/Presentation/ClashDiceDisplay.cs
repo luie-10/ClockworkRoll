@@ -79,7 +79,7 @@ public class ClashDiceDisplay : MonoBehaviour
 
         if (die == null)
         {
-            SetBigColors(new Color(0.4f, 0.4f, 0.4f));
+            SetBigColors(UITheme.Alpha(UITheme.Fx.DieLost * 0.73f, 1f));
             bigNumber.text = "-";
             rangeText.text = "";
             yield return new WaitForSeconds(duration);
@@ -114,8 +114,8 @@ public class ClashDiceDisplay : MonoBehaviour
         bigNumber.text = finalValue.ToString();
         if (bonus != 0)
         {
-            // 보정이 붙으면 금색(+) / 보라색(-) 숫자와 옆에 보정값 (상성·탄력·풀림·견고 등)
-            Color bonusColor = bonus > 0 ? new Color(1f, 0.85f, 0.2f, alpha) : new Color(0.75f, 0.55f, 1f, alpha);
+            // 보정이 붙으면 금색(+) / 보라색(-) 숫자와 옆에 보정값 (회피·탄력·풀림·견고 등)
+            Color bonusColor = UITheme.Alpha(bonus > 0 ? UITheme.Fx.BonusUp : UITheme.Fx.BonusDown, alpha);
             bigNumber.color = bonusColor;
             boostText.color = bonusColor;
             boostText.text = bonus > 0 ? $"+{bonus}" : bonus.ToString();
@@ -134,11 +134,11 @@ public class ClashDiceDisplay : MonoBehaviour
                 bigFill.color = new Color(1f, 1f, 1f, 0.35f * alpha);
                 yield return Punch(bigHex, BigHexSize, 1.3f, 0.2f);
                 bigRing.color = baseRing;
-                bigFill.color = new Color(0.07f, 0.07f, 0.09f, 0.9f * alpha);
+                bigFill.color = UITheme.Alpha(UITheme.Fx.DieFace, 0.9f * alpha);
                 break;
 
             case Result.Lose:
-                bigNumber.color = new Color(0.55f, 0.55f, 0.55f, alpha);
+                bigNumber.color = UITheme.Alpha(UITheme.Fx.DieLost, alpha);
                 yield return Shake(bigHex, 0.06f, 0.22f);
                 SetBigAlpha(0.35f);
                 break;
@@ -198,7 +198,7 @@ public class ClashDiceDisplay : MonoBehaviour
         bigHex.SetParent(transform, false);
         bigHex.localPosition = new Vector3(left + BigHexSize * 0.5f, 0.3f, 0f);
         bigHex.localScale = Vector3.one * BigHexSize;
-        bigFill = NewSprite(bigHex, HexFill(), new Color(0.07f, 0.07f, 0.09f, 0.9f), 10);
+        bigFill = NewSprite(bigHex, HexFill(), UITheme.Fx.DieFace, 10);
         bigRing = NewSprite(bigHex, HexRing(), Color.white, 11);
 
         // 숫자는 회전하지 않도록 bigHex가 아닌 루트에 둔다
@@ -219,7 +219,7 @@ public class ClashDiceDisplay : MonoBehaviour
             slot.localScale = Vector3.one * SlotHexSize;
 
             Color c = die != null ? TypeColor(die.diceDetail) : Color.gray;
-            slotFills.Add(NewSprite(slot, HexFill(), new Color(0.07f, 0.07f, 0.09f, 0.9f), 10));
+            slotFills.Add(NewSprite(slot, HexFill(), UITheme.Fx.DieFace, 10));
             slotRings.Add(NewSprite(slot, HexRing(), c, 11));
             slotGlyphs.Add(NewText(transform, die != null ? TypeGlyph(die.diceDetail) : "?",
                 new Vector3(slot.localPosition.x, 0.22f, -0.01f), 0.02f, 64, TextAnchor.MiddleCenter, c, 12));
@@ -253,7 +253,7 @@ public class ClashDiceDisplay : MonoBehaviour
     private void SetBigColors(Color typeColor)
     {
         bigRing.color = new Color(typeColor.r, typeColor.g, typeColor.b, alpha);
-        bigFill.color = new Color(0.07f, 0.07f, 0.09f, 0.9f * alpha);
+        bigFill.color = UITheme.Alpha(UITheme.Fx.DieFace, 0.9f * alpha);
         bigNumber.color = new Color(1f, 1f, 1f, alpha);
     }
 
@@ -375,11 +375,11 @@ public class ClashDiceDisplay : MonoBehaviour
     {
         switch (detail)
         {
-            case DiceDetail.Slash:  return new Color(1f, 0.38f, 0.32f);
-            case DiceDetail.Thrust: return new Color(1f, 0.62f, 0.25f);
-            case DiceDetail.Blunt:  return new Color(1f, 0.86f, 0.32f);
-            case DiceDetail.Guard:  return new Color(0.38f, 0.64f, 1f);
-            case DiceDetail.Evade:  return new Color(0.4f, 0.92f, 0.58f);
+            case DiceDetail.Slash:  return UITheme.Fx.DieSlash;
+            case DiceDetail.Thrust: return UITheme.Fx.DieThrust;
+            case DiceDetail.Blunt:  return UITheme.Fx.DieBlunt;
+            case DiceDetail.Guard:  return UITheme.Fx.DieGuard;
+            case DiceDetail.Evade:  return UITheme.Fx.DieEvade;
             default:                return Color.white;
         }
     }

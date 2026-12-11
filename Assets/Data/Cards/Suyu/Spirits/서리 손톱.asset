@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: "\uC11C\uB9AC \uC190\uD1B1"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
   cardName: "\uC11C\uB9AC \uC190\uD1B1"
-  cardArt: {fileID: 0}
+  cardArt: {fileID: 21300000, guid: 9ae072c4eb980ef469b2e3df6e4ef858, type: 3}
   rarity: 0
   cost: 1
   requireTension: 0
@@ -28,7 +28,7 @@ MonoBehaviour:
     diceDetail: 0
     minRoll: 2
     maxRoll: 5
-    diceEffectDescription: "[적중시] 풀림 1"
+    diceEffectDescription: "[\uC801\uC911\uC2DC] \uD480\uB9BC 1"
     effects:
     - trigger: 0
       effect: 6

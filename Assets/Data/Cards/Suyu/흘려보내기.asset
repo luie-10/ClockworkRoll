@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: "\uD758\uB824\uBCF4\uB0B4\uAE30"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
   cardName: "\uD758\uB824\uBCF4\uB0B4\uAE30"
-  cardArt: {fileID: 0}
+  cardArt: {fileID: 21300000, guid: a1e13560438379b40a0a462985a5c717, type: 3}
   rarity: 0
   cost: 1
   requireTension: 0
@@ -28,7 +28,7 @@ MonoBehaviour:
     diceDetail: 4
     minRoll: 2
     maxRoll: 6
-    diceEffectDescription: "[맞물림 승리시] 물 +1"
+    diceEffectDescription: "[\uB9DE\uBB3C\uB9BC \uC2B9\uB9AC\uC2DC] \uBB3C +1"
     effects:
     - trigger: 1
       effect: 34

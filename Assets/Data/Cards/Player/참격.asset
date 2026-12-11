@@ -12,11 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
   m_Name: "\uCC38\uACA9"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardName: "절단"
-  cardArt: {fileID: 21300000, guid: 81a1a6058e0dee649afaf45b6f945a2b, type: 3}
+  cardName: "\uC808\uB2E8"
+  cardArt: {fileID: 21300000, guid: b5a591cceb8e97a4abaeb758f532a86f, type: 3}
   rarity: 0
   cost: 1
   requireTension: 0
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
   cardDescription: 
   diceList:
   - diceName: 

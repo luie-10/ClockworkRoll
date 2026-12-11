@@ -175,7 +175,7 @@ public class VictoryScreen : MonoBehaviour
             bool again = ownedSources != null && ownedSources.Contains(card.cardName);
             string text =
                 $"<size=26><b>{card.cardName}</b></size>\n" +
-                $"<color={rarityHex}>{DiceInfo.RarityName(card.rarity)}</color> · <color={UITheme.HexKi}>기력 {card.cost}</color> · <color={UITheme.HexGold}>{DiceInfo.LengthLabel(card)}</color>\n\n" +
+                $"<color={rarityHex}>{DiceInfo.RarityName(card.rarity)}</color>   <color={UITheme.HexKi}>기력 {card.cost}</color>   <color={UITheme.HexGold}>{DiceInfo.LengthLabel(card)}</color>\n\n" +
                 DiceInfo.Detail(card, "") +
                 (again ? $"\n\n<color={UITheme.HexAbsorb}>이미 삼킨 기억 (뒤틀림 +1)</color>" : $"\n\n<color={UITheme.HexAbsorb}>삼키면 뒤틀림 1</color>");
 
@@ -186,7 +186,7 @@ public class VictoryScreen : MonoBehaviour
             CardHover hover = frame.gameObject.AddComponent<CardHover>();
             hover.card = card;
             label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = 12;
+            label.resizeTextMinSize = UITheme.MinTextSize;
             label.resizeTextMaxSize = 19;
             label.verticalOverflow = VerticalWrapMode.Truncate;
         }
@@ -238,7 +238,7 @@ public class VictoryScreen : MonoBehaviour
         confirmLabel.text = !ready ? (pickCount > 1 ? $"0 / {pickCount}장 선택" : "1장 고르기")
                           : pickCount > 1 ? $"흡수 ({picked.Count}/{pickCount}장)" : "흡수";
         hintText.text = pool.Count > 6
-            ? $"마우스를 올리면 자세히 · 클릭해서 고르기 · <color={UITheme.HexBrass}>마우스 휠로 스크롤해서 더 보기</color>"
+            ? $"마우스를 올리면 자세히, 클릭해서 고르기, <color={UITheme.HexBrass}>마우스 휠로 스크롤해서 더 보기</color>"
             : "마우스를 올리면 자세히 · 클릭해서 고르기";
     }
 

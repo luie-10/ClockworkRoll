@@ -9,7 +9,7 @@ namespace RuinaTest
     // [단독 테스트 부트스트래퍼 — 단일 파일, 외부 의존성 0]
     //
     // 프로젝트의 다른 스크립트가 하나도 없어도 이 파일 하나만으로
-    // 핵심 시스템 전체(기력 / 타입 상성 / 동점 무효 / 흡수 / 뒤틀림 / 감정 단계)
+    // 핵심 시스템 전체(기력 / 동점 무효 / 흡수 / 뒤틀림 / 감정 단계)
     // 가 콘솔 로그 + 3D 큐브 연출로 돌아간다.
     //
     // 사용법:
@@ -39,7 +39,7 @@ namespace RuinaTest
         public int handLimit = 5;
         public int startKi = 3;
         public int kiPerTurn = 1;
-        public int typeBonus = 2;               // 상성 우위 굴림 보정
+        public int typeBonus = 2;               // 회피가 공격을 상대로 할 때 굴림 보정
         public float corruptionBaseChance = 0.2f; // 뒤틀림 발동 기본 확률
         public int corruptionBaseDamage = 2;      // 뒤틀림 발동 기본 피해
 
@@ -66,7 +66,7 @@ namespace RuinaTest
         private IEnumerator StoryRoutine()
         {
             Log("=== 인트로 대사 ===");
-            yield return Say("안내", "단독 테스트다. 기력·타입 상성·동점 무효·흡수·뒤틀림을 여기서 확인한다.");
+            yield return Say("안내", "단독 테스트다. 기력·동점 무효·흡수·뒤틀림을 여기서 확인한다.");
             yield return Say("안내", "전투에서 승리하면 적의 책장이 ❖ 흡수되고, 사용 시 뒤틀림이 발동할 수 있다.");
 
             yield return BattleRoutine();
@@ -241,13 +241,6 @@ namespace RuinaTest
             if (theirs == null) return Mathf.Max(roll, 0);
 
             bool theirsAttack = IsAttack(theirs.kind);
-
-            // 공격 대 공격: 절단 > 천공 > 충격 > 절단 순환 우위 보정
-            if (IsAttack(mine.kind) && theirsAttack && Beats(mine.kind, theirs.kind))
-            {
-                roll += typeBonus;
-                Log($"  → {mine.kind}은(는) {theirs.kind}에 강하다! 굴림 +{typeBonus}");
-            }
 
             // 회피: 상대 공격 주사위를 상대로 굴림 보정
             if (mine.kind == TDiceKind.Evade && theirsAttack)
@@ -439,13 +432,6 @@ namespace RuinaTest
                 if (IsAttack(die.kind)) return true;
             }
             return false;
-        }
-
-        private static bool Beats(TDiceKind a, TDiceKind b)
-        {
-            return (a == TDiceKind.Slash && b == TDiceKind.Thrust) ||
-                   (a == TDiceKind.Thrust && b == TDiceKind.Blunt) ||
-                   (a == TDiceKind.Blunt && b == TDiceKind.Slash);
         }
 
         private static string Kind(TDie die)

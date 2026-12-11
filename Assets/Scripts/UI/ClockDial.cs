@@ -134,7 +134,7 @@ public class ClockDial : MonoBehaviour
         overlay.SetActive(focus > 0f);
         if (focus > 0f)
         {
-            blur.color = new Color(0.6f, 0.64f, 0.72f, BlurAlpha * t);
+            blur.color = UITheme.Alpha(UITheme.Fx.DialBlur, BlurAlpha * t);
             blur.raycastTarget = open;
         }
     }
@@ -205,9 +205,9 @@ public class ClockDial : MonoBehaviour
     private static readonly Color ringIdle = UITheme.Alpha(UITheme.Brass, 0.55f);     // 칸 둘레의 얇은 황동 테
     private static readonly Color hourInk = Color.Lerp(UITheme.TextMain, UITheme.BrassBright, 0.5f);   // 숫자: 황동 기가 도는 글자색
     // 밤 칸 (7~12시): 푸른 기가 도는 바탕 · 테 · 숫자 — 아침 칸(1~6시)은 원래의 황동빛
-    private static readonly Color nightCell = Color.Lerp(UITheme.Raised, new Color(0.12f, 0.16f, 0.34f, 0.98f), 0.6f);
-    private static readonly Color nightRing = new Color(0.56f, 0.66f, 1f, 0.55f);
-    private static readonly Color nightInk = new Color(0.72f, 0.8f, 1f);
+    private static readonly Color nightCell = Color.Lerp(UITheme.Raised, UITheme.Fx.NightCell, 0.6f);
+    private static readonly Color nightRing = UITheme.Fx.NightRing;
+    private static readonly Color nightInk = UITheme.Fx.NightInk;
     private static readonly Color spentColor = UITheme.Spent;
     private static readonly Color enemyColor = UITheme.Enemy;
     private static readonly Color playerColor = UITheme.Player;
@@ -216,16 +216,16 @@ public class ClockDial : MonoBehaviour
     private static readonly Color validColor = UITheme.Alpha(UITheme.Good, 0.95f);
     private static readonly Color invalidColor = UITheme.Alpha(UITheme.Danger, 0.95f);
 
-    // 칸 상태 표시: 적 공격 = 빨간 테 · "!" / 맞물림 = 금빛 · "맞물림" + 두 패를 잇는 선 / 내 일방 공격 = 파란 "→"
-    private static readonly Color enemyAttackRing = new Color(1f, 0.22f, 0.18f);
-    private static readonly Color enemyAttackGlow = new Color(1f, 0.2f, 0.15f, 0.42f);
+    // 칸 상태 표시: 적 공격 = 빨간 테 · "!" / 맞물림 = 금빛 · "맞물림" + 두 패를 잇는 선 / 내 일방 공격 = 파란 "일방"
+    private static readonly Color enemyAttackRing = UITheme.Fx.EnemyAttackRing;
+    private static readonly Color enemyAttackGlow = UITheme.Fx.EnemyAttackGlow;
 
     private class Cell
     {
         public Image bg, enemyDot, playerDot;
         public Image ring, glow, enemyRing, playerRing;   // 칸 테두리 / 빛무리 / 주사위 패의 편 가름 테
         public Image link;                                // 맞물림: 적 패와 내 패를 잇는 선
-        public Text hourText, enemyTag, playerTag, badge; // badge = 칸 바깥의 상태 표시 (맞물림 / ! / →)
+        public Text hourText, enemyTag, playerTag, badge; // badge = 칸 바깥의 상태 표시 (맞물림 / ! / 일방)
         public Vector2 dir;   // 시계 중심에서 이 칸으로 향하는 방향 (패를 바깥 = 적 / 안쪽 = 나로 나눠 놓는다)
         public Color idleBg, idleRing, ink;   // 아침 칸 / 밤 칸의 평소 색
     }
@@ -324,7 +324,7 @@ public class ClockDial : MonoBehaviour
         infoText.raycastTarget = false;
         infoText.horizontalOverflow = HorizontalWrapMode.Wrap;
         infoText.resizeTextForBestFit = true;
-        infoText.resizeTextMinSize = 12;
+        infoText.resizeTextMinSize = UITheme.MinTextSize;
         infoText.resizeTextMaxSize = 18;
         infoText.color = UITheme.TextMain;
 
@@ -380,17 +380,19 @@ public class ClockDial : MonoBehaviour
         c.badge.rectTransform.anchoredPosition = pos + c.dir * (SocketSize * 0.5f + 13f + Mathf.Abs(c.dir.x) * 16f);
         c.badge.raycastTarget = false;
 
-        // 주사위 패: 둘레 색 = 누구의 주사위인가 (빨강 = 적, 파랑 = 나), 안쪽 색 = 주사위 종류
-        c.enemyDot = BuildToken(t, "Enemy", 22f, enemyColor, out c.enemyRing, out c.enemyTag);
-        c.playerDot = BuildToken(t, "Player", -22f, playerColor, out c.playerRing, out c.playerTag);
+        // 주사위 패: 둘레 = 누구의 주사위인가 (적 = 빨간 마름모, 나 = 파란 동그라미: 색을 못 가려도 모양으로), 안쪽 색 = 주사위 종류
+        c.enemyDot = BuildToken(t, "Enemy", 22f, enemyColor, true, out c.enemyRing, out c.enemyTag);
+        c.playerDot = BuildToken(t, "Player", -22f, playerColor, false, out c.playerRing, out c.playerTag);
         return c;
     }
 
-    private static Image BuildToken(Transform cell, string name, float y, Color side, out Image ring, out Text tag)
+    private static Image BuildToken(Transform cell, string name, float y, Color side, bool diamond, out Image ring, out Text tag)
     {
-        ring = NewImage(name + "Ring", cell, ProceduralSprites.Circle(), side);
+        Sprite shape = diamond ? ProceduralSprites.Square() : ProceduralSprites.Circle();
+        ring = NewImage(name + "Ring", cell, shape, side);
         ring.rectTransform.anchoredPosition = new Vector2(0f, y);
-        Image dark = NewImage("Gap", ring.transform, ProceduralSprites.Circle(), UITheme.Alpha(UITheme.Backdrop, 1f));   // 테와 패 사이의 가는 틈
+        if (diamond) ring.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);   // 네모를 45도 돌려 마름모
+        Image dark = NewImage("Gap", ring.transform, shape, UITheme.Alpha(UITheme.Backdrop, 1f));   // 테와 패 사이의 가는 틈
         dark.rectTransform.anchorMin = Vector2.zero;
         dark.rectTransform.anchorMax = Vector2.one;
         dark.rectTransform.offsetMin = new Vector2(2f, 2f);
@@ -503,7 +505,7 @@ public class ClockDial : MonoBehaviour
         return $"<color={DiceInfo.ColorHex(die.diceDetail)}>{DiceInfo.Name(die.diceDetail)} {min}~{max}</color>";
     }
 
-    /// <summary>맞물림 예측 한 줄: "3시 내 천공 4~8 (상성 +2) vs 적 충격 3~5 → 승률 62%"</summary>
+    /// <summary>맞물림 예측 한 줄: "3시 내 천공 4~8 (탄력 +2) vs 적 충격 3~5 → 승률 62%"</summary>
     public static string ForecastLine(int hour, BattleManager.HourForecast f)
     {
         if (f.mine == null) return "";
@@ -598,7 +600,7 @@ public class ClockDial : MonoBehaviour
             if (c.link.enabled) c.link.color = odds ?? clashColor;
 
             // 칸 바깥 표시
-            c.badge.text = clash ? "맞물림" : foeAttack ? "!" : myFree ? "→" : "";
+            c.badge.text = clash ? "맞물림" : foeAttack ? "!" : myFree ? "일방" : "";
             c.badge.color = clash ? (odds ?? clashColor) : foeAttack ? enemyAttackRing : playerColor;
 
             c.bg.color = inPreview ? (previewOk ? validColor : invalidColor)

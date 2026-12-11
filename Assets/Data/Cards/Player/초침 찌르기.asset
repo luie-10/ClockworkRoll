@@ -17,6 +17,10 @@ MonoBehaviour:
   rarity: 0
   cost: 0
   requireTension: 0
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
   cardDescription: "\uCD08\uCE68\uCC98\uB7FC \uAC00\uB298\uACE0 \uBE60\uB974\uAC8C.
     \uCCAB \uCC0C\uB974\uAE30\uAC00 \uAE38\uC744 \uB0B4\uBA74 \uB450 \uBC88\uC9F8\uAC00
     \uAE4A\uC774 \uB4E4\uC5B4\uAC04\uB2E4."

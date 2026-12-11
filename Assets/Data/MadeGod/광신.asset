@@ -10,14 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
-  m_Name: "광신"
+  m_Name: "\uAD11\uC2E0"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardName: "광신"
-  cardArt: {fileID: 0}
+  cardName: "\uAD11\uC2E0"
+  cardArt: {fileID: 21300000, guid: 47e6f6f3dc73dc7439b9d86146032960, type: 3}
   rarity: 1
   cost: 1
   requireTension: 0
-  cardDescription: "아픔도 은총이다."
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
+  cardDescription: "\uC544\uD514\uB3C4 \uC740\uCD1D\uC774\uB2E4."
   diceList:
   - diceName: 
     diceType: 1

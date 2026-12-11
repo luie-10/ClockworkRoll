@@ -10,14 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
-  m_Name: "향로 휘두르기"
+  m_Name: "\uD5A5\uB85C \uD718\uB450\uB974\uAE30"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardName: "향로 휘두르기"
-  cardArt: {fileID: 0}
+  cardName: "\uD5A5\uB85C \uD718\uB450\uB974\uAE30"
+  cardArt: {fileID: 21300000, guid: ca5a753e1ac15334cbe120ad3fad0809, type: 3}
   rarity: 1
   cost: 1
   requireTension: 0
-  cardDescription: "녹 냄새 나는 향이 퍼진다."
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
+  cardDescription: "\uB179 \uB0C4\uC0C8 \uB098\uB294 \uD5A5\uC774 \uD37C\uC9C4\uB2E4."
   diceList:
   - diceName: 
     diceType: 0

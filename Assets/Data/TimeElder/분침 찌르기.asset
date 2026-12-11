@@ -10,14 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
-  m_Name: "분침 찌르기"
+  m_Name: "\uBD84\uCE68 \uCC0C\uB974\uAE30"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardName: "분침 찌르기"
-  cardArt: {fileID: 0}
+  cardName: "\uBD84\uCE68 \uCC0C\uB974\uAE30"
+  cardArt: {fileID: 21300000, guid: 8e34f29c3a7451f48ab051922587d15a, type: 3}
   rarity: 2
   cost: 2
   requireTension: 0
-  cardDescription: "바늘 끝은 언제나 정확하다."
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
+  cardDescription: "\uBC14\uB298 \uB05D\uC740 \uC5B8\uC81C\uB098 \uC815\uD655\uD558\uB2E4."
   diceList:
   - diceName: 
     diceType: 0

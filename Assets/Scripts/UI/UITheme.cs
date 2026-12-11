@@ -54,12 +54,70 @@ public static class UITheme
     public static readonly Color Enemy = new Color(1f, 0.45f, 0.36f);                   // 적의 것
     public static readonly Color Good = new Color(0.4f, 0.86f, 0.5f);                   // 가능 · 회복
     public static readonly Color Bad = new Color(1f, 0.38f, 0.32f);                     // 불가 · 손해
-    public static readonly Color Danger = new Color(0.62f, 0.2f, 0.18f);                // 위험한 버튼의 면
+    public static readonly Color Danger = new Color(0.62f, 0.2f, 0.18f);                // 위험한 버튼의 면 (글자색으로 쓰지 않는다: 어두운 바탕에서 대비가 낮다)
     public static readonly Color Tension = new Color(1f, 0.6f, 0.32f);                  // 장력
     public static readonly Color Absorb = new Color(0.72f, 0.45f, 0.95f);               // 흡수 · 뒤틀림 (테두리 · 띠)
     public static readonly Color AbsorbText = new Color(0.85f, 0.65f, 1f);              // 흡수 · 뒤틀림 (글자)
     public static readonly Color AbsorbFill = new Color(0.15f, 0.09f, 0.2f, 1f);        // 흡수한 카드의 바탕
-    public static readonly Color Spent = new Color(0.45f, 0.45f, 0.48f, 0.6f);          // 지나간 것 · 못 쓰는 것
+    public static readonly Color Spent = new Color(0.45f, 0.45f, 0.48f, 0.6f);          // 지나간 것 · 못 쓰는 것 (면 · 테두리에만. 글자색으로 쓰지 않는다)
+
+    /// <summary>
+    /// 무대 위 효과 색: 튀어 오르는 숫자, 불꽃, 충격 자국, 시계판 표시, 보스 연출.
+    /// 뒤가 늘 어두운 무대(3D 배경 · 시계판)에 얹히므로 창 · 글 색과 따로 둔다.
+    /// </summary>
+    public static class Fx
+    {
+        public static readonly Color Ink = new Color(0.035f, 0.03f, 0.045f);              // 먹색: 연출의 막 · 띠 · 레터박스 (순수 검정 대신)
+
+        // 튀어 오르는 글 (머리 위)
+        public static readonly Color Attack = new Color(1f, 0.55f, 0.45f);                // 공격 주사위 굴림
+        public static readonly Color Defense = new Color(0.55f, 0.8f, 1f);                // 수비 주사위 굴림
+        public static readonly Color Boosted = new Color(1f, 0.85f, 0.2f);                // 보정이 붙은 굴림
+        public static readonly Color Damage = new Color(1f, 0.2f, 0.15f);                 // 받은 피해
+        public static readonly Color Rust = new Color(0.85f, 0.5f, 0.25f);
+        public static readonly Color Heal = new Color(0.45f, 1f, 0.55f);
+        public static readonly Color Buff = new Color(1f, 0.8f, 0.35f);                   // 탄력 · 견고
+        public static readonly Color Debuff = new Color(0.75f, 0.55f, 1f);                // 풀림 · 균열 · 정지
+        public static readonly Color Overwind = new Color(1f, 0.42f, 0.42f);
+        public static readonly Color Resonance = new Color(1f, 0.82f, 0.35f);
+        public static readonly Color Plating = new Color(0.62f, 0.77f, 0.88f);
+        public static readonly Color OnTheHour = new Color(1f, 0.85f, 0.55f);
+        public static readonly Color Ki = new Color(0.52f, 0.84f, 1f);
+        public static readonly Color Tension = new Color(1f, 0.6f, 0.3f);
+        public static readonly Color Burn = new Color(1f, 0.5f, 0.2f);
+        public static readonly Color Water = new Color(0.5f, 0.8f, 1f);
+        public static readonly Color Rewind = new Color(0.55f, 0.9f, 1f);
+        public static readonly Color Glutton = new Color(1f, 0.78f, 0.38f);
+        public static readonly Color Instant = new Color(1f, 0.88f, 0.5f);               // 즉발 태엽판
+        public static readonly Color Dawn = new Color(1f, 0.8f, 0.35f);                   // 아침이 밝았다
+        public static readonly Color Night = new Color(0.55f, 0.65f, 1f);                 // 밤이 왔다
+
+        // 불꽃 · 충격
+        public static readonly Color ClashSpark = new Color(1f, 0.9f, 0.6f);
+        public static readonly Color ClashRing = new Color(1f, 0.85f, 0.55f);
+        public static readonly Color HitSlash = new Color(1f, 0.35f, 0.3f);              // 절단 자국 (붉게)
+        public static readonly Color HitThrust = new Color(0.55f, 0.85f, 1f);            // 천공 자국 (차갑게)
+        public static readonly Color HitBlunt = new Color(1f, 0.7f, 0.3f);               // 충격 자국 (뜨겁게)
+
+        // 머리 위 주사위 (종류 색 · 보정)
+        public static readonly Color DieSlash = new Color(1f, 0.38f, 0.32f);
+        public static readonly Color DieThrust = new Color(1f, 0.62f, 0.25f);
+        public static readonly Color DieBlunt = new Color(1f, 0.86f, 0.32f);
+        public static readonly Color DieGuard = new Color(0.38f, 0.64f, 1f);
+        public static readonly Color DieEvade = new Color(0.4f, 0.92f, 0.58f);
+        public static readonly Color BonusUp = new Color(1f, 0.85f, 0.2f);
+        public static readonly Color BonusDown = new Color(0.75f, 0.55f, 1f);
+        public static readonly Color DieFace = new Color(0.07f, 0.07f, 0.09f, 0.9f);    // 주사위 칸 바탕
+        public static readonly Color DieLost = new Color(0.55f, 0.55f, 0.55f);           // 진 주사위 숫자
+
+        // 시계판 표시
+        public static readonly Color NightCell = new Color(0.12f, 0.16f, 0.34f, 0.98f);
+        public static readonly Color NightRing = new Color(0.56f, 0.66f, 1f, 0.55f);
+        public static readonly Color NightInk = new Color(0.72f, 0.8f, 1f);
+        public static readonly Color EnemyAttackRing = new Color(1f, 0.22f, 0.18f);
+        public static readonly Color EnemyAttackGlow = new Color(1f, 0.2f, 0.15f, 0.42f);
+        public static readonly Color DialBlur = new Color(0.6f, 0.64f, 0.72f);
+    }
 
     // ── 글 안의 색 (<color=...> 에 넣는 #rrggbb) ──
     public static readonly string HexText = Hex(TextMain);
@@ -90,6 +148,9 @@ public static class UITheme
     }
 
     public const float BorderWidth = 1.5f;
+
+    /// <summary>가장 작은 글자 크기. 넘쳐서 저절로 줄어드는 글(Best Fit)도 이 밑으로는 줄지 않는다</summary>
+    public const int MinTextSize = 16;
 
     // ── 간격: 4의 배수 단계만 쓴다 (안쪽 여백 · 바깥 여백 · 사이) ──
     public const float S1 = 4f, S2 = 8f, S3 = 12f, S4 = 16f, S6 = 24f, S8 = 32f, S12 = 48f;

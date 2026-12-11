@@ -10,7 +10,7 @@ using UnityEngine.UI;
 ///          태엽판을 시각에 놓으면 주사위가 한 칸씩 이어서 배정되고, 같은 칸의 적 주사위와만 맞물림을 한다.
 /// [자원] 기력 — 라운드마다 최대치까지 다시 찬다. 최대치는 부품(이번 판)과 스킬(이번 전투)로 늘어난다.
 /// [맞물림]   양쪽 주사위를 앞에서부터 한 칸씩 비교.
-///        - 타입 상성 보정: 절단 > 천공 > 충격 > 절단 (우위 시 굴림 +2)
+///        - 공격 종류(절단 · 천공 · 충격)는 굴림에 보정이 없다. 맞는 쪽의 내성(허점 x1.5 · 급소 x2.0)으로 피해만 달라진다
 ///        - 회피는 상대 공격 주사위 상대로 굴림 +2
 ///        - 동점은 양쪽 모두 무효
 ///        - 회피 성공 보상은 태엽판마다 회피 칸의 [맞물림 승리시] 효과로 정한다
@@ -57,7 +57,7 @@ public class BattleManager : MonoBehaviour
     public float emptyHourTime = 0.4f;
 
     [Header("맞물림 규칙")]
-    [Tooltip("상성 우위 시 굴림 보정치")]
+    [Tooltip("회피가 공격 주사위를 상대로 할 때 굴림 보정치")]
     public int typeAdvantageBonus = 2;
 
     [Header("뒤틀림 (흡수 카드 부작용)")]
@@ -149,7 +149,7 @@ public class BattleManager : MonoBehaviour
         return seat.water - before;
     }
 
-    private static readonly Color waterColor = new Color(0.5f, 0.8f, 1f);
+    private static readonly Color waterColor = UITheme.Fx.Water;
 
     /// <summary>다음 라운드에 최대치 위로 더 받을 기력 (기력 게이지의 흐린 구슬)</summary>
     public int PendingKi { get { return pendingKi; } }
@@ -182,15 +182,6 @@ public class BattleManager : MonoBehaviour
 
     /// <summary>맞물림 연출이 진행 중이면 true — 이 동안에는 카드/턴 종료 입력을 받지 않는다.</summary>
     public bool IsBusy { get; private set; }
-
-    // 상성 순환: 절단 > 천공 > 충격 > 절단
-    private static readonly Dictionary<DiceDetail, DiceDetail> advantageOver =
-        new Dictionary<DiceDetail, DiceDetail>
-    {
-        { DiceDetail.Slash, DiceDetail.Thrust },   // 절단은 천공을 자른다
-        { DiceDetail.Thrust, DiceDetail.Blunt },   // 천공은 충격을 뚫는다
-        { DiceDetail.Blunt, DiceDetail.Slash },    // 충격은 절단을 흔든다
-    };
 
     /// <summary>현재 무대의 적들 (디버그 창 등 읽기용)</summary>
     public IReadOnlyList<Unit> Enemies { get { return enemies; } }
@@ -791,7 +782,7 @@ public class BattleManager : MonoBehaviour
         return ClockReversed ? a.EndHour >= b.EndHour : a.hour <= b.hour;
     }
 
-    private static readonly Color rewindColor = new Color(0.55f, 0.9f, 1f);
+    private static readonly Color rewindColor = UITheme.Fx.Rewind;
 
     /// <summary>역행 시작 연출: 바늘이 거꾸로 두 바퀴 돌고, 시간 영감이 시간을 되감는다</summary>
     private IEnumerator RewindIntroRoutine()
@@ -875,7 +866,7 @@ public class BattleManager : MonoBehaviour
                 sc.SwapArt(art.idle, art.poses);
             }
         }
-        Color col = night ? new Color(0.55f, 0.65f, 1f) : new Color(1f, 0.8f, 0.35f);
+        Color col = night ? UITheme.Fx.Night : UITheme.Fx.Dawn;
         Log($"<color=#{ColorUtility.ToHtmlStringRGB(col)}>{u.unitName}: {(night ? "밤이 왔다: 수비형" : "아침이 밝았다: 공격형")}</color>");
         if (clashFx)
         {
@@ -1407,7 +1398,7 @@ public class BattleManager : MonoBehaviour
         int atkIndex = hour - atkAct.hour;
         int defIndex = defAct != null ? hour - defAct.hour : 0;
 
-        // 주사위 굴림 (없는 쪽은 자동 패배). bonus = 상성·탄력·풀림 등으로 더해진 값 (머리 위 주사위에 표시)
+        // 주사위 굴림 (없는 쪽은 자동 패배). bonus = 회피·탄력·풀림 등으로 더해진 값 (머리 위 주사위에 표시)
         int atkBonus = 0, defBonus = 0;
         int atkRoll = atkDie != null ? ComputeRoll(attacker, defender, atkDie, defDie, hour, out atkBonus) : -1;
         int defRoll = defDie != null ? ComputeRoll(defender, attacker, defDie, atkDie, hour, out defBonus) : -1;
@@ -1459,7 +1450,7 @@ public class BattleManager : MonoBehaviour
 
     // ─────────────────────────── 장력 / 회피 보상 ───────────────────────────
 
-    private static readonly Color tensionColor = new Color(1f, 0.6f, 0.3f);
+    private static readonly Color tensionColor = UITheme.Fx.Tension;
 
     /// <summary>장력을 올린다. 단계가 오르면 알림.</summary>
     private void AddTension(int team, int amount)
@@ -1868,7 +1859,7 @@ public class BattleManager : MonoBehaviour
         if (clashFx && self != null)
         {
             Vector3 chest = self.transform.position + Vector3.up * 1f;
-            Color flash = new Color(1f, 0.88f, 0.5f);
+            Color flash = UITheme.Fx.Instant;
             ImpactFX.Guard(chest, flash);
             StatusPopup(self, $"즉발 · {d.cardName}", flash);
         }
@@ -1883,7 +1874,7 @@ public class BattleManager : MonoBehaviour
                     if (!pay) continue;     // 멀티: 줄 세울 때 이미 받았다
                     seat.ki += fx.amount;   // 즉발은 지금 바로 찬다
                     Log($"  기력 +{fx.amount}");
-                    if (clashFx) StatusPopup(self, $"기력 +{fx.amount}", new Color(0.55f, 0.85f, 1f));
+                    if (clashFx) StatusPopup(self, $"기력 +{fx.amount}", UITheme.Fx.Ki);
                     continue;
                 }
                 ApplyDiceEffect(self, target, fx);
@@ -2093,7 +2084,7 @@ public class BattleManager : MonoBehaviour
     }
 
     private readonly Dictionary<Unit, int> diceRolled = new Dictionary<Unit, int>();   // 이번 라운드에 굴린 칸 수 ([연쇄]용)
-    private static readonly Color burnColor = new Color(1f, 0.5f, 0.2f);
+    private static readonly Color burnColor = UITheme.Fx.Burn;
 
     /// <summary>과열이 붙은 유닛들이 타오른다 (철갑 · 균열과 무관한 고정 피해) → 과열은 절반으로</summary>
     private void ApplyBurn()
@@ -2117,11 +2108,11 @@ public class BattleManager : MonoBehaviour
 
     /// <summary>
     /// 주사위를 굴리고 보정을 적용한다. bonus = 기본 굴림에 더해진 총합 (음수 가능).
-    /// 순서: 녹(최댓값 감소) → 정지(최솟값 고정) → 탄력/풀림/견고 → [다음 주사위 위력 +n] → 상성/회피 보정
+    /// 순서: 녹(최댓값 감소) → 정지(최솟값 고정) → 탄력/풀림/견고 → [다음 주사위 위력 +n] → 회피 보정
     /// </summary>
     // ─────────────────────────── 맞물림 결과 배너 · 맞물림 예측 ───────────────────────────
 
-    /// <summary>맞물림마다 화면 위에 "맞물림 승리! 7 : 5 (상성 +2)"처럼 결과와 까닭을 짧게 띄운다 (로그를 읽지 않아도 알게)</summary>
+    /// <summary>맞물림마다 화면 위에 "맞물림 승리! 7 : 5 (탄력 +2)"처럼 결과와 까닭을 짧게 띄운다 (로그를 읽지 않아도 알게)</summary>
     private void ShowClashBanner(Unit attacker, DiceData atkDie, int atkRoll, Unit defender, DiceData defDie, int defRoll)
     {
         if (!clashFx || atkDie == null || defDie == null) return;
@@ -2141,7 +2132,7 @@ public class BattleManager : MonoBehaviour
     private static string Reasons(List<string> why, string prefix)
     {
         if (why == null || why.Count == 0) return "";
-        return $"  ({prefix}{string.Join(" · ", why.GetRange(0, Mathf.Min(3, why.Count)))})";
+        return $"  ({prefix}{string.Join(", ", why.GetRange(0, Mathf.Min(3, why.Count)))})";
     }
 
     /// <summary>시계판의 한 칸에 놓일 내 칸(주사위)과 그 칸의 적 칸의 예상 대결</summary>
@@ -2151,7 +2142,7 @@ public class BattleManager : MonoBehaviour
         public Unit foe;
         public int myMin, myMax, foeMin, foeMax;   // 보정까지 더한 위력 범위
         public float win, tie;                     // 맞물림일 때 이길 / 비길 확률
-        public string myWhy, foeWhy;               // 보정 까닭 ("상성 +2 · 탄력 +1")
+        public string myWhy, foeWhy;               // 보정 까닭 ("회피 +2, 탄력 +1")
         public bool luck;                          // 운에 달린 효과가 있다 (도박 · 대박 · 모 아니면 도 …)
         public bool Clash { get { return mine != null && theirs != null && !(mine.diceType == DiceType.Defense && theirs.diceType == DiceType.Defense); } }
     }
@@ -2179,7 +2170,7 @@ public class BattleManager : MonoBehaviour
         int myBonus = PreviewBonus(playerUnit, f.foe, f.mine, f.theirs, hour, myWhy, ref f.luck);
         RangeOf(playerUnit, f.mine, out int a0, out int a1);
         f.myMin = Mathf.Max(0, a0 + myBonus); f.myMax = Mathf.Max(0, a1 + myBonus);
-        f.myWhy = string.Join(" · ", myWhy);
+        f.myWhy = string.Join(", ", myWhy);
 
         if (f.theirs != null)
         {
@@ -2187,7 +2178,7 @@ public class BattleManager : MonoBehaviour
             int foeBonus = PreviewBonus(f.foe, playerUnit, f.theirs, f.mine, hour, foeWhy, ref dummy);
             RangeOf(f.foe, f.theirs, out int b0, out int b1);
             f.foeMin = Mathf.Max(0, b0 + foeBonus); f.foeMax = Mathf.Max(0, b1 + foeBonus);
-            f.foeWhy = string.Join(" · ", foeWhy);
+            f.foeWhy = string.Join(", ", foeWhy);
 
             int win = 0, tie = 0, total = 0;
             for (int x = a0; x <= a1; x++)
@@ -2275,12 +2266,6 @@ public class BattleManager : MonoBehaviour
         if (ambush > 0 && theirs == null) { bonus += ambush; why.Add($"매복 +{ambush}"); }
         if (theirs != null)
         {
-            if (mine.diceType == DiceType.Attack && theirs.diceType == DiceType.Attack &&
-                advantageOver.TryGetValue(mine.diceDetail, out DiceDetail beaten) && theirs.diceDetail == beaten)
-            {
-                bonus += typeAdvantageBonus;
-                why.Add($"상성 +{typeAdvantageBonus}");
-            }
             if (mine.diceDetail == DiceDetail.Evade && theirs.diceType == DiceType.Attack)
             {
                 bonus += typeAdvantageBonus;
@@ -2486,16 +2471,6 @@ public class BattleManager : MonoBehaviour
 
         if (theirs != null)
         {
-            // 공격 대 공격: 상성 순환(절단>천공>충격>절단) 우위 보정
-            if (mine.diceType == DiceType.Attack && theirs.diceType == DiceType.Attack &&
-                advantageOver.TryGetValue(mine.diceDetail, out DiceDetail beaten) &&
-                theirs.diceDetail == beaten)
-            {
-                bonus += typeAdvantageBonus;
-                Why(self, $"상성 +{typeAdvantageBonus}");
-                Log($"  → {DiceInfo.Name(mine.diceDetail)}은(는) {DiceInfo.Name(theirs.diceDetail)}에 강하다! 굴림 +{typeAdvantageBonus}");
-            }
-
             // 회피: 상대 공격 주사위를 상대로는 굴림 보정
             if (mine.diceDetail == DiceDetail.Evade && theirs.diceType == DiceType.Attack)
             {
@@ -2731,7 +2706,7 @@ public class BattleManager : MonoBehaviour
     /// <summary>범위/추가 피해 공통: 균열 더하고 철갑 빼고 준다. 실제 피해를 돌려준다</summary>
     // ─────────────────────────── [포식] 삼킨 태엽 뱉기 ───────────────────────────
 
-    private static readonly Color gluttonColor = new Color(1f, 0.78f, 0.38f);
+    private static readonly Color gluttonColor = UITheme.Fx.Glutton;
 
     /// <summary>
     /// 포식: 태엽판을 쓰는 순간 그 태엽판(삼킨 태엽)을 가시로 뱉어 피해 n — 뱉은 태엽판은 뱃속(덱)에서 영영 사라진다.
@@ -3034,19 +3009,19 @@ public class BattleManager : MonoBehaviour
 
     // ─────────────────────────── 맞물림 연출 (Clash FX) ───────────────────────────
 
-    private static readonly Color attackPopupColor = new Color(1f, 0.55f, 0.45f);
-    private static readonly Color defensePopupColor = new Color(0.55f, 0.8f, 1f);
-    private static readonly Color boostedPopupColor = new Color(1f, 0.85f, 0.2f);
-    private static readonly Color damagePopupColor = new Color(1f, 0.2f, 0.15f);
-    private static readonly Color rustPopupColor = new Color(0.85f, 0.5f, 0.25f);
-    private static readonly Color healPopupColor = new Color(0.45f, 1f, 0.55f);
-    private static readonly Color statusBuffColor = new Color(1f, 0.8f, 0.35f);
-    private static readonly Color statusDebuffColor = new Color(0.75f, 0.55f, 1f);
-    private static readonly Color overwindColor = new Color(1f, 0.42f, 0.42f);
-    private static readonly Color resonanceColor = new Color(1f, 0.82f, 0.35f);
-    private static readonly Color platingColor = new Color(0.62f, 0.77f, 0.88f);
-    private static readonly Color onTheHourColor = new Color(1f, 0.85f, 0.55f);
-    private static readonly Color kiPopupColor = new Color(0.52f, 0.84f, 1f);
+    private static readonly Color attackPopupColor = UITheme.Fx.Attack;
+    private static readonly Color defensePopupColor = UITheme.Fx.Defense;
+    private static readonly Color boostedPopupColor = UITheme.Fx.Boosted;
+    private static readonly Color damagePopupColor = UITheme.Fx.Damage;
+    private static readonly Color rustPopupColor = UITheme.Fx.Rust;
+    private static readonly Color healPopupColor = UITheme.Fx.Heal;
+    private static readonly Color statusBuffColor = UITheme.Fx.Buff;
+    private static readonly Color statusDebuffColor = UITheme.Fx.Debuff;
+    private static readonly Color overwindColor = UITheme.Fx.Overwind;
+    private static readonly Color resonanceColor = UITheme.Fx.Resonance;
+    private static readonly Color platingColor = UITheme.Fx.Plating;
+    private static readonly Color onTheHourColor = UITheme.Fx.OnTheHour;
+    private static readonly Color kiPopupColor = UITheme.Fx.Ki;
 
     /// <summary>주사위 한 쌍이 부딪히는 순간: 굴림 값 표시 → 양쪽 돌진 → 중간 지점에 불꽃.</summary>
     private IEnumerator ClashImpactRoutine(Unit a, DiceData aDie, int aRoll, int aBonus,
@@ -3080,9 +3055,9 @@ public class BattleManager : MonoBehaviour
         // 가장 앞으로 나간 순간(돌진의 40%)에 불꽃
         yield return new WaitForSeconds(lungeDuration * 0.4f);
         Vector3 mid = (a.transform.position + b.transform.position) * 0.5f + Vector3.up * 0.8f;
-        ClashSpark.Burst(mid, new Color(1f, 0.9f, 0.6f), 14, 3.5f);
+        ClashSpark.Burst(mid, UITheme.Fx.ClashSpark, 14, 3.5f);
         Sfx.PlayClash(aDie, bDie);
-        if (aDie != null && bDie != null) ImpactFX.Clash(mid, new Color(1f, 0.85f, 0.55f));   // 맞부딪힐 때만 (일방 공격은 맞는 쪽에서 터진다)
+        if (aDie != null && bDie != null) ImpactFX.Clash(mid, UITheme.Fx.ClashRing);   // 맞부딪힐 때만 (일방 공격은 맞는 쪽에서 터진다)
         // 정밀 · 걸작 태엽판이 부딪히면 그 등급 빛으로 한 번 더 크게 터진다
         CardData showy = PickShowy(aCard, bCard);
         if (showy != null) SpecialClashFx(mid, showy);
@@ -3322,9 +3297,9 @@ public class BattleManager : MonoBehaviour
     {
         switch (detail)
         {
-            case DiceDetail.Slash:  return new Color(1f, 0.35f, 0.3f);
-            case DiceDetail.Thrust: return new Color(0.55f, 0.85f, 1f);
-            default:                return new Color(1f, 0.7f, 0.3f);
+            case DiceDetail.Slash:  return UITheme.Fx.HitSlash;
+            case DiceDetail.Thrust: return UITheme.Fx.HitThrust;
+            default:                return UITheme.Fx.HitBlunt;
         }
     }
 
@@ -3498,7 +3473,7 @@ public class BattleManager : MonoBehaviour
             // 함께 싸우는 사람이 많을수록: 체력 x(1 + 0.6 x (인원-1)) · 적마다 행동 +(인원-1) (노릴 사람이 늘었으니)
             hpScale *= 1f + 0.6f * (party - 1);
             foreach (Unit e in enemies) if (e != null) e.actionsPerRound = Mathf.Max(1, e.actionsPerRound) + party - 1;
-            Log($"<color={UITheme.HexEnemy}>{party}명이 함께 싸운다 — 적 체력 x{1f + 0.6f * (party - 1):0.#} · 행동 +{party - 1}</color>");
+            Log($"<color={UITheme.HexEnemy}>{party}명이 함께 싸운다. 적 체력 x{1f + 0.6f * (party - 1):0.#} · 행동 +{party - 1}</color>");
         }
         int power = Mathf.Max(0, NextEnemyPower);
         bool hide = NextHideIdentity;

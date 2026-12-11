@@ -54,7 +54,7 @@ public class TestBoot : MonoBehaviour
         CreateTestStory();
         SetupCamera();
 
-        Debug.Log("[TestBoot] 준비 완료 — 흐름: 인트로 대사 → 전투(기력/상성/감정) → 승리 시 흡수(❖) → 아웃트로 → 클리어 로그");
+        Debug.Log("[TestBoot] 준비 완료 — 흐름: 인트로 대사 → 전투(기력/감정) → 승리 시 흡수(❖) → 아웃트로 → 클리어 로그");
     }
 
     // ─────────────────────────── 자동 진행 (autoPlay) ───────────────────────────

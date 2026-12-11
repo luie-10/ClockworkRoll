@@ -10,14 +10,19 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
-  m_Name: "짓뭉개기"
+  m_Name: "\uC9D3\uBB49\uAC1C\uAE30"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardName: "짓뭉개기"
-  cardArt: {fileID: 0}
+  cardName: "\uC9D3\uBB49\uAC1C\uAE30"
+  cardArt: {fileID: 21300000, guid: 437abb892b0221845ad816a2da6e3c91, type: 3}
   rarity: 2
   cost: 2
   requireTension: 0
-  cardDescription: "한 번으로 모자라면 한 번 더."
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
+  cardDescription: "\uD55C \uBC88\uC73C\uB85C \uBAA8\uC790\uB77C\uBA74 \uD55C \uBC88
+    \uB354."
   diceList:
   - diceName: 
     diceType: 0

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: "\uB124 \uC815\uB839\uC758 \uAD70\uB9BC"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
   cardName: "\uB124 \uC815\uB839\uC758 \uAD70\uB9BC"
-  cardArt: {fileID: 0}
+  cardArt: {fileID: 21300000, guid: 0c6b39ba5eec8564695715e23820fe83, type: 3}
   rarity: 4
   cost: 4
   requireTension: 2
@@ -55,7 +55,8 @@ MonoBehaviour:
     diceDetail: 3
     minRoll: 6
     maxRoll: 10
-    diceEffectDescription: "[맞물림 승리시] 철갑 4"
+    diceEffectDescription: "[\uB9DE\uBB3C\uB9BC \uC2B9\uB9AC\uC2DC] \uCCA0\uAC11
+      4"
     effects:
     - trigger: 1
       effect: 14

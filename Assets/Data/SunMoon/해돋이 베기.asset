@@ -10,14 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
-  m_Name: "해돋이 베기"
+  m_Name: "\uD574\uB3CB\uC774 \uBCA0\uAE30"
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardName: "해돋이 베기"
-  cardArt: {fileID: 0}
+  cardName: "\uD574\uB3CB\uC774 \uBCA0\uAE30"
+  cardArt: {fileID: 21300000, guid: 6ba1fc2964d6bd040a02eada08e37a7f, type: 3}
   rarity: 2
   cost: 2
   requireTension: 0
-  cardDescription: "첫 햇살과 함께 두 번 벤다."
+  exhaust: 0
+  innate: 0
+  instant: 0
+  instantEffects: []
+  cardDescription: "\uCCAB \uD587\uC0B4\uACFC \uD568\uAED8 \uB450 \uBC88 \uBCA4\uB2E4."
   diceList:
   - diceName: 
     diceType: 0
