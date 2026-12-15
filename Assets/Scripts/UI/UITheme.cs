@@ -392,8 +392,8 @@ public static class UITheme
         Image banner = FindImage(root, "StageBanner");
         if (banner != null)
         {
-            StylePanel(banner, Ink, Line);
-            Place(banner.rectTransform, new Vector2(0f, 1f), new Vector2(S6, -S6), new Vector2(384f, 56f));
+            UIPrefs.BindPanel(banner);
+            HudLayout.Put(HudLayout.Part.Stage, banner.rectTransform, Vector2.zero, new Vector2(384f, 56f));   // 폭은 BattleHUD가 이름 길이에 맞춘다
             Text stageName = FindText(banner.transform, "StageNameText");
             StyleText(stageName, 28, Brass, FontStyle.Bold);
             Display(stageName);
@@ -410,16 +410,16 @@ public static class UITheme
         {
             StyleText(phase, 22, TextMain);
             phase.alignment = TextAnchor.MiddleLeft;
-            Place(phase.rectTransform, new Vector2(0f, 1f), new Vector2(S6 + 384f + S4, -S6), new Vector2(600f, 56f));   // 무대 이름 오른쪽 (밑은 시계가 돌 때 시계판 자리)
+            HudLayout.Put(HudLayout.Part.Stage, phase.rectTransform, new Vector2(384f + S4, 0f), new Vector2(600f, 56f));   // 무대 이름 오른쪽 (밑은 시계가 돌 때 시계판 자리)
         }
 
         // 2) 왼쪽 아래 바닥: 기력
         Image res = FindImage(root, "ResourcePanel");
         if (res != null)
         {
-            StylePanel(res, Ink, Line);
-            Place(res.rectTransform, Vector2.zero, new Vector2(S6, S6), new Vector2(252f, 64f));   // 기력 구슬 · 장력 게이지가 들어갈 폭
+            UIPrefs.BindPanel(res);
             res.rectTransform.SetAsLastSibling();   // 손패 받침대의 그늘에 덮이지 않게
+            HudLayout.Put(HudLayout.Part.Status, res.rectTransform, Vector2.zero, new Vector2(252f, 64f));   // 기력 구슬 · 장력 게이지가 들어갈 폭
 
             Text ki = FindText(res.transform, "KiText");
             StyleText(ki, 38, Ki, FontStyle.Bold);
@@ -452,8 +452,9 @@ public static class UITheme
         if (endTurn != null)
         {
             StyleButton(endTurn.GetComponent<Button>(), true, 28);
-            Place((RectTransform)endTurn, new Vector2(1f, 0f), new Vector2(-S6, 300f), new Vector2(240f, 72f));
+            HudLayout.Put(HudLayout.Part.Actions, (RectTransform)endTurn, Vector2.zero, new Vector2(260f, 84f));
         }
+        HudLayout.SetHand(FindDeep(root, "HandPanel") as RectTransform);
 
         // 4) 대사창
         Image dlg = FindImage(root, "DialoguePanel");
@@ -464,7 +465,7 @@ public static class UITheme
             RectTransform rt = dlg.rectTransform;
             rt.anchorMin = Vector2.zero; rt.anchorMax = new Vector2(1f, 0f); rt.pivot = new Vector2(0.5f, 0f);
             rt.anchoredPosition = new Vector2(0f, 24f);
-            rt.sizeDelta = new Vector2(-160f, 232f);
+            UIPrefs.Bind(rt, () => rt.sizeDelta = new Vector2(-160f, 92f + 140f * UIPrefs.TextScale));   // 글자를 키우면 창도 같이 높아진다
 
             // 위치는 '초상화가 있을 때' 기준으로 잡는다 — 초상화가 없는 줄이면 DialogueManager가
             // 이름표와 대사를 초상화 폭만큼 왼쪽으로 당긴다 (여기서 미리 당겨 두면 두 번 당겨져 창 밖으로 나간다)
@@ -487,6 +488,7 @@ public static class UITheme
             if (body != null)
             {
                 StyleText(body, 30, TextMain);
+                UIPrefs.BindText(body, 30);
                 body.lineSpacing = 1.15f;
                 RectTransform b = body.rectTransform;
                 float left = 56f + portraitRoom;
@@ -531,14 +533,6 @@ public static class UITheme
     {
         Transform p = FindDeep(dialogue, "PortraitImage");
         return p != null ? ((RectTransform)p).sizeDelta.x : 0f;
-    }
-
-    /// <summary>anchor 한 점 기준 배치 (pivot = anchor)</summary>
-    private static void Place(RectTransform rt, Vector2 anchor, Vector2 pos, Vector2 size)
-    {
-        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = size;
     }
 
     private static Transform FindDeep(Transform parent, string name)

@@ -60,9 +60,9 @@ public class HoverHint : MonoBehaviour, IPointerEnterHandler, IPointerExitHandle
             Ensure();
             instance.target = target;
             instance.label.text = message;
-            instance.panel.sizeDelta = new Vector2(Width, instance.panel.sizeDelta.y);   // 폭을 먼저 정해야 줄바꿈 높이가 맞다
+            instance.panel.sizeDelta = new Vector2(Width * UIPrefs.TextScale, instance.panel.sizeDelta.y);   // 폭을 먼저 정해야 줄바꿈 높이가 맞다
             float h = instance.label.preferredHeight;
-            instance.panel.sizeDelta = new Vector2(Width, h + Pad * 2f);
+            instance.panel.sizeDelta = new Vector2(Width * UIPrefs.TextScale, h + Pad * 2f);
             if (!instance.panel.gameObject.activeSelf) instance.panel.gameObject.SetActive(true);
             instance.Place();
         }
@@ -98,6 +98,7 @@ public class HoverHint : MonoBehaviour, IPointerEnterHandler, IPointerExitHandle
             UIPop.Ensure(bg.gameObject, 0.96f, 0.1f);
 
             instance.label = UIBuilder.Label("Text", bg.transform, "", 19, UITheme.TextMain, TextAnchor.UpperLeft);
+            UIPrefs.BindText(instance.label, 19);
             instance.label.supportRichText = true;
             instance.label.horizontalOverflow = HorizontalWrapMode.Wrap;
             instance.label.verticalOverflow = VerticalWrapMode.Overflow;

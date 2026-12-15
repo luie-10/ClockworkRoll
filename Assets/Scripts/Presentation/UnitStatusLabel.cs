@@ -18,9 +18,9 @@ public class UnitStatusLabel : MonoBehaviour
     public Unit target;
     public float heightOffset = 0.3f;
 
-    private const float Width = 1.5f;
-    private const float BarWidth = 1.28f;
-    private const float BarHeight = 0.13f;
+    private const float Width = 1.6f;
+    private const float BarWidth = 1.4f;
+    private const float BarHeight = 0.17f;
 
     private SpriteRenderer box, barBg, barTrail, barFill;
     private TextMesh nameText, hpText, intentTitle, intentDice;
@@ -29,10 +29,10 @@ public class UnitStatusLabel : MonoBehaviour
     private string lastStatus;
 
     // 상태이상 아이콘 줄 (이름 바로 아래)
-    private const float StatusRowH = 0.27f;   // 상태이상 줄이 있으면 이름 · 장착 태엽판이 이만큼 위로
-    private const float IconSize = 0.22f;
-    private const float NameY = 0.11f;
-    private const float IntentY = 0.47f;
+    private const float StatusRowH = 0.29f;   // 상태이상 줄이 있으면 이름 · 장착 태엽판이 이만큼 위로
+    private const float IconSize = 0.24f;
+    private const float NameY = 0.13f;
+    private const float IntentY = 0.5f;
     private class StatusCell { public GameObject root; public SpriteRenderer icon; public TextMesh amount; public MeshRenderer amountRenderer; }
     private readonly List<StatusCell> cells = new List<StatusCell>();
     private readonly List<float> cellWidths = new List<float>();          // 매 프레임 배열을 새로 만들지 않게 다시 쓴다
@@ -43,8 +43,9 @@ public class UnitStatusLabel : MonoBehaviour
     private int activeCells;
     private float statusRowWidth;
     private int lastHp = -1;
-    private bool hasIntent, hasStatus, lastTargeted;
-    private static readonly Color boxColor = UITheme.Alpha(UITheme.Window, 0.84f);
+    private bool hasIntent, hasStatus;
+    private static Color boxColor { get { return UITheme.Alpha(UITheme.Window, UIPrefs.StrongEdges ? 1f : UIPrefs.PanelOpacity); } }
+    private const float BarDepth = 0.6f;   // 체력바 색을 눌러서 그 위의 흰 숫자가 4.5:1 이상으로 읽히게
 
     private static readonly Dictionary<Unit, UnitStatusLabel> labels = new Dictionary<Unit, UnitStatusLabel>();
     private static bool allVisible = true;
@@ -113,26 +114,24 @@ public class UnitStatusLabel : MonoBehaviour
         Color nameColor = target.isPlayer ? UITheme.Ki : Color.Lerp(UITheme.Enemy, UITheme.TextMain, 0.3f);
 
         box = ProceduralSprites.WorldBox(transform, "Box", new Vector2(Width, 0.5f), boxColor, 20);
-        // 별명 + 종류 (예: "찍찍이 골목 쥐" — 종류는 작고 흐리게)
+        // 이름만 크게 (종류 · 특성은 마우스를 올리면 뜨는 정보창에)
         string number = target.slotNumber > 0 ? $"<color={UITheme.HexGold}>[{target.slotNumber}]</color> " : "";   // 숫자 키로 대상 지정
-        string display = !string.IsNullOrEmpty(target.kindName) && target.kindName != target.unitName
-            ? $"{number}{target.unitName} <size=44><color={UITheme.HexMuted}>{target.kindName}</color></size>"
-            : number + target.unitName;
-        nameText = NewText("Name", display, new Vector3(0f, NameY, -0.01f), 0.024f, nameColor, 24);
+        string display = number + target.unitName;
+        nameText = NewText("Name", display, new Vector3(0f, NameY, -0.01f), 0.027f, nameColor, 24);
 
         barBg = NewBar("BarBg", new Color(0.12f, 0.02f, 0.02f, 1f), 21);
         barTrail = NewBar("BarTrail", new Color(1f, 1f, 1f, 0.85f), 22);
         barFill = NewBar("BarFill", UITheme.Good, 23);
-        hpText = NewText("Hp", "", new Vector3(0f, -0.1f, -0.02f), 0.017f, Color.white, 25);
+        hpText = NewText("Hp", "", new Vector3(0f, -0.11f, -0.02f), 0.0215f, Color.white, 25);
 
         // 장착 태엽판 (상자 위쪽 두 줄) — 처음엔 숨김
-        intentTitle = NewText("IntentTitle", "", new Vector3(0f, IntentY, -0.01f), 0.019f, Color.white, 24);
+        intentTitle = NewText("IntentTitle", "", new Vector3(0f, IntentY, -0.01f), 0.0235f, Color.white, 24);
         intentDice = NewText("IntentDice", "", new Vector3(0f, 0.32f, -0.01f), 0.018f, Color.white, 24);
         intentTitle.gameObject.SetActive(false);
         intentDice.gameObject.SetActive(false);
 
         foreach (SpriteRenderer bar in new[] { barBg, barTrail, barFill })
-            bar.transform.localPosition = new Vector3(-BarWidth * 0.5f, -0.1f, -0.005f);
+            bar.transform.localPosition = new Vector3(-BarWidth * 0.5f, -0.11f, -0.005f);
         barBg.transform.localScale = new Vector3(BarWidth, BarHeight, 1f);
     }
 
@@ -247,7 +246,7 @@ public class UnitStatusLabel : MonoBehaviour
     {
         if (cam == null) return 1f;
         float depth = Vector3.Dot(worldPos - cam.transform.position, cam.transform.forward);
-        return Mathf.Clamp(depth / ReferenceDistance, 0.7f, 1.5f);
+        return Mathf.Clamp(depth / ReferenceDistance, 0.7f, 1.5f) * UIPrefs.TextScale;   // 설정의 글자 크기도 따라간다
     }
 
     /// <summary>지금 노리는 적이면 상자가 황동색으로 물든다</summary>
@@ -255,9 +254,7 @@ public class UnitStatusLabel : MonoBehaviour
     {
         BattleManager bm = BattleManager.Instance;
         bool targeted = bm != null && !target.isPlayer && bm.FocusTarget == target && target.IsAlive;
-        if (targeted == lastTargeted) return;
-        lastTargeted = targeted;
-        box.color = targeted ? UITheme.Alpha(UITheme.BrassDeep, 0.92f) : boxColor;
+        box.color = targeted ? UITheme.Alpha(UITheme.BrassDeep, 0.95f) : boxColor;   // 진하기 설정이 바뀌면 바로 따라가게 늘 칠한다
     }
 
     private void UpdateBar()
@@ -274,6 +271,9 @@ public class UnitStatusLabel : MonoBehaviour
         barFill.color = ratio > 0.5f
             ? Color.Lerp(UITheme.Gold, UITheme.Good, (ratio - 0.5f) * 2f)
             : Color.Lerp(UITheme.Bad, UITheme.Gold, ratio * 2f);
+        Color bar = barFill.color * BarDepth;
+        bar.a = 1f;
+        barFill.color = bar;
 
         if (target.Hp != lastHp)
         {
@@ -367,7 +367,7 @@ public class UnitStatusLabel : MonoBehaviour
         c.icon = iconGO.AddComponent<SpriteRenderer>();
         c.icon.sortingOrder = 24;
 
-        c.amount = NewText("Amount", "", Vector3.zero, 0.02f, Color.white, 25);
+        c.amount = NewText("Amount", "", Vector3.zero, 0.0235f, Color.white, 25);
         c.amount.transform.SetParent(c.root.transform, false);
         c.amount.transform.localPosition = new Vector3(IconSize + 0.03f, -0.005f, -0.005f);
         c.amount.anchor = TextAnchor.MiddleLeft;
@@ -381,7 +381,7 @@ public class UnitStatusLabel : MonoBehaviour
     /// </summary>
     private void RefreshBox()
     {
-        float top = 0.25f + (hasStatus ? StatusRowH : 0f) + (hasIntent ? 0.33f : 0f);
+        float top = 0.25f + (hasStatus ? StatusRowH : 0f) + (hasIntent ? 0.38f : 0f);
         float bottom = -0.25f;
 
         // bounds는 월드 크기라 이름표 배율(ScreenScale)로 나눠서 잰다

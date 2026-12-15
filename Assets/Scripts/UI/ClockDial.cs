@@ -125,11 +125,18 @@ public class ClockDial : MonoBehaviour
 
         RectTransform rt = (RectTransform)transform;
         Vector2 screen = rt.parent != null ? ((RectTransform)rt.parent).rect.size : new Vector2(1920f, 1080f);
-        Vector2 home = new Vector2(0f, Mathf.Lerp(DockY, screen.y * 0.5f + 50f, t));
-        Vector2 topLeft = new Vector2(-screen.x * 0.5f + 176f, screen.y - 264f);   // 시계가 도는 동안의 자리 (왼쪽 위 무대 이름 밑)
+        // 쉬는 자리(손패 뒤)와 도는 자리(왼쪽 위 무대 이름 밑)는 전투 화면 배치를 따른다
+        HudLayout.Item rest = HudLayout.Get(HudLayout.Part.Dial), run = HudLayout.Get(HudLayout.Part.DialRun);
+        Vector2 bottom = new Vector2(screen.x * 0.5f, 0f);
+        Vector2 home = Vector2.Lerp(HudLayout.PivotPoint(rest, screen) - bottom, new Vector2(0f, screen.y * 0.5f + 50f), t);
+        Vector2 topLeft = HudLayout.PivotPoint(run, screen) - bottom;
         rt.anchoredPosition = Vector2.Lerp(home, topLeft, c);
-        float dock = DockScale * (bodyHovered && !open ? 1.08f : 1f);
-        rt.localScale = Vector3.one * Mathf.Lerp(Mathf.Lerp(dock, FocusScale, t), CornerScale, c);
+        float dock = DockScale * rest.scale * (bodyHovered && !open ? 1.08f : 1f);
+        rt.localScale = Vector3.one * Mathf.Lerp(Mathf.Lerp(dock, FocusScale, t), CornerScale * run.scale, c);
+
+        // 칸 바깥 표시(맞물림 · 일방 · !): 손패 뒤에 작게 있을 때는 읽을 수 없는 점으로만 보여서 감춘다
+        bool badges = focus > 0f || corner > 0f;
+        for (int h = 1; h <= Hours; h++) if (cells[h].badge.enabled != badges) cells[h].badge.enabled = badges;
 
         overlay.SetActive(focus > 0f);
         if (focus > 0f)

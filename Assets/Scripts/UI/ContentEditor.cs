@@ -114,6 +114,7 @@ public class ContentEditor : MonoBehaviour
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 0.5f;
+        UIScale.Limit(scaler, UIScale.FullScreenMax);   // 화면을 꽉 채우는 배치라 더 키우면 잘린다
         go.AddComponent<GraphicRaycaster>();
 
         ContentEditor ed = go.AddComponent<ContentEditor>();

@@ -112,11 +112,11 @@ public class RankingPanel : MonoBehaviour
         // 표: 순위 · 이름 · 회차
         float rowH = 34f, y0 = -146f;
         Header(window.transform, "순위", -250f, y0, TextAnchor.MiddleCenter);
-        Header(window.transform, "이름", -40f, y0, TextAnchor.MiddleLeft);
+        Header(window.transform, "이름", 40f, y0, TextAnchor.MiddleLeft);
         Header(window.transform, "넘긴 회차", 230f, y0, TextAnchor.MiddleCenter);
         Image line = UIBuilder.Panel("Rule", window.transform, UITheme.Alpha(UITheme.Brass, 0.5f), false);
         line.sprite = null;
-        UIBuilder.Place(line.rectTransform, top, top, top, new Vector2(0f, y0 - 20f), new Vector2(620f, 2f));
+        UIBuilder.Place(line.rectTransform, top, top, top, new Vector2(0f, y0 - 28f), new Vector2(620f, 2f));
         for (int i = 0; i < Rows; i++)
         {
             float y = y0 - 40f - i * rowH;

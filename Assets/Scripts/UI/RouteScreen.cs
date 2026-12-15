@@ -601,7 +601,7 @@ public class RouteScreen : MonoBehaviour
             prev = v;
         }
 
-        statusTitle = current == null ? "출발점에서 첫 칸을 고른다" : $"{current.row + 1}층 / {rows.Length}층";
+        statusTitle = current == null ? "" : $"{current.row + 1}층 / {rows.Length}층";
     }
 
     private string statusTitle = "";
@@ -778,7 +778,7 @@ public class RouteScreen : MonoBehaviour
 
             Clear();
             titleText.text = title;
-            subText.text = "휴식: 하나를 고른다";
+            subText.text = "휴식";
             bodyText.text = "비를 피할 처마 밑, 가로등 하나가 아직 켜져 있다. 여기만은 물이 닿지 않아 바닥이 말라 있다.";
             AddButton($"태엽을 쉬게 한다  →  <color={UITheme.HexGood}>체력 +{amount}</color>", false, () => choice = 1, true, 560f);
             AddButton(canRemove ? "마른 자리에서 태엽판을 손본다  →  덱에서 1장 버리기"
@@ -1478,7 +1478,7 @@ public class RouteScreen : MonoBehaviour
         Unit p = Player;
         int deck = GameManager.Instance != null && GameManager.Instance.OwnedDeck != null ? Deck.Count : 0;
         statusText.text = p != null
-            ? $"{p.unitName}   <color={UITheme.HexGood}>체력 {p.Hp} / {p.MaxHp}</color>   <color={UITheme.HexKi}>최대 기력 {GameManager.Instance.MaxKi}</color>   태엽판 {deck}장" + ItemLine()
+            ? $"{p.unitName}   <color={UITheme.HexGood}>체력 {p.Hp} / {p.MaxHp}</color>\n<color={UITheme.HexKi}>최대 기력 {GameManager.Instance.MaxKi}</color>   태엽판 {deck}장" + ItemLine()
             : $"태엽판 {deck}장";
 
         if (!mapLayer.gameObject.activeSelf) return;
@@ -1635,6 +1635,7 @@ public class RouteScreen : MonoBehaviour
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 0.5f;
+        UIScale.Limit(scaler, UIScale.FullScreenMax);   // 화면을 꽉 채우는 배치라 더 키우면 잘린다
         go.AddComponent<GraphicRaycaster>();
 
         RouteScreen screen = go.AddComponent<RouteScreen>();
@@ -1653,8 +1654,8 @@ public class RouteScreen : MonoBehaviour
         screen.subText = UIBuilder.Label("Sub", dim.transform, "", 22, UITheme.TextMuted, TextAnchor.MiddleCenter);
         UIBuilder.Place(screen.subText.rectTransform, center, center, center, new Vector2(0f, 344f), new Vector2(1200f, 36f));
 
-        screen.statusText = UIBuilder.Label("Status", dim.transform, "", 22, UITheme.TextMain, TextAnchor.MiddleRight);
-        UIBuilder.Place(screen.statusText.rectTransform, Vector2.one, Vector2.one, Vector2.one, new Vector2(-40f, -28f), new Vector2(700f, 36f));
+        screen.statusText = UIBuilder.Label("Status", dim.transform, "", 22, UITheme.TextMain, TextAnchor.UpperRight);
+        UIBuilder.Place(screen.statusText.rectTransform, Vector2.one, Vector2.one, Vector2.one, new Vector2(-UITheme.S6, -84f), new Vector2(440f, 180f));   // 메뉴 버튼 바로 아래, 지도판 오른쪽 빈자리
 
         screen.bodyText = UIBuilder.Label("Body", dim.transform, "", 25, UITheme.TextMain, TextAnchor.MiddleCenter);
         screen.bodyText.lineSpacing = 1.2f;

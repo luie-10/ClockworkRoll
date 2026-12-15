@@ -44,7 +44,7 @@ public class PauseMenu : MonoBehaviour
         // 오른쪽 위의 작은 버튼
         Button open = UIBuilder.Button("MenuButton", canvas, "메뉴 (Esc)", UITheme.InkSolid, 20);
         UITheme.StyleButton(open, false, 20);
-        UIBuilder.Place((RectTransform)open.transform, Vector2.one, Vector2.one, Vector2.one, new Vector2(-UITheme.S6, -UITheme.S6), new Vector2(152f, 44f));
+        HudLayout.Put(HudLayout.Part.Menu, (RectTransform)open.transform, Vector2.zero, new Vector2(152f, 44f));
         open.onClick.AddListener(() => SetOpen(true));
         openButton = open.gameObject;
 
@@ -56,8 +56,11 @@ public class PauseMenu : MonoBehaviour
         panel = dim.gameObject;
 
         Vector2 center = new Vector2(0.5f, 0.5f);
-        Image window = UIBuilder.Panel("Window", dim.transform, UITheme.Window);
-        UIBuilder.Place(window.rectTransform, center, center, center, Vector2.zero, new Vector2(560f, 580f));
+        RectTransform fit = UIFit.Wrap(dim.transform, new Vector2(560f, 580f));   // UI 크기를 키워도 화면 밖으로 잘리지 않게
+        windowRoot = fit.gameObject;
+        dimImage = dim;
+        Image window = UIBuilder.Panel("Window", fit, UITheme.Window);
+        UIBuilder.Place(window.rectTransform, center, center, center, Vector2.zero, new Vector2(560f, 528f));
 
         UITheme.Elevate(window, 0.7f);
 
@@ -70,26 +73,26 @@ public class PauseMenu : MonoBehaviour
 
         Button resume = UIBuilder.Button("Resume", window.transform, "계속하기", UITheme.BrassFill, 28);
         UITheme.StyleButton(resume, true, 28);
-        UIBuilder.Place((RectTransform)resume.transform, center, center, center, new Vector2(0f, 72f), new Vector2(380f, 72f));
+        UIBuilder.Place((RectTransform)resume.transform, center, center, center, new Vector2(0f, 46f), new Vector2(380f, 72f));
         resume.onClick.AddListener(() => SetOpen(false));
 
         // 설정: 그래픽 · 화면 · 소리 (UI 스타일 · 크기 · 음량도 여기로 모았다)
         Button settings = UIBuilder.Button("Settings", window.transform, "설정", UITheme.InkSolid, 26);
         UITheme.StyleButton(settings, false, 26);
-        UIBuilder.Place((RectTransform)settings.transform, center, center, center, new Vector2(0f, -12f), new Vector2(380f, 64f));
+        UIBuilder.Place((RectTransform)settings.transform, center, center, center, new Vector2(0f, -38f), new Vector2(380f, 64f));
         settings.onClick.AddListener(SettingsPanel.Open);
 
         Button quit = UIBuilder.Button("SaveAndQuit", window.transform, "저장하고 나가기", UITheme.InkSolid, 26);
         UITheme.StyleButton(quit, false, 26);
-        UIBuilder.Place((RectTransform)quit.transform, center, center, center, new Vector2(0f, -84f), new Vector2(380f, 64f));
+        UIBuilder.Place((RectTransform)quit.transform, center, center, center, new Vector2(0f, -114f), new Vector2(380f, 64f));
         quit.onClick.AddListener(SaveAndQuit);
 
         // 튜토리얼: 켬 / 끔 (켤 때는 본 설명도 처음부터 다시)
         Text tutLabel = UIBuilder.Label("Tutorial Label", window.transform, "튜토리얼", 22, UITheme.TextMain, TextAnchor.MiddleLeft);
-        UIBuilder.Place(tutLabel.rectTransform, center, center, center, new Vector2(-96f, -172f), new Vector2(192f, 44f));
+        UIBuilder.Place(tutLabel.rectTransform, center, center, center, new Vector2(-94f, -200f), new Vector2(192f, 44f));
         Button tut = UIBuilder.Button("Tutorial", window.transform, "", UITheme.InkSolid, 22);
         UITheme.StyleButton(tut, false, 22);
-        UIBuilder.Place((RectTransform)tut.transform, center, center, center, new Vector2(108f, -172f), new Vector2(184f, 44f));
+        UIBuilder.Place((RectTransform)tut.transform, center, center, center, new Vector2(98f, -200f), new Vector2(184f, 44f));
         Text tutValue = tut.GetComponentInChildren<Text>();
         System.Action refreshTut = () => { if (tutValue != null) tutValue.text = TutorialCoach.Enabled ? "켬" : "끔"; };
         refreshTut();
@@ -101,21 +104,31 @@ public class PauseMenu : MonoBehaviour
             refreshTut();
         });
 
-        Text hint = UIBuilder.Label("Hint", window.transform, "", 17, UITheme.TextMuted, TextAnchor.MiddleCenter);
-        UIBuilder.Place(hint.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 24f), new Vector2(-40f, 28f));
-
         UIPop.Ensure(panel, 1f, 0.16f);
         UIPop.Ensure(window.gameObject, 0.95f, 0.18f);
         panel.SetActive(false);
 
         // 화면 위쪽 가운데에 잠깐 뜨는 알림 (F8로 스타일을 바꿨을 때)
         toast = UIBuilder.Label("Toast", canvas, "", 24, UITheme.BrassBright, TextAnchor.MiddleCenter);
-        UIBuilder.Place(toast.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -152f), new Vector2(700f, 40f));
+        UIBuilder.Place(toast.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -152f), new Vector2(1000f, 72f));   // 긴 알림은 두 줄까지
         toast.raycastTarget = false;
+        toast.horizontalOverflow = HorizontalWrapMode.Wrap;
         Canvas toastCanvas = toast.gameObject.AddComponent<Canvas>();   // 시작 화면(900) · 로딩 화면(950) 위에서도 보이게
         toastCanvas.overrideSorting = true;
         toastCanvas.sortingOrder = 960;
+        UIPrefs.BindText(toast, 24);
         toast.gameObject.SetActive(false);
+    }
+
+    private GameObject windowRoot;
+    private Image dimImage;
+
+    /// <summary>전투 화면 배치를 고치는 동안 멈춤 창을 감춘다 (열린 상태는 그대로라 게임은 계속 멈춰 있다)</summary>
+    public static void Cover(bool covered)
+    {
+        if (instance == null) return;
+        instance.windowRoot.SetActive(!covered);
+        instance.dimImage.enabled = !covered;
     }
 
     private Text toast;
@@ -154,12 +167,13 @@ public class PauseMenu : MonoBehaviour
         }
         if (toast != null && toastTime > 0f)
         {
-            toastTime -= Time.unscaledDeltaTime;
+            toastTime -= Mathf.Min(Time.unscaledDeltaTime, 0.1f);   // 한 프레임이 길게 멈춰도(로딩 · 창 전환) 알림이 보이기 전에 사라지지 않게
             toast.color = UITheme.Alpha(UITheme.BrassBright, Mathf.Clamp01(toastTime / 0.25f));   // 마지막 0.25초 동안 사라진다
             if (toastTime <= 0f) toast.gameObject.SetActive(false);
         }
 
         bool available = Available();
+        HudLayout.SetMenuInBattle(GameManager.Instance != null && GameManager.Instance.State == GameManager.GameState.Battle && !VictoryScreen.IsOpen);
         if (openButton.activeSelf != (available && !panel.activeSelf)) openButton.SetActive(available && !panel.activeSelf);
 
         // 대사 · 덱 보기처럼 Esc를 먼저 쓰는 창이 떠 있으면 Esc로는 메뉴가 안 열린다 — 그때는 F10을 알려 준다
@@ -175,6 +189,7 @@ public class PauseMenu : MonoBehaviour
             if (panel.activeSelf) SetOpen(false);
             return;
         }
+        if (SettingsPanel.IsOpen || settingsWasOpen) return;   // 설정 창이 먼저 Esc를 쓴다 (한 번에 둘 다 닫히지 않게)
         if (Input.GetKeyDown(KeyCode.F10)) SetOpen(!panel.activeSelf);
         else if (Input.GetKeyDown(KeyCode.Escape))
         {
@@ -188,9 +203,10 @@ public class PauseMenu : MonoBehaviour
     void LateUpdate()
     {
         othersWantedEsc = OthersWantEsc();
+        settingsWasOpen = SettingsPanel.IsOpen;
     }
 
-    private bool othersWantedEsc;
+    private bool othersWantedEsc, settingsWasOpen;
     private int escFrame = -1;
 
     /// <summary>이번 프레임의 Esc를 멈춤 메뉴가 썼다 — 다른 창은 이 Esc에 반응하지 않는다</summary>

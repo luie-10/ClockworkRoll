@@ -9,7 +9,7 @@ using UnityEngine;
 
 /// <summary>
 /// 멀티 방 연결 (씬이 바뀌어도 남는다). 서버 없이: 방을 만든 사람의 게임이 곧 방이다 (LocalRoom).
-///   NetClient.Ensure().CreateRoom("adventure", (code, err) => …)   방 만들기 (방장 · Relay 참가 코드를 받는다)
+///   NetClient.Ensure().CreateRoom("adventure", lan, (code, err) => …)   방 만들기 (같은 와이파이 = 내 주소 / 인터넷 서버 = Relay 여섯 글자 코드)
 ///   NetClient.Ensure().Join(code)                                   들어가기 (방장은 자기 방에, 참가자는 Relay로 방장에게)
 ///   Send(payload) · SetReady · StartGame · Leave
 ///
@@ -54,6 +54,62 @@ public class NetClient : MonoBehaviour
             try { return PlayerPrefs.GetInt("mp.direct", 0) == 1; } catch { return false; }
         }
     }
+
+    /// <summary>방 코드가 주소(같은 와이파이 방)인가: 192.168.0.12 처럼 점으로 나뉜 IPv4</summary>
+    public static bool IsAddress(string code)
+    {
+        if (string.IsNullOrEmpty(code) || code.IndexOf('.') < 0) return false;
+        System.Net.IPAddress ip;
+        return System.Net.IPAddress.TryParse(code, out ip) && ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork;
+    }
+
+    /// <summary>
+    /// 이 컴퓨터의 같은 와이파이(내부망) 주소. 켜져 있고 바깥으로 나가는 길(게이트웨이)이 있는 실제 망을 먼저 고른다.
+    /// 못 찾으면 null.
+    /// </summary>
+    public static string LanAddress()
+    {
+        string best = null;
+        int bestScore = -1;
+        try
+        {
+            foreach (System.Net.NetworkInformation.NetworkInterface ni in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (ni.OperationalStatus != System.Net.NetworkInformation.OperationalStatus.Up) continue;
+                if (ni.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Loopback
+                    || ni.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Tunnel) continue;
+                System.Net.NetworkInformation.IPInterfaceProperties props = ni.GetIPProperties();
+                bool gateway = false;
+                foreach (System.Net.NetworkInformation.GatewayIPAddressInformation g in props.GatewayAddresses)
+                    if (g.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !g.Address.Equals(System.Net.IPAddress.Any)) gateway = true;
+                string name = (ni.Name + " " + ni.Description).ToLowerInvariant();
+                bool virtualNic = name.Contains("virtual") || name.Contains("vethernet") || name.Contains("vmware") || name.Contains("hyper-v") || name.Contains("wsl") || name.Contains("vpn")
+                                  || name.Contains("warp") || name.Contains("cloudflare") || name.Contains("tap-") || name.Contains("wireguard");
+                foreach (System.Net.NetworkInformation.UnicastIPAddressInformation u in props.UnicastAddresses)
+                {
+                    if (u.Address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork) continue;
+                    string a = u.Address.ToString();
+                    if (a.StartsWith("127.") || a.StartsWith("169.254.")) continue;
+                    bool privateNet = a.StartsWith("192.168.") || a.StartsWith("10.") || (a.StartsWith("172.") && IsPrivate172(a));
+                    int score = (gateway ? 4 : 0) + (virtualNic ? 0 : 2) + (privateNet ? 1 : 0)
+                              + (ni.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wireless80211 ? 1 : 0);
+                    if (score > bestScore) { bestScore = score; best = a; }
+                }
+            }
+        }
+        catch (Exception e) { Debug.Log("[멀티] 내 주소를 찾지 못했다: " + e.Message); }
+        return best;
+    }
+
+    private static bool IsPrivate172(string a)
+    {
+        string[] p = a.Split('.');
+        int second;
+        return p.Length > 1 && int.TryParse(p[1], out second) && second >= 16 && second <= 31;
+    }
+
+    /// <summary>지금 방이 같은 와이파이 방(주소로 들어오는 방)인가</summary>
+    public bool LanRoom { get { return IsAddress(RoomCode) || RoomCode == DirectCode; } }
 
     private static string DirectAddress
     {
@@ -112,23 +168,24 @@ public class NetClient : MonoBehaviour
     // ─────────────────────────── 방 만들기 · 들어가기 ───────────────────────────
 
     /// <summary>방을 만든다 (들어가지는 않는다 — 받은 코드로 Join). 실패하면 code = null, error에 까닭</summary>
-    public void CreateRoom(string mode, Action<string, string> done)
+    /// <param name="lan">true = 같은 와이파이 방 (이 컴퓨터의 포트를 연다, 코드 = 내 주소) / false = 인터넷 서버 방 (Unity Relay, 여섯 글자 코드)</param>
+    public void CreateRoom(string mode, bool lan, Action<string, string> done)
     {
         if (InRoom || hosting) Leave();
-        HostRoom(mode, done);
+        HostRoom(mode, lan || Direct, done);
     }
 
-    private async void HostRoom(string mode, Action<string, string> done)
+    private async void HostRoom(string mode, bool lan, Action<string, string> done)
     {
         int gen = ++generation;
         RelayLink l = null;
         string code;
         try
         {
-            if (Direct)
+            if (lan)
             {
                 l = RelayLink.HostDirect(RelayLink.DirectPort);
-                code = DirectCode;
+                code = LanAddress() ?? DirectCode;   // 망이 없으면 LOCAL (같은 컴퓨터만)
             }
             else
             {
@@ -142,7 +199,7 @@ public class NetClient : MonoBehaviour
         {
             if (l != null) l.Dispose();
             Debug.Log("[멀티] 방을 만들지 못했다: " + e.GetType().Name + ": " + e.Message);
-            if (this != null && gen == generation) done(null, Explain(e));
+            if (this != null && gen == generation) done(null, Explain(e, lan));
             return;
         }
         if (this == null || gen != generation) { l.Dispose(); return; }   // 그새 나갔다
@@ -152,7 +209,7 @@ public class NetClient : MonoBehaviour
         room = new LocalRoom(code, mode, MyId, RoomSend, id => kicks.Add(new KeyValuePair<int, float>(id, Time.unscaledTime + KickDelay)));
         l.Received += (id, text) => { if (room != null) room.OnMessage(id, text); };
         l.Disconnected += id => { if (room != null) room.OnDisconnected(id); };
-        Debug.Log($"[멀티] 방을 열었다: {code} ({NetModes.Label(mode)}{(Direct ? " · 직접 연결" : "")})");
+        Debug.Log($"[멀티] 방을 열었다: {code} ({NetModes.Label(mode)}{(lan ? " · 같은 와이파이" : " · 인터넷")})");
         done(code, null);
     }
 
@@ -360,7 +417,8 @@ public class NetClient : MonoBehaviour
         RelayLink l = null;
         try
         {
-            if (Direct) l = RelayLink.JoinDirect(DirectAddress, RelayLink.DirectPort);
+            if (IsAddress(RoomCode)) l = RelayLink.JoinDirect(RoomCode, RelayLink.DirectPort);   // 같은 와이파이 방: 코드가 곧 방장 주소
+            else if (Direct || RoomCode == DirectCode) l = RelayLink.JoinDirect(DirectAddress, RelayLink.DirectPort);
             else
             {
                 await EnsureServices();
@@ -452,12 +510,13 @@ public class NetClient : MonoBehaviour
     }
 
     /// <summary>방을 만들지 못한 까닭 (대기실에 그대로 띄운다)</summary>
-    private static string Explain(Exception e)
+    private static string Explain(Exception e, bool lan)
     {
-        if (IsServiceProblem(e)) return "Unity 서비스에 연결되지 않았다 (프로젝트 설정 > Services)";
+        if (lan) return "방을 열지 못했다 (이 컴퓨터에서 게임이 이미 방을 열고 있나?)";
+        if (IsServiceProblem(e)) return "인터넷 서버를 쓸 수 없다 (게임이 Unity 클라우드에 연결되지 않음). 같은 와이파이로 해 보자";
         if (e is RelayServiceException r && r.Reason == RelayExceptionReason.NoSuitableRelay) return "가까운 중계 서버를 찾지 못했다. 잠시 뒤에 다시";
         if (e is RelayServiceException r2 && r2.Reason == RelayExceptionReason.Conflict) return "방을 너무 자주 만들었다. 잠시 뒤에 다시";
-        return Direct ? "포트를 열지 못했다 (게임이 이미 방을 열고 있나?)" : "인터넷에 닿지 못했다";
+        return "인터넷에 닿지 못했다";
     }
 
     // ─────────────────────────── 도우미 ───────────────────────────

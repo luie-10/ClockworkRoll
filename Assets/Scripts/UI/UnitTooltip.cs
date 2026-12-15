@@ -69,7 +69,8 @@ public class UnitTooltip : MonoBehaviour
         fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
         fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        tip.text = UIBuilder.Label("Text", bg.transform, "", 22, UITheme.TextMain, TextAnchor.UpperLeft);
+        tip.text = UIBuilder.Label("Text", bg.transform, "", 20, UITheme.TextMain, TextAnchor.UpperLeft);
+        UIPrefs.BindText(tip.text, 20);
         tip.text.horizontalOverflow = HorizontalWrapMode.Overflow;   // 줄바꿈 없이 가장 긴 줄에 맞춰 폭 결정
         tip.text.lineSpacing = 1.1f;
 
@@ -111,7 +112,7 @@ public class UnitTooltip : MonoBehaviour
     {
         string nameColor = u.isPlayer ? "#8cd9ff" : "#ff9e73";
         string kind = !string.IsNullOrEmpty(u.kindName) && u.kindName != u.unitName ? $" <color={UITheme.HexMuted}>{u.kindName}</color>" : "";
-        string s = $"<size=26><b><color={nameColor}>{u.unitName}</color></b></size>{kind}    HP {u.Hp}/{u.MaxHp}";
+        string s = $"<size={UIPrefs.Size(24)}><b><color={nameColor}>{u.unitName}</color></b></size>{kind}    HP {u.Hp}/{u.MaxHp}";
         string status = DiceInfo.StatusLine(u);
         if (status.Length > 0) s += "\n" + status;
 

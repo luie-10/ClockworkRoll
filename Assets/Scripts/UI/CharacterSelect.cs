@@ -90,7 +90,7 @@ public class CharacterSelect : MonoBehaviour
         cs.roster.AddRange(CharacterData.All);
 
         Vector2 top = new Vector2(0.5f, 1f);
-        Text head = UIBuilder.Label("Heading", scrim.transform, "무한 모드 · 캐릭터 선택", 46, UITheme.Brass, TextAnchor.MiddleCenter);
+        Text head = UIBuilder.Label("Heading", scrim.transform, "무한 모드 캐릭터 선택", 46, UITheme.Brass, TextAnchor.MiddleCenter);
         head.fontStyle = FontStyle.Bold;
         UIBuilder.Place(head.rectTransform, top, top, top, new Vector2(0f, -56f), new Vector2(1200f, 64f));
         Text sub = UIBuilder.Label("Sub", scrim.transform, "", 22, UITheme.TextMuted, TextAnchor.MiddleCenter);

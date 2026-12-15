@@ -133,7 +133,8 @@ public static class GraphicsOptions
         QualitySettings.pixelLightCount = LightCount;
         QualitySettings.antiAliasing = AntiAliasing;
 
-        if (!Application.isEditor)
+        // 실행 인자로 창 모드를 정해 띄웠으면(-screen-fullscreen 0, 멀티 시험 등) 저장된 화면 설정으로 덮지 않는다
+        if (!Application.isEditor && System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-screen-fullscreen") < 0)
         {
             List<Resolution> res = Resolutions();
             FullScreenMode mode = Fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;

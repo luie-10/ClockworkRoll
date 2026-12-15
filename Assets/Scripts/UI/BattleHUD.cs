@@ -38,6 +38,43 @@ public class BattleHUD : MonoBehaviour
         float target = show ? 1f : 0f;
         float speed = fadeTime > 0f ? Time.unscaledDeltaTime / fadeTime : 1f;
         group.alpha = Mathf.MoveTowards(group.alpha, target, speed);
+
+        if (canvasRect == null) canvasRect = (RectTransform)GetComponentInParent<Canvas>().rootCanvas.transform;
+        HudLayout.Refresh(canvasRect.rect.size);
+        FitBanner();
+    }
+
+    private RectTransform canvasRect, banner, phase;
+    private UnityEngine.UI.Text bannerText;
+    private string fitted;
+    private bool fittedRight;
+
+    /// <summary>무대 이름판의 폭을 이름 길이에 맞추고, 단계 글자를 바로 옆에 붙인다 (빈 판이 길게 남지 않게)</summary>
+    private void FitBanner()
+    {
+        if (banner == null)
+        {
+            foreach (RectTransform rt in GetComponentsInChildren<RectTransform>(true))
+            {
+                if (rt.name == "StageBanner") banner = rt;
+                else if (rt.name == "PhaseText") phase = rt;
+            }
+            if (banner == null) return;
+            bannerText = banner.GetComponentInChildren<UnityEngine.UI.Text>(true);
+        }
+        // 자리를 화면 오른쪽으로 옮겼으면 오른쪽 끝에서부터 채운다 (가장자리에서 떨어져 보이지 않게)
+        HudLayout.Item spot = HudLayout.Get(HudLayout.Part.Stage);
+        bool right = HudLayout.RectOf(spot, canvasRect.rect.size).center.x > canvasRect.rect.width * 0.55f;
+        if (bannerText == null || (bannerText.text == fitted && right == fittedRight)) return;
+        fitted = bannerText.text;
+        fittedRight = right;
+        float width = Mathf.Clamp(bannerText.preferredWidth + UITheme.S6 * 2f, 120f, 480f);
+        banner.sizeDelta = new Vector2(width, banner.sizeDelta.y);
+        banner.anchoredPosition = new Vector2(right ? spot.size.x - width : 0f, 0f);
+        if (phase == null) return;
+        UnityEngine.UI.Text phaseText = phase.GetComponent<UnityEngine.UI.Text>();
+        if (phaseText != null) phaseText.alignment = right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
+        phase.anchoredPosition = new Vector2(right ? spot.size.x - width - UITheme.S4 - phase.sizeDelta.x : width + UITheme.S4, 0f);
     }
 
     private void Apply(bool show)

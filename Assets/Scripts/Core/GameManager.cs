@@ -194,7 +194,7 @@ public class GameManager : MonoBehaviour
                              save != null ? DescribeSave(save) : null,
                              save != null ? (Action)(() => { Mode = RunMode.Story; resume = save; BeginGame(false); }) : null,
                              () => { Mode = RunMode.Endless; BeginGame(false); },
-                             best > 0 ? $"최고 기록 {best}회차" : "점점 강해지는 적 · 정체를 알 수 없는 보스");
+                             best > 0 ? $"최고 기록 {best}회차" : null);
             if (ContentEditor.ReopenOnTitle) ContentEditor.Open();   // 편집기에서 시험 전투를 하고 나왔으면 편집기로
         }
         else

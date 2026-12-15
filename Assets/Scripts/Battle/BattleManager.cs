@@ -467,7 +467,7 @@ public class BattleManager : MonoBehaviour
             endTurnLabel = label;
             // 오른쪽 아래 구석 (손패 부채꼴의 오른쪽 빈자리) — 화면 가운데 높이에 떠 있으면 무대와 겹쳐 잘 안 보인다
             RectTransform endRt = (RectTransform)endTurnButton.transform;
-            UIBuilder.Place(endRt, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-28f, 26f), new Vector2(260f, 84f));
+            HudLayout.Put(HudLayout.Part.Actions, endRt, Vector2.zero, new Vector2(260f, 84f));
             EndTurnNudge.Ensure(endTurnButton);   // 낼 카드가 없으면 버튼 둘레가 빛나 재촉한다
             EnsureAutoButton();
         }
@@ -1711,13 +1711,14 @@ public class BattleManager : MonoBehaviour
         {
             if (!CanChooseTime(pendingCard.data))
             {
-                Log($"[{pendingCard.data.cardName}]은(는) 시각을 고를 수 없다 ({DiceInfo.RarityName(timeChoiceRarity)} 이상만). 적을 클릭하세요.");
+                Warn($"[{pendingCard.data.cardName}]은(는) 시계판에 놓을 수 없다. {DiceInfo.RarityName(timeChoiceRarity)} 이상만 시각을 고른다. 노릴 적을 클릭하세요.");
+                Sfx.Play(SfxId.CardReturn);
                 return;
             }
             int length = TimedAction.LengthOf(pendingCard.data);
             if (!CanPlace(me, hour, length))
             {
-                Log(hour + length - 1 > ClockHours
+                Warn(hour + length - 1 > ClockHours
                     ? $"{hour}시부터는 {length}칸이 들어가지 않는다 (12시를 넘김)."
                     : "이미 내 행동이 있는 칸과 겹친다.");
                 return;
@@ -3753,6 +3754,13 @@ public class BattleManager : MonoBehaviour
 
     /// <summary>바깥(멀티 등)에서 전투 기록에 한 줄</summary>
     public void Notice(string message) { Log(message); }
+
+    /// <summary>할 수 없는 조작을 했을 때: 전투 기록에 남기고 화면 위쪽에도 잠깐 띄운다 (기록 창을 안 봐도 알 수 있게)</summary>
+    private void Warn(string message)
+    {
+        Log(message);
+        PauseMenu.Toast(message);
+    }
 
     private const string TitleMark = "";
 

@@ -25,7 +25,7 @@ public static class RouteIcons
         tex.filterMode = FilterMode.Bilinear;
         tex.SetPixels32(px);
         tex.Apply();
-        PixelStyle.Register(tex, Mathf.Max(2, size / 32));   // 픽셀 UI: 32칸짜리 픽셀 문양
+        PixelStyle.Register(tex, size >= 256 ? 4 : Mathf.Max(2, size / 32));   // 픽셀 UI: 작은 문양은 32칸. 화면을 채우는 큰 문양(시작 · 로딩)은 칸을 잘게 나눠야 무엇인지 알아본다
 
         Sprite sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
         sprite.name = "Icon " + kind;

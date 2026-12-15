@@ -23,6 +23,9 @@ public class UIScale : MonoBehaviour
     private float scanTimer;
     private float applied = -1f;
 
+    /// <summary>화면을 꽉 채우는 배치(시작 화면 · 지도 · 보상 · 덱 · 편집기)가 멈추는 배율</summary>
+    public const float FullScreenMax = 1.1f;
+
     public static float Value
     {
         get
@@ -40,6 +43,22 @@ public class UIScale : MonoBehaviour
             try { PlayerPrefs.SetFloat(Key, UIScale.value); PlayerPrefs.Save(); } catch { }
             if (instance != null) instance.ApplyAll(true);
         }
+    }
+
+    /// <summary>이 캔버스는 max보다 크게 키우지 않는다 (화면을 꽉 채우는 배치: 시작 화면 · 지도 · 보상 · 덱 · 편집기)</summary>
+    public static void Limit(CanvasScaler s, float max)
+    {
+        if (s == null) return;
+        UIScaleLimit limit = s.GetComponent<UIScaleLimit>();
+        if (limit == null) limit = s.gameObject.AddComponent<UIScaleLimit>();
+        limit.max = max;
+    }
+
+    /// <summary>만들 때부터 배율을 곱해 둔 캔버스의 원래 값을 알려 준다 (두 번 곱하지 않게)</summary>
+    public static void Adopt(CanvasScaler s, Vector2 original)
+    {
+        Ensure();
+        instance.seen[s] = new Original { reference = original, factor = s.scaleFactor };
     }
 
     public static void Ensure()
@@ -97,8 +116,10 @@ public class UIScale : MonoBehaviour
             }
             if (!fresh && !changed) continue;
 
-            if (s.uiScaleMode == CanvasScaler.ScaleMode.ScaleWithScreenSize) s.referenceResolution = o.reference / v;
-            else if (s.uiScaleMode == CanvasScaler.ScaleMode.ConstantPixelSize) s.scaleFactor = o.factor * v;
+            UIScaleLimit limit = s.GetComponent<UIScaleLimit>();
+            float f = limit != null ? Mathf.Min(v, limit.max) : v;
+            if (s.uiScaleMode == CanvasScaler.ScaleMode.ScaleWithScreenSize) s.referenceResolution = o.reference / f;
+            else if (s.uiScaleMode == CanvasScaler.ScaleMode.ConstantPixelSize) s.scaleFactor = o.factor * f;
         }
 
         // 사라진 캔버스는 잊는다
@@ -114,4 +135,10 @@ public class UIScale : MonoBehaviour
     {
         if (instance == this) instance = null;
     }
+}
+
+/// <summary>이 캔버스의 배율 상한 (UIScale.Limit이 붙인다)</summary>
+public class UIScaleLimit : MonoBehaviour
+{
+    public float max = 1f;
 }

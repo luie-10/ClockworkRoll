@@ -51,6 +51,7 @@ public class DeckViewer : MonoBehaviour
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 0.5f;
+        UIScale.Limit(scaler, UIScale.FullScreenMax);   // 화면을 꽉 채우는 배치라 더 키우면 잘린다
         canvasGO.AddComponent<GraphicRaycaster>();
 
         instance = canvasGO.AddComponent<DeckViewer>();
@@ -61,7 +62,7 @@ public class DeckViewer : MonoBehaviour
         Transform buttonParent = hud != null ? hud.transform : canvasGO.transform;
         Button open = UIBuilder.Button("DeckButton", buttonParent, "덱 보기 (Tab)", UITheme.InkSolid, 26);
         UITheme.StyleButton(open, false, 22);
-        UIBuilder.Place((RectTransform)open.transform, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(UITheme.S6, 300f), new Vector2(200f, 56f));
+        HudLayout.Put(HudLayout.Part.Deck, (RectTransform)open.transform, Vector2.zero, new Vector2(252f, 52f));   // 기력 · 장력 바로 위 (오른쪽 아래 버튼 단과 짝)
         open.onClick.AddListener(Toggle);
     }
 

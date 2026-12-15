@@ -17,7 +17,7 @@ using UnityEngine.UI;
 /// </summary>
 public class CardTooltip : MonoBehaviour
 {
-    private const float PanelWidth = 460f;
+    private const float PanelWidth = 380f;
 
     private static CardTooltip instance;
 
@@ -75,16 +75,18 @@ public class CardTooltip : MonoBehaviour
         tip.panel.sizeDelta = new Vector2(PanelWidth, 100f);
 
         VerticalLayoutGroup layout = bg.gameObject.AddComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset(16, 16, 12, 12);
+        layout.padding = new RectOffset(12, 12, 8, 8);
         layout.childControlWidth = true;
         layout.childControlHeight = true;
         ContentSizeFitter fitter = bg.gameObject.AddComponent<ContentSizeFitter>();
         fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
         fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        tip.text = UIBuilder.Label("Text", bg.transform, "", 21, UITheme.TextMain, TextAnchor.UpperLeft);
+        tip.text = UIBuilder.Label("Text", bg.transform, "", 18, UITheme.TextMain, TextAnchor.UpperLeft);
+        UIPrefs.BindText(tip.text, 18);
+        UIPrefs.Bind(tip.panel, () => tip.panel.sizeDelta = new Vector2(PanelWidth * UIPrefs.TextScale, tip.panel.sizeDelta.y));   // 글자가 커지면 폭도 같이 (한 줄에 들어가는 글자 수를 지킨다)
         tip.text.horizontalOverflow = HorizontalWrapMode.Wrap;
-        tip.text.lineSpacing = 1.1f;
+        tip.text.lineSpacing = 1f;
 
         UITheme.Elevate(bg, 0.7f);
         UIPop.Ensure(bg.gameObject, 0.96f, 0.1f);
@@ -129,7 +131,7 @@ public class CardTooltip : MonoBehaviour
         bool absorbed = entry != null && entry.absorbed;
 
         string rarityHex = "#" + ColorUtility.ToHtmlStringRGB(DiceInfo.RarityColor(d.rarity));
-        string s = $"<size=26><b>{(absorbed ? "❖ " : "")}{d.cardName}</b></size>   " +
+        string s = $"<size={UIPrefs.Size(21)}><b>{(absorbed ? "❖ " : "")}{d.cardName}</b></size>   " +
                    $"<color={rarityHex}>{DiceInfo.RarityName(d.rarity)}</color>   <color={UITheme.HexKi}>기력 {d.cost}</color>   <color={UITheme.HexGold}>{DiceInfo.LengthLabel(d)}</color>";
         if (d.requireTension > 0)
             s += $"   <color={UITheme.HexTension}>장력 {d.requireTension}단계 필요</color>";
@@ -147,7 +149,7 @@ public class CardTooltip : MonoBehaviour
         string baseTerms = DiceInfo.BaseTerms(d, absorbed);
         string keywords = DiceInfo.Keywords(d);
         string terms = baseTerms.Length > 0 && keywords.Length > 0 ? baseTerms + "\n" + keywords : baseTerms + keywords;
-        if (terms.Length > 0) s += $"\n<color={UITheme.HexBrass}><b>용어</b></color>\n<size=18>" + terms + "</size>";
+        if (terms.Length > 0) s += $"\n<color={UITheme.HexBrass}><b>용어</b></color>\n" + terms;
 
         if (absorbed)
             s += $"\n<color={UITheme.HexAbsorb}>흡수한 기억 · 뒤틀림 {entry.corruption}. 쓸 때마다 기억이 새어 나와 나를 해칠 수 있다</color>";

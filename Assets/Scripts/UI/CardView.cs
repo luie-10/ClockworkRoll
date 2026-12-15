@@ -77,6 +77,7 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
         foreach (Text t in GetComponentsInChildren<Text>(true)) UITheme.ApplyFont(t);
 
         FitText(diceText);
+        if (diceText != null) UIPrefs.BindText(diceText, 18);
         FitText(nameText);
         FitText(costText);
     }
@@ -138,7 +139,7 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
             UITheme.StyleText(nameText, 19, UITheme.TextMain, FontStyle.Bold);
             nameText.alignment = TextAnchor.MiddleLeft;
 
-            metaText = UIBuilder.Label("MetaText", transform, "", 15, UITheme.TextMuted, TextAnchor.MiddleLeft, false);
+            metaText = UIBuilder.Label("MetaText", transform, "", 16, UITheme.TextMuted, TextAnchor.MiddleLeft, false);
             RectTransform m = metaText.rectTransform;
             m.anchorMin = new Vector2(0f, 1f); m.anchorMax = Vector2.one; m.pivot = new Vector2(0f, 1f);
             m.anchoredPosition = new Vector2(40f, -33f);
@@ -158,7 +159,7 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
                 if (bg != null) bg.color = UITheme.Inset;
             }
             UIBuilder.Stretch(diceText.rectTransform, 8f);
-            UITheme.StyleText(diceText, 16, UITheme.TextMain);
+            UITheme.StyleText(diceText, 18, UITheme.TextMain);   // 짧은 카드는 18, 효과가 긴 카드만 16까지 줄어든다
             diceText.alignment = TextAnchor.UpperLeft;
             diceText.lineSpacing = 1.05f;
         }

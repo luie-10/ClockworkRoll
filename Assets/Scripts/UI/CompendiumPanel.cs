@@ -321,10 +321,8 @@ public class CompendiumPanel : MonoBehaviour
     private static void StyleToggle(Button b, bool on)
     {
         if (b == null) return;
-        Image img = b.GetComponent<Image>();
-        if (img != null) img.color = on ? UITheme.BrassFill : UITheme.InkSolid;
         Text label = b.GetComponentInChildren<Text>();
-        if (label != null) label.color = on ? UITheme.TextOnBrass : UITheme.TextMain;
+        UITheme.StyleToggle(b, on, label != null ? label.fontSize : 20);   // 꽉 찬 황동은 [닫기] 하나만
     }
 
     private void Rebuild()
@@ -448,7 +446,7 @@ public class CompendiumPanel : MonoBehaviour
         h.supportRichText = true;
         h.raycastTarget = false;
         UIBuilder.Place(h.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(0f, 0f), new Vector2(TextX, 0f), new Vector2(-TextX - 12f, 0f));
-        Text s = UIBuilder.Label("Sub", bg.transform, sub, 17, UITheme.TextMuted, TextAnchor.UpperLeft);
+        Text s = UIBuilder.Label("Sub", bg.transform, sub, 18, UITheme.TextMuted, TextAnchor.UpperLeft);
         s.supportRichText = true;
         s.raycastTarget = false;
         s.horizontalOverflow = HorizontalWrapMode.Overflow;

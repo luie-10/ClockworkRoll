@@ -172,6 +172,7 @@ public class TitleScreen : MonoBehaviour
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 0.5f;
+        UIScale.Limit(scaler, 1f);   // 세로를 꽉 채우는 단추 줄이라 키우면 맨 아래 [끝내기]가 잘린다
         go.AddComponent<GraphicRaycaster>();
 
         TitleScreen screen = go.AddComponent<TitleScreen>();

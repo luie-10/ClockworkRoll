@@ -42,7 +42,7 @@ public class TensionGauge : MonoBehaviour
             new Vector2(0f, anchor.rect.height * (1f - anchor.pivot.y) + gap + height * anchor.pivot.y);
 
         Image panel = root.gameObject.AddComponent<Image>();
-        UITheme.StylePanel(panel, UITheme.Ink, UITheme.Line);   // 평소엔 중립 테두리 — 황동은 단계가 오를 때만
+        UIPrefs.BindPanel(panel);   // 평소엔 중립 테두리 — 황동은 단계가 오를 때만
         panel.raycastTarget = true;   // 마우스를 올리면 설명
 
         TensionGauge g = root.gameObject.AddComponent<TensionGauge>();
@@ -117,7 +117,7 @@ public class TensionGauge : MonoBehaviour
         pulse = Mathf.MoveTowards(pulse, 0f, Time.unscaledDeltaTime * 2.5f);
         transform.localScale = Vector3.one * (1f + 0.08f * pulse);
         if (border != null)
-            border.color = Color.Lerp(stage > 0 ? UITheme.Alpha(UITheme.Gold, 0.35f + 0.15f * stage) : UITheme.Line, UITheme.Gold, pulse);
+            border.color = Color.Lerp(stage > 0 ? UITheme.Alpha(UITheme.Gold, 0.35f + 0.15f * stage) : UIPrefs.HudLine, UITheme.Gold, pulse);
     }
 
     private Image border;

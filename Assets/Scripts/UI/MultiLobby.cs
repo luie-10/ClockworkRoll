@@ -18,6 +18,15 @@ public class MultiLobby : MonoBehaviour
 
     private GameObject choosePage, roomPage;
     private InputField nameInput, codeInput;
+    private Text codeCaption;
+    private Button viaLan, viaNet;
+
+    /// <summary>방을 만들 때 쓸 연결: true = 같은 와이파이, false = 인터넷 서버 (마지막 고른 것을 기억)</summary>
+    private static bool ViaLan
+    {
+        get { return PlayerPrefs.GetInt("mp.via.lan", 1) == 1; }
+        set { PlayerPrefs.SetInt("mp.via.lan", value ? 1 : 0); PlayerPrefs.Save(); }
+    }
     private Text chooseStatus;
     private Button[] createButtons = new Button[2];
 
@@ -106,6 +115,14 @@ public class MultiLobby : MonoBehaviour
         SetBusy(false);
     }
 
+    /// <summary>방을 열 연결 고르기 (고른 쪽이 황동 버튼)</summary>
+    private void SetVia(bool lan)
+    {
+        ViaLan = lan;
+        UITheme.StyleToggle(viaLan, lan, 22);
+        UITheme.StyleToggle(viaNet, !lan, 22);
+    }
+
     private void SetBusy(bool b)
     {
         busy = b;
@@ -123,8 +140,8 @@ public class MultiLobby : MonoBehaviour
         if (busy) return;
         SaveName();
         SetBusy(true);
-        chooseStatus.text = NetModes.Label(mode) + " 방을 만드는 중…";
-        NetClient.Ensure().CreateRoom(mode, (code, error) =>
+        chooseStatus.text = NetModes.Label(mode) + (ViaLan ? " 방을 여는 중…" : " 방을 인터넷 서버에 만드는 중…");
+        NetClient.Ensure().CreateRoom(mode, ViaLan, (code, error) =>
         {
             if (this == null) return;
             if (code == null) { ShowChoose(Bad(error)); return; }
@@ -164,9 +181,11 @@ public class MultiLobby : MonoBehaviour
     private void JoinByCode()
     {
         if (busy) return;
+        // 들어갈 때는 넣은 글로 알아서 고른다: 주소(점이 있음) = 같은 와이파이, 여섯 글자 = 인터넷 서버
         string code = (codeInput.text ?? "").Trim().ToUpperInvariant();
         if (NetClient.Direct && code.Length == 0) code = NetClient.DirectCode;
-        if (!NetClient.Direct && code.Length != 6) { chooseStatus.text = Bad("방 코드는 여섯 글자다"); return; }
+        bool ok = code == NetClient.DirectCode || NetClient.IsAddress(code) || (code.Length == 6 && code.IndexOf('.') < 0);
+        if (!ok) { chooseStatus.text = Bad("방장 화면의 주소(192.168.0.12 같은)나 코드(여섯 글자)를 넣자"); return; }
         SaveName();
         EnterRoom(code);   // 가득 찼거나 시작한 방이면 방장이 거절한다 (OnFailed)
     }
@@ -340,6 +359,9 @@ public class MultiLobby : MonoBehaviour
         if (net == null) return;
 
         codeText.text = net.RoomCode ?? "";
+        bool lan = net.LanRoom;
+        codeText.fontSize = lan ? 44 : 64;   // 주소는 길어서 작게
+        if (codeCaption != null) codeCaption.text = lan ? "방 주소 (같은 와이파이에서만)" : "방 코드 (인터넷 서버)";
         string mode = string.IsNullOrEmpty(net.Mode) ? "" : NetModes.Label(net.Mode);
         int max = string.IsNullOrEmpty(net.Mode) ? MaxRows : NetModes.Max(net.Mode);
         modeText.text = mode;
@@ -518,17 +540,28 @@ public class MultiLobby : MonoBehaviour
         ModeRow(lobby, choose, 0, NetModes.Duel, "대전", "친구와 1:1 · 편집기로 만든 덱을 들고 싸운다.\n둘이 몰래 계획하고 함께 시계를 돌린다.", 152f);
         ModeRow(lobby, choose, 1, NetModes.Adventure, "모험", "최대 3명이 함께 무한 모드처럼 갈래길을 오른다.\n인원이 많을수록 적이 강해진다.", 264f);
 
+        // ── 방을 만들 때 쓸 연결: 같은 와이파이 / 인터넷 서버 ──
+        Caption(choose, "ViaLabel", "방을 열 연결", Pad, 384f, LeftW);
+        float half = (LeftW - UITheme.S4) * 0.5f;
+        lobby.viaLan = UIBuilder.Button("ViaLan", choose, "같은 와이파이", UITheme.InkSolid, 22);
+        TL((RectTransform)lobby.viaLan.transform, Pad, 416f, half, 52f);
+        lobby.viaLan.onClick.AddListener(() => lobby.SetVia(true));
+        lobby.viaNet = UIBuilder.Button("ViaNet", choose, "인터넷 서버", UITheme.InkSolid, 22);
+        TL((RectTransform)lobby.viaNet.transform, Pad + half + UITheme.S4, 416f, half, 52f);
+        lobby.viaNet.onClick.AddListener(() => lobby.SetVia(false));
+        lobby.SetVia(ViaLan);
+
         Caption(choose, "NameLabel", "내 이름", RightX, 152f, RightW);
         lobby.nameInput = Field(choose, RightX, 184f, RightW, 52f, "이름 (16자까지)", 16);
         lobby.nameInput.onEndEdit.AddListener(_ => lobby.SaveName());
 
-        Caption(choose, "CodeLabel", "받은 코드로 들어가기", RightX, 268f, RightW);
-        lobby.codeInput = Field(choose, RightX, 300f, 208f, 52f, "ABC123", 6);
-        lobby.codeInput.textComponent.fontSize = 28;
+        Caption(choose, "CodeLabel", "받은 주소나 코드로 들어가기", RightX, 268f, RightW);
+        lobby.codeInput = Field(choose, RightX, 300f, 208f, 52f, "주소나 코드", 15);   // 주소는 255.255.255.255 까지 15자
+        lobby.codeInput.textComponent.fontSize = 22;
         lobby.codeInput.onValidateInput = (text, index, ch) =>
         {
             ch = char.ToUpperInvariant(ch);
-            return (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') ? ch : '\0';
+            return (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '.' ? ch : '\0';
         };
         lobby.codeInput.onEndEdit.AddListener(_ =>
         {
@@ -605,18 +638,18 @@ public class MultiLobby : MonoBehaviour
         lobby.deckNext.onClick.AddListener(() => lobby.CycleDeck(1));
         decks.gameObject.SetActive(false);
 
-        Caption(room, "CodeCaption", "방 코드", RightX, 152f, RightW);
+        lobby.codeCaption = Caption(room, "CodeCaption", "방 코드", RightX, 152f, RightW);
         lobby.codeText = UIBuilder.Label("Code", room, "", 64, UITheme.TextMain, TextAnchor.MiddleLeft);
         lobby.codeText.fontStyle = FontStyle.Bold;
         TL(lobby.codeText.rectTransform, RightX, 184f, RightW, 80f);
-        Button copy = UIBuilder.Button("Copy", room, "코드 복사", UITheme.InkSolid, 20);
+        Button copy = UIBuilder.Button("Copy", room, "복사", UITheme.InkSolid, 20);
         UITheme.StyleButton(copy, false, 20);
         TL((RectTransform)copy.transform, RightX, 272f, 160f, 48f);
         copy.onClick.AddListener(() =>
         {
             if (NetClient.Instance == null) return;
             GUIUtility.systemCopyBuffer = NetClient.Instance.RoomCode;
-            lobby.startHint.text = "방 코드를 복사했다";
+            lobby.startHint.text = NetClient.Instance.LanRoom ? "방 주소를 복사했다" : "방 코드를 복사했다";
         });
 
         lobby.startHint = UIBuilder.Label("Hint", room, "", 20, UITheme.TextMuted, TextAnchor.UpperLeft);

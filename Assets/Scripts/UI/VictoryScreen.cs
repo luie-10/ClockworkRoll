@@ -24,7 +24,7 @@ public class VictoryScreen : MonoBehaviour
     public static void ForgetScene() { IsOpen = false; }
 
     private RectTransform root;
-    private Text bannerText, subText, hintText;
+    private Text bannerText, subText;
     private RectTransform cardRow, cardScroll;   // cardRow = 격자 (스크롤되는 내용), cardScroll = 보이는 창
     private ScrollRect scroll;
     private Button confirmButton, skipButton;
@@ -77,7 +77,6 @@ public class VictoryScreen : MonoBehaviour
         confirmButton.gameObject.SetActive(false);
         skipButton.gameObject.SetActive(false);
         subText.text = "";
-        hintText.text = "";
 
         // 1) 승리! — 크게 튀어나왔다가 자리 잡는다
         bannerText.text = "승리!";
@@ -237,9 +236,6 @@ public class VictoryScreen : MonoBehaviour
         confirmButton.interactable = ready;
         confirmLabel.text = !ready ? (pickCount > 1 ? $"0 / {pickCount}장 선택" : "1장 고르기")
                           : pickCount > 1 ? $"흡수 ({picked.Count}/{pickCount}장)" : "흡수";
-        hintText.text = pool.Count > 6
-            ? $"마우스를 올리면 자세히, 클릭해서 고르기, <color={UITheme.HexBrass}>마우스 휠로 스크롤해서 더 보기</color>"
-            : "마우스를 올리면 자세히 · 클릭해서 고르기";
     }
 
     // ─────────────────────────── 생성 ───────────────────────────
@@ -254,6 +250,7 @@ public class VictoryScreen : MonoBehaviour
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 0.5f;
+        UIScale.Limit(scaler, UIScale.FullScreenMax);   // 화면을 꽉 채우는 배치라 더 키우면 잘린다
         go.AddComponent<GraphicRaycaster>();
 
         VictoryScreen screen = go.AddComponent<VictoryScreen>();
@@ -315,9 +312,6 @@ public class VictoryScreen : MonoBehaviour
         screen.scroll.scrollSensitivity = 45f;
         screen.scroll.verticalScrollbar = bar;
         screen.scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
-
-        screen.hintText = UIBuilder.Label("Hint", dim.transform, "", 22, UITheme.TextMuted, TextAnchor.MiddleCenter);
-        UIBuilder.Place(screen.hintText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -240f), new Vector2(1100f, 40f));
 
         // [흡수] (고른 기억을 삼킨다) · [건너뛰기] (아무것도 안 삼키고 넘어간다 — 뒤틀림이 싫거나 덱을 가볍게 두고 싶을 때)
         screen.confirmButton = UIBuilder.Button("Confirm", dim.transform, "흡수", UITheme.BrassFill, 32);

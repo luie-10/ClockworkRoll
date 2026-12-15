@@ -28,6 +28,7 @@ public class HandFan : MonoBehaviour
 
     private static readonly Vector2 Anchor = new Vector2(0.5f, 0f);
     private readonly List<CardView> cards = new List<CardView>();
+    private RectTransform canvasRect;
 
     void Awake()
     {
@@ -54,6 +55,15 @@ public class HandFan : MonoBehaviour
 
         int n = cards.Count;
         float step = n > 1 ? Mathf.Min(stepDegrees, maxSpreadDegrees / (n - 1)) : 0f;
+        if (n > 1)
+        {
+            // 양옆의 판에 닿지 않게: 자리가 좁으면 카드를 더 겹친다 (크기는 그대로 — 마우스를 올리면 한 장이 온전히 보인다)
+            if (canvasRect == null) canvasRect = (RectTransform)GetComponentInParent<Canvas>().rootCanvas.transform;
+            float cardHalf = ((RectTransform)cards[0].transform).rect.width * 0.5f + 28f;   // 기운 카드의 모서리까지
+            float room = HudLayout.HandHalf(canvasRect.rect.size) / Mathf.Max(0.1f, transform.localScale.x) - cardHalf;
+            float most = Mathf.Asin(Mathf.Clamp(room / radius, 0.02f, 1f)) * Mathf.Rad2Deg * 2f / (n - 1);
+            step = Mathf.Min(step, most);
+        }
         float k = 1f - Mathf.Exp(-followSpeed * Time.unscaledDeltaTime);
         float kFast = 1f - Mathf.Exp(-followSpeed * 1.7f * Time.unscaledDeltaTime);   // 마우스를 올린 카드는 더 빨리 솟는다
 

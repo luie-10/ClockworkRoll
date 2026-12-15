@@ -320,7 +320,7 @@ public class TutorialCoach : MonoBehaviour
         edge.raycastTarget = false;
         UIBuilder.Place(edge.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(4f, 0f));
 
-        stepText = UIBuilder.Label("Step", bg.transform, "", 16, UITheme.TextMuted, TextAnchor.UpperRight);
+        stepText = UIBuilder.Label("Step", bg.transform, "", 18, UITheme.TextMuted, TextAnchor.UpperRight);
         UIBuilder.Place(stepText.rectTransform, Vector2.one, Vector2.one, Vector2.one, new Vector2(-20f, -16f), new Vector2(200f, 24f));
 
         titleText = UIBuilder.Label("Title", bg.transform, "", 26, UITheme.Brass, TextAnchor.UpperLeft);
