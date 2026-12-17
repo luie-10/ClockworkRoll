@@ -10,17 +10,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c432b655cc2ee62408eb86f1bf1d0dbc, type: 3}
-  m_Name: "새 장총"
+  m_Name: "\uC0C8 \uC7A5\uCD1D"
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  enemyName: "새 장총"
+  enemyName: "\uC0C8 \uC7A5\uCD1D"
   nicknames: []
   maxHp: 20
   resistance:
     slash: 0
     thrust: 0
     blunt: 1
-  sprite: {fileID: 0}
-  spriteHeight: 2.0
+  sprite: {fileID: 21300000, guid: 4ca185bd44bb51440a581bffafd19d2f, type: 3}
+  spriteHeight: 2
   poses:
     slash: {fileID: 0}
     thrust: {fileID: 0}
@@ -29,7 +29,7 @@ MonoBehaviour:
     evade: {fileID: 0}
     hit: {fileID: 0}
     down: {fileID: 0}
-  modelPrefab: {fileID: 0}
+  modelPrefab: {fileID: 6444340096821482731, guid: 4a1200831584ae64db4025571e68018b, type: 3}
   tintColor: {r: 0.2, g: 0.21, b: 0.24, a: 1}
   actionsPerRound: 1
   behavior: 1
@@ -40,12 +40,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: c2284122376b474092da4d778462e304, type: 2}
   - {fileID: 11400000, guid: a19abfcf6f6640508b6ce6831f3b33f8, type: 2}
   - {fileID: 11400000, guid: e551320fec524056bfb2ccb41f9c20ce, type: 2}
+  highlightCards: []
   barks:
-  - "찰칵."
-  - "표적 확인."
+  - "\uCC30\uCE75."
+  - "\uD45C\uC801 \uD655\uC778."
   attackBarks:
-  - "발사!"
+  - "\uBC1C\uC0AC!"
   hurtBarks:
-  - "조준경이!"
+  - "\uC870\uC900\uACBD\uC774!"
   deathBarks:
-  - "탄창이... 비었다..."
+  - "\uD0C4\uCC3D\uC774... \uBE44\uC5C8\uB2E4..."

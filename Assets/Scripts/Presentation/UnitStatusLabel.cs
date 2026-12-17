@@ -44,7 +44,7 @@ public class UnitStatusLabel : MonoBehaviour
     private float statusRowWidth;
     private int lastHp = -1;
     private bool hasIntent, hasStatus, lastTargeted;
-    private static readonly Color boxColor = UITheme.Alpha(UITheme.Window, 0.84f);
+    private static Color boxColor => UITheme.Alpha(UITheme.Window, 0.84f);
 
     private static readonly Dictionary<Unit, UnitStatusLabel> labels = new Dictionary<Unit, UnitStatusLabel>();
     private static bool allVisible = true;

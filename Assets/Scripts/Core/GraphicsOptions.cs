@@ -29,6 +29,10 @@ public static class GraphicsOptions
     public static int ResolutionIndex { get; private set; } = -1;   // -1 = 모니터 그대로
     public static bool CameraShake { get; private set; } = true;
     public static bool ShowFps { get; private set; } = false;
+    /// <summary>번쩍임 줄이기: 보스 연출의 흰 번쩍임 · 맞물림 빛 · 띠 흔들림을 약하게 (빛에 민감한 사람)</summary>
+    public static bool ReduceFlash { get; private set; } = false;
+    /// <summary>번쩍임 세기 배율 (줄이기 = 0.25)</summary>
+    public static float FlashScale => ReduceFlash ? 0.25f : 1f;
 
     /// <summary>값이 바뀔 때마다 (화면 효과 · FPS 표시처럼 씬 안의 것이 따라 바뀐다)</summary>
     public static event Action Changed;
@@ -75,6 +79,7 @@ public static class GraphicsOptions
     public static void SetResolution(int index) { ResolutionIndex = index; Commit(); }
     public static void SetCameraShake(bool on) { CameraShake = on; Commit(); }
     public static void SetShowFps(bool on) { ShowFps = on; Commit(); }
+    public static void SetReduceFlash(bool on) { ReduceFlash = on; Commit(); }
 
     /// <summary>세부 항목을 직접 바꾸면, 그 값이 어느 단계와 똑같은지 보고 아니면 '직접'</summary>
     private static void Custom()
@@ -157,6 +162,7 @@ public static class GraphicsOptions
             ResolutionIndex = PlayerPrefs.GetInt(Key + "res", -1);
             CameraShake = PlayerPrefs.GetInt(Key + "shake", 1) == 1;
             ShowFps = PlayerPrefs.GetInt(Key + "showfps", 0) == 1;
+            ReduceFlash = PlayerPrefs.GetInt(Key + "noflash", 0) == 1;
         }
         catch { SetPresetSilently(Preset.High); }
     }
@@ -183,6 +189,7 @@ public static class GraphicsOptions
             PlayerPrefs.SetInt(Key + "res", ResolutionIndex);
             PlayerPrefs.SetInt(Key + "shake", CameraShake ? 1 : 0);
             PlayerPrefs.SetInt(Key + "showfps", ShowFps ? 1 : 0);
+            PlayerPrefs.SetInt(Key + "noflash", ReduceFlash ? 1 : 0);
             PlayerPrefs.Save();
         }
         catch { }

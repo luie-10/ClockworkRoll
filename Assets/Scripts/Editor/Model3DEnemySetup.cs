@@ -119,7 +119,6 @@ public class Model3DEnemySetup : AssetPostprocessor
         },
     };
 
-    public static readonly Model[] Models = HandMade.Concat(RelicModels()).ToArray();
 
     // ─────────────────────────── 떠도는 유물 (일반 적 12종) ───────────────────────────
     // Blender/Relics/build_relic.py — 왕관 · 도장 · 낫 · 총 · 도끼 · 단검, 저마다 낡은 것(Old) · 새것(New).
@@ -132,6 +131,9 @@ public class Model3DEnemySetup : AssetPostprocessor
         { "구식 화승총", "새 장총" }, { "이 빠진 도끼", "벼린 도끼" }, { "녹슨 단검", "새 단검" },
     };
 
+
+    // 위의 유물 이름표(RelicConcepts, RelicNames)가 먼저 만들어져야 한다: 정적 필드는 적힌 순서대로 채워진다
+    public static readonly Model[] Models = HandMade.Concat(RelicModels()).ToArray();
     static IEnumerable<Model> RelicModels()
     {
         for (int i = 0; i < RelicConcepts.Length; i++)

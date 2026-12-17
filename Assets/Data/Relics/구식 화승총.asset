@@ -10,17 +10,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c432b655cc2ee62408eb86f1bf1d0dbc, type: 3}
-  m_Name: "구식 화승총"
+  m_Name: "\uAD6C\uC2DD \uD654\uC2B9\uCD1D"
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  enemyName: "구식 화승총"
+  enemyName: "\uAD6C\uC2DD \uD654\uC2B9\uCD1D"
   nicknames: []
   maxHp: 22
   resistance:
     slash: 0
     thrust: 0
     blunt: 1
-  sprite: {fileID: 0}
-  spriteHeight: 2.0
+  sprite: {fileID: 21300000, guid: 413da5823deb1d349b377bc5a6cc49df, type: 3}
+  spriteHeight: 2
   poses:
     slash: {fileID: 0}
     thrust: {fileID: 0}
@@ -29,7 +29,7 @@ MonoBehaviour:
     evade: {fileID: 0}
     hit: {fileID: 0}
     down: {fileID: 0}
-  modelPrefab: {fileID: 0}
+  modelPrefab: {fileID: 702982807532294618, guid: f8b51603c11f7734fa01f733bc38c0d6, type: 3}
   tintColor: {r: 0.6, g: 0.45, b: 0.22, a: 1}
   actionsPerRound: 1
   behavior: 2
@@ -40,12 +40,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: cda6635349274ef38adf3f20c125920b, type: 2}
   - {fileID: 11400000, guid: 288bbb06e043466dbc7af6e93e4451f4, type: 2}
   - {fileID: 11400000, guid: e551320fec524056bfb2ccb41f9c20ce, type: 2}
+  highlightCards: []
   barks:
-  - "심지가... 타들어 간다..."
-  - "치이익."
+  - "\uC2EC\uC9C0\uAC00... \uD0C0\uB4E4\uC5B4 \uAC04\uB2E4..."
+  - "\uCE58\uC774\uC775."
   attackBarks:
-  - "탕!"
+  - "\uD0D5!"
   hurtBarks:
-  - "불발이다!"
+  - "\uBD88\uBC1C\uC774\uB2E4!"
   deathBarks:
-  - "화약이... 젖었다..."
+  - "\uD654\uC57D\uC774... \uC816\uC5C8\uB2E4..."

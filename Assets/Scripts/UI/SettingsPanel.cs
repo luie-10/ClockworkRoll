@@ -89,7 +89,7 @@ public class SettingsPanel : MonoBehaviour
 
         Vector2 center = new Vector2(0.5f, 0.5f), tl = new Vector2(0f, 1f);
         Image window = UIBuilder.Panel("Window", dim.transform, UITheme.Window);
-        UIBuilder.Place(window.rectTransform, center, center, center, Vector2.zero, new Vector2(860f, 720f));
+        UIBuilder.Place(window.rectTransform, center, center, center, Vector2.zero, new Vector2(860f, 844f));   // 화면 탭 9줄 + 닫기 버튼이 겹치지 않게
         UITheme.Elevate(window, 0.7f);
 
         Text title = UIBuilder.Label("Title", window.transform, "설정", 40, UITheme.Brass, TextAnchor.MiddleLeft);
@@ -118,14 +118,14 @@ public class SettingsPanel : MonoBehaviour
         // ── 그래픽 ──
         Transform g = p.pages[0].transform;
         float y = -176f;
-        p.Row(g, "UI 스타일", "판 · 테두리 · 시계판을 픽셀로 그릴지 매끈하게 그릴지 (F8)", ref y,
+        p.Row(g, "UI 스타일", "판, 테두리, 시계판을 픽셀로 그릴지 매끈하게 그릴지 (F8)", ref y,
             () => PixelStyle.On ? "픽셀" : "기본", PixelStyle.Toggle);
         p.Row(g, "품질 단계", "아래 다섯 가지를 한꺼번에 맞춘다", ref y,
             () => GraphicsOptions.Quality == GraphicsOptions.Preset.Low ? "낮음" : GraphicsOptions.Quality == GraphicsOptions.Preset.Medium ? "보통"
                 : GraphicsOptions.Quality == GraphicsOptions.Preset.High ? "높음" : "직접",
             () => GraphicsOptions.SetPreset(GraphicsOptions.Quality == GraphicsOptions.Preset.Low ? GraphicsOptions.Preset.Medium
                 : GraphicsOptions.Quality == GraphicsOptions.Preset.Medium ? GraphicsOptions.Preset.High : GraphicsOptions.Preset.Low));
-        p.Row(g, "화면 효과", "빛 번짐 · 색 보정 · 필름 입자. 가장 무겁다", ref y,
+        p.Row(g, "화면 효과", "빛 번짐, 색 보정, 필름 입자. 가장 무겁다", ref y,
             () => GraphicsOptions.PostFX ? "켬" : "끔", () => GraphicsOptions.SetPostFX(!GraphicsOptions.PostFX));
         p.Row(g, "그림자", "가로등 · 용광로 불빛이 드리우는 그림자", ref y,
             () => GraphicsOptions.Shadows == 0 ? "끔" : GraphicsOptions.Shadows == 1 ? "단순" : "부드럽게",
@@ -143,6 +143,8 @@ public class SettingsPanel : MonoBehaviour
         Transform s = p.pages[1].transform;
         y = -176f;
         string buildOnly = Application.isEditor ? "빌드한 게임에서만 바뀐다" : "";
+        p.Row(s, "UI 테마", "누를 때마다 다음 테마로 바뀌고 저장된다", ref y,
+            () => UITheme.ThemeNames[UITheme.ThemeIndex], () => { UITheme.NextTheme(); p.RefreshAll(); });
         p.Row(s, "화면 모드", buildOnly, ref y,
             () => GraphicsOptions.Fullscreen ? "전체 화면" : "창", () => GraphicsOptions.SetFullscreen(!GraphicsOptions.Fullscreen));
         p.Row(s, "해상도", buildOnly, ref y,
@@ -168,6 +170,8 @@ public class SettingsPanel : MonoBehaviour
             d => UIScale.Value = UIScale.Value + d * UIScale.Step);
         p.Row(s, "화면 흔들림", "큰 충격 때 카메라가 흔들린다", ref y,
             () => GraphicsOptions.CameraShake ? "켬" : "끔", () => GraphicsOptions.SetCameraShake(!GraphicsOptions.CameraShake));
+        p.Row(s, "번쩍임 줄이기", "보스 연출과 맞물림의 번쩍임, 띠 흔들림을 약하게", ref y,
+            () => GraphicsOptions.ReduceFlash ? "켬" : "끔", () => GraphicsOptions.SetReduceFlash(!GraphicsOptions.ReduceFlash));
         p.Row(s, "FPS 표시", "왼쪽 아래에 초당 프레임과 프레임 시간", ref y,
             () => GraphicsOptions.ShowFps ? "켬" : "끔", () => GraphicsOptions.SetShowFps(!GraphicsOptions.ShowFps));
 
@@ -177,10 +181,10 @@ public class SettingsPanel : MonoBehaviour
         p.Stepper(a, "전체", "모든 소리의 크기", ref y,
             () => Mathf.RoundToInt(AudioDirector.MasterVolume * 100f) + "%",
             d => AudioDirector.MasterVolume = Step10(AudioDirector.MasterVolume, d));
-        p.Stepper(a, "효과음", "맞물림 · 충격 · 시계 · 버튼", ref y,
+        p.Stepper(a, "효과음", "맞물림, 충격, 시계, 버튼", ref y,
             () => Mathf.RoundToInt(Sfx.Volume * 100f) + "%",
             d => { Sfx.Volume = Step10(Sfx.Volume, d); Sfx.Play(SfxId.Tock); });
-        p.Stepper(a, "배경음", "음악과 비 · 바람 · 물 같은 환경음", ref y,
+        p.Stepper(a, "배경음", "음악과 비, 바람, 물 같은 환경음", ref y,
             () => Mathf.RoundToInt(AudioDirector.MusicVolume * 100f) + "%",
             d => AudioDirector.MusicVolume = Step10(AudioDirector.MusicVolume, d));
         int sample = 0;

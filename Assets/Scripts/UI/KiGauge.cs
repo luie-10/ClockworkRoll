@@ -18,12 +18,12 @@ public class KiGauge : MonoBehaviour
     private readonly List<Pip> pips = new List<Pip>();
 
     private const float MaxPip = 28f, Gap = UITheme.S2;
-    private static readonly Color kiColor = UITheme.Ki;
-    private static readonly Color ringIdle = UITheme.Alpha(UITheme.Ki, 0.4f);
-    private static readonly Color hollow = UITheme.Alpha(UITheme.Backdrop, 0.9f);
+    private static Color kiColor => UITheme.Ki;
+    private static Color ringIdle => UITheme.Alpha(UITheme.Ki, 0.4f);
+    private static Color hollow => UITheme.Alpha(UITheme.Backdrop, 0.9f);
 
     private enum State { Full, Empty, Ghost, Water }
-    private static readonly Color waterColor = new Color(0.45f, 0.78f, 0.98f);
+    private static readonly Color waterColor = UITheme.Fx.Water;
 
     private class Pip
     {

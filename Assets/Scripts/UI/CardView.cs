@@ -21,7 +21,7 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
     [SerializeField] private Image backgroundImage;
 
     [Header("선택 표시")]
-    private static readonly Color selectedColor = UITheme.Gold;
+    private static Color selectedColor => UITheme.Gold;
 
     [Header("마우스 올림 연출")]
     [SerializeField] private float hoverScale = 1.15f;
@@ -49,13 +49,13 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
     private Color edgeColor = Color.white;
 
     // 카드 몸통은 어두운 먹색 하나로 통일하고, 등급은 테두리 색으로만 구분한다 (밝은 바탕 + 밝은 글자 문제 해결)
-    private static readonly Color cardInk = UITheme.Alpha(UITheme.InkSolid, 1f);
-    private static readonly Color selectedInk = UITheme.Alpha(UITheme.BrassDeep, 1f);
+    private static Color cardInk => UITheme.Alpha(UITheme.InkSolid, 1f);
+    private static Color selectedInk => UITheme.Alpha(UITheme.BrassDeep, 1f);
     // 흡수 카드(◈) 전용 색
-    private static readonly Color absorbedBgColor = UITheme.AbsorbFill;
-    private static readonly Color absorbedNameColor = UITheme.AbsorbText;
-    private static readonly Color absorbedEdgeColor = UITheme.Absorb;
-    private static readonly Color unusableCostColor = UITheme.Bad;
+    private static Color absorbedBgColor => UITheme.AbsorbFill;
+    private static Color absorbedNameColor => UITheme.AbsorbText;
+    private static Color absorbedEdgeColor => UITheme.Absorb;
+    private static Color unusableCostColor => UITheme.Bad;
 
     void Awake()
     {
@@ -76,9 +76,9 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
         // 프리팹에 저장된 글자도 게임 글꼴로
         foreach (Text t in GetComponentsInChildren<Text>(true)) UITheme.ApplyFont(t);
 
-        FitText(diceText, 12);
-        FitText(nameText, 14);
-        FitText(costText, 12);
+        FitText(diceText, UITheme.MinRead);
+        FitText(nameText, UITheme.MinRead);
+        FitText(costText, UITheme.MinRead);
     }
 
     /// <summary>
@@ -248,11 +248,11 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
         if (metaText != null)
         {
             // 칸 = 시계판에서 차지하는 시간
-            string rarityHex = ColorUtility.ToHtmlStringRGB(DiceInfo.RarityColor(d.rarity));
-            string meta = $"{DiceInfo.LengthLabel(d)} · <color=#{rarityHex}>{DiceInfo.RarityName(d.rarity)}</color>";
-            if (d.requireTension > 0) meta += $" · <color={UITheme.HexTension}>장력 {d.requireTension}</color>";
+            string rarityHex = UITheme.OnPanel("#" + ColorUtility.ToHtmlStringRGB(DiceInfo.RarityColor(d.rarity)));
+            string meta = $"{DiceInfo.LengthLabel(d)}   <color={rarityHex}>{DiceInfo.RarityName(d.rarity)}</color>";
+            if (d.requireTension > 0) meta += $"   <color={UITheme.HexTension}>장력 {d.requireTension}</color>";
             string keys = DiceInfo.CardKeywords(d);
-            if (keys.Length > 0) meta += $" · <color={UITheme.HexGold}>{keys}</color>";
+            if (keys.Length > 0) meta += $"   <color={UITheme.HexGold}>{keys}</color>";
             metaText.text = meta;
         }
 

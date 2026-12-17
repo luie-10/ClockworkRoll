@@ -10,17 +10,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c432b655cc2ee62408eb86f1bf1d0dbc, type: 3}
-  m_Name: "벼린 도끼"
+  m_Name: "\uBCBC\uB9B0 \uB3C4\uB07C"
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  enemyName: "벼린 도끼"
+  enemyName: "\uBCBC\uB9B0 \uB3C4\uB07C"
   nicknames: []
   maxHp: 28
   resistance:
     slash: 0
     thrust: 1
     blunt: 0
-  sprite: {fileID: 0}
-  spriteHeight: 2.0
+  sprite: {fileID: 21300000, guid: ba2671a54871f4844b697bd9d9f67806, type: 3}
+  spriteHeight: 2
   poses:
     slash: {fileID: 0}
     thrust: {fileID: 0}
@@ -29,7 +29,7 @@ MonoBehaviour:
     evade: {fileID: 0}
     hit: {fileID: 0}
     down: {fileID: 0}
-  modelPrefab: {fileID: 0}
+  modelPrefab: {fileID: 3198476385344921912, guid: 2b3dde85e8f76b84bae5d5533d7ae57e, type: 3}
   tintColor: {r: 0.85, g: 0.87, b: 0.92, a: 1}
   actionsPerRound: 1
   behavior: 6
@@ -40,12 +40,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 62360cb62c094db8ab4ad7b25fed56fb, type: 2}
   - {fileID: 11400000, guid: 8069c10c21234b37ade205815c09874a, type: 2}
   - {fileID: 11400000, guid: 4d0d6fea255349658d018756fe0ab346, type: 2}
+  highlightCards: []
   barks:
-  - "날이 섰다."
-  - "무엇을 쪼갤까."
+  - "\uB0A0\uC774 \uC130\uB2E4."
+  - "\uBB34\uC5C7\uC744 \uCABC\uAC24\uAE4C."
   attackBarks:
-  - "쪼개져라!"
+  - "\uCABC\uAC1C\uC838\uB77C!"
   hurtBarks:
-  - "날이 나갔잖아!"
+  - "\uB0A0\uC774 \uB098\uAC14\uC796\uC544!"
   deathBarks:
-  - "자루가... 부러졌다..."
+  - "\uC790\uB8E8\uAC00... \uBD80\uB7EC\uC84C\uB2E4..."

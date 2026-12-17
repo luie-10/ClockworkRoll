@@ -10,8 +10,8 @@ public static class UIBuilder
     /// <summary>패널에 쓸 둥근 상자 스프라이트. 에디터에서는 저장된 PNG 에셋을 넣어준다 (씬에 저장되도록).</summary>
     public static Sprite BoxSprite;
 
-    public static readonly Color PanelColor = UITheme.Ink;          // 먹색 반투명: 뒤의 무대가 은은하게 비친다
-    public static readonly Color PanelBorder = UITheme.Line;   // 얇은 중립색 테두리 (황동은 강조에만)
+    public static Color PanelColor => UITheme.Ink;          // 먹색 반투명: 뒤의 무대가 은은하게 비친다
+    public static Color PanelBorder => UITheme.Line;   // 얇은 중립색 테두리 (황동은 강조에만)
 
     private static Font font;
 

@@ -76,7 +76,7 @@ public class DebugWindow : MonoBehaviour
 
         if (collapsed)
         {
-            GUI.Label(new Rect(8f, 1f, windowRect.width - 40f, 20f), "디버그 (F1) · 펼치기 →");
+            GUI.Label(new Rect(8f, 1f, windowRect.width - 40f, 20f), "디버그 (F1): 펼치기");
             GUI.DragWindow(new Rect(0f, 0f, 10000f, 20f));
             return;
         }

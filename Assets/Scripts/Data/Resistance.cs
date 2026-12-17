@@ -66,7 +66,7 @@ public class ResistanceSet
         }
     }
 
-    /// <summary>표시용 색 (보통 회색 / 허점 주황 / 균열 빨강)</summary>
+    /// <summary>표시용 색 (보통 회색 / 허점 주황 / 급소 빨강)</summary>
     public static string ColorHex(Resistance r)
     {
         switch (r)

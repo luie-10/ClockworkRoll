@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 맞물림 결과 배너 — 맞물림마다 화면 위쪽에 "맞물림 승리! 7 : 5 (상성 +2)"처럼 결과와 까닭을 잠깐 띄운다.
+/// 맞물림 결과 배너 — 맞물림마다 화면 위쪽에 "맞물림 승리! 7 : 5 (탄력 +1)"처럼 결과와 까닭을 잠깐 띄운다.
 /// 왼쪽 글 기록을 읽지 않아도 왜 이겼는지 / 졌는지 알 수 있게 (BattleManager.ShowClashBanner가 부른다).
 /// </summary>
 public class ClashBanner : MonoBehaviour
@@ -69,7 +69,7 @@ public class ClashBanner : MonoBehaviour
         b.group.interactable = false;
 
         // 단계 글자(위 -92) 바로 아래
-        b.back = UIBuilder.Panel("Banner", root, Color.black, false);
+        b.back = UIBuilder.Panel("Banner", root, UITheme.Fx.Band, false);
         b.back.raycastTarget = false;
         b.panel = b.back.rectTransform;
         UIBuilder.Place(b.panel, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -146f), new Vector2(720f, 92f));

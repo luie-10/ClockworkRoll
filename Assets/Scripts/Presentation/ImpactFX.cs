@@ -405,7 +405,7 @@ public class FxLight : MonoBehaviour
         fx.flash.type = LightType.Point;
         fx.flash.color = color;
         fx.flash.range = range;
-        fx.flash.intensity = intensity;
+        fx.flash.intensity = intensity * GraphicsOptions.FlashScale;
         fx.flash.shadows = LightShadows.None;
         fx.intensity = intensity;
         fx.life = Mathf.Max(0.01f, life);
@@ -416,6 +416,6 @@ public class FxLight : MonoBehaviour
         age += Time.unscaledDeltaTime;
         if (age >= life) { Destroy(gameObject); return; }
         float k = 1f - age / life;
-        flash.intensity = intensity * k * k;
+        flash.intensity = intensity * k * k * GraphicsOptions.FlashScale;
     }
 }

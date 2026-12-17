@@ -18,7 +18,7 @@ public static class ClockArt
     private static readonly Color BrassLo = new Color(0.3f, 0.21f, 0.1f);
     private static readonly Vector2 LightDir = new Vector2(-0.55f, 0.83f);   // 빛은 왼쪽 위에서
 
-    private static Sprite face, hand, hub, ring, glow, socket, token;
+    private static Sprite face, hand, hub, ring, glow, socket, token, round;
 
     public static Sprite Face { get { return face != null ? face : face = Make("ClockFace", PaintFace(512), 512, 512, new Vector2(0.5f, 0.5f), 4, 3); } }
     public static Sprite Hand { get { return hand != null ? hand : hand = Make("ClockHand", PaintHand(HandW, HandH), HandW, HandH, new Vector2(0.5f, HandPivot), 4); } }
@@ -27,18 +27,23 @@ public static class ClockArt
     public static Sprite Glow { get { return glow != null ? glow : glow = Make("ClockGlow", PaintRing(128, 0.6f, 0.78f, 0.2f), 128, 128, new Vector2(0.5f, 0.5f), 8, 4); } }
     public static Sprite Socket { get { return socket != null ? socket : socket = Make("ClockSocket", PaintDisc(128, 0.62f, 1f), 128, 128, new Vector2(0.5f, 0.5f), 8); } }
     public static Sprite Token { get { return token != null ? token : token = Make("ClockToken", PaintDisc(64, 1f, 0.8f), 64, 64, new Vector2(0.5f, 0.5f), 4); } }
+    /// <summary>흰 원 (주사위 패의 편 가름 테 · 틈): 색을 입혀 쓴다</summary>
+    public static Sprite Round { get { return round != null ? round : round = Make("ClockRound", PaintFlatDisc(128), 128, 128, new Vector2(0.5f, 0.5f), 8); } }
 
     public const int HandW = 48, HandH = 288;
     public const float HandPivot = 48f / HandH;   // 축의 높이 (그 아래는 균형추 꼬리)
 
-    /// <summary>block · alphaLevels = 픽셀 UI로 바꿀 때 뭉칠 칸 크기 · 투명도 단계 (PixelStyle)</summary>
+    /// <summary>
+    /// 시계판 그림은 픽셀 UI(F8)에서도 픽셀로 바꾸지 않는다: 금속 · 유리의 그러데이션이 계단으로 깨지면 부자연스럽다.
+    /// block · alphaLevels는 예전 픽셀 설정 값 (지금은 쓰지 않음, 되돌릴 때를 위해 남김)
+    /// </summary>
     private static Sprite Make(string name, Color[] px, int w, int h, Vector2 pivot, int block, int alphaLevels = 1)
     {
         Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = name, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
         tex.hideFlags = HideFlags.HideAndDontSave;
         tex.SetPixels(px);
         tex.Apply();
-        PixelStyle.Register(tex, block, alphaLevels);
+        // PixelStyle.Register(tex, block, alphaLevels);   // 시계판은 늘 매끈하게
         Sprite s = Sprite.Create(tex, new Rect(0, 0, w, h), pivot, 100f);
         s.name = name;
         return s;
@@ -231,6 +236,20 @@ public static class ClockArt
     }
 
     /// <summary>원판. 위쪽 밝기 top → 아래쪽 밝기 bottom (top이 어두우면 움푹 들어간 소켓, 밝으면 볼록한 패)</summary>
+    /// <summary>가장자리만 부드러운 흰 원</summary>
+    public static Color[] PaintFlatDisc(int size)
+    {
+        Color[] px = new Color[size * size];
+        float r = size * 0.5f;
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(r, r));
+                px[y * size + x] = new Color(1f, 1f, 1f, Mathf.Clamp01((r - d) * 0.75f));
+            }
+        return px;
+    }
+
     public static Color[] PaintDisc(int size, float top, float bottom)
     {
         Color[] px = new Color[size * size];

@@ -30,20 +30,6 @@ public class LoadingScreen : MonoBehaviour
     private const float FadeIn = 0.15f, FadeOut = 0.2f;
     private const float WorkBudget = 0.008f;   // 한 프레임에 work에 쓰는 시간(초) — 톱니가 끊기지 않게
 
-    private static readonly string[] tips =
-    {
-        "정밀 이상의 태엽판만 시각을 고를 수 있다. 적의 칸에 겹쳐 놓아 맞물림으로 막자.",
-        "막지 않은 적의 공격 칸은 그대로 맞는다. 시계판을 먼저 읽자.",
-        "절단은 천공에, 천공은 충격에, 충격은 절단에 강하다. 앞서면 굴림 +2.",
-        "회피는 공격 칸을 상대로 굴림 +2.",
-        "적이 스킬을 쓸수록 장력이 오른다. 장력 단계가 오르면 강한 태엽판을 낼 수 있다.",
-        "❖ 흡수한 태엽판은 쓸 때마다 뒤틀림이 일어날 수 있다.",
-        "체력은 전투가 끝나도 돌아오지 않는다. 가로등 아래에서 쉬어 가자.",
-        "녹이 슬면 칸의 최댓값이 깎인다. 굴릴 때마다 1씩 벗겨진다.",
-        "고철 · 수제 태엽판은 놓은 순서대로 1시부터 이어진다. 같은 시각에 노린 적이 움직이면 맞물림 (적이 먼저 친다).",
-        "허점을 찌르면 피해가 1.5배, 균열이면 2배. 적에게 마우스를 올려 내성을 보자.",
-    };
-
     private static LoadingScreen instance;
 
     /// <summary>화면에 떠 있는 동안 true</summary>
@@ -57,11 +43,10 @@ public class LoadingScreen : MonoBehaviour
 
     private readonly Queue<Request> queue = new Queue<Request>();
     private CanvasGroup group;
-    private Text titleText, subText, tipText;
+    private Text titleText, subText;
     private Image fill;
     private RectTransform bigGear, smallGear;
     private bool running;
-    private int lastTip = -1;
 
     // ─────────────────────────── 진입 ───────────────────────────
 
@@ -95,7 +80,6 @@ public class LoadingScreen : MonoBehaviour
             Request r = queue.Dequeue();
             titleText.text = r.title ?? "";
             subText.text = r.sub ?? "";
-            tipText.text = NextTip();
             fill.fillAmount = 0f;
 
             bool done = r.work == null;
@@ -139,14 +123,6 @@ public class LoadingScreen : MonoBehaviour
     {
         try { return work.MoveNext(); }
         catch (Exception e) { Debug.LogException(e); return false; }
-    }
-
-    private string NextTip()
-    {
-        int i = UnityEngine.Random.Range(0, tips.Length);
-        if (i == lastTip) i = (i + 1) % tips.Length;
-        lastTip = i;
-        return $"<color={UITheme.HexBrass}>도움말</color>   " + tips[i];
     }
 
     void Update()
@@ -195,10 +171,6 @@ public class LoadingScreen : MonoBehaviour
         screen.fill = UIBuilder.Gauge("Progress", bg.transform, UITheme.BrassFill);
         RectTransform bar = (RectTransform)screen.fill.transform.parent;
         UIBuilder.Place(bar, center, center, center, new Vector2(0f, -214f), new Vector2(520f, 16f));
-
-        screen.tipText = UIBuilder.Label("Tip", bg.transform, "", 23, UITheme.TextMain, TextAnchor.MiddleCenter);
-        screen.tipText.supportRichText = true;
-        UIBuilder.Place(screen.tipText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 70f), new Vector2(1500f, 40f));
 
         go.SetActive(false);
         return screen;

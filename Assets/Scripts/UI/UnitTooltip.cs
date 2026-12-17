@@ -111,7 +111,7 @@ public class UnitTooltip : MonoBehaviour
 
     private static string BuildText(Unit u)
     {
-        string nameColor = u.isPlayer ? "#8cd9ff" : "#ff9e73";
+        string nameColor = u.isPlayer ? UITheme.HexPlayer : UITheme.HexEnemy;
         string kind = !string.IsNullOrEmpty(u.kindName) && u.kindName != u.unitName ? $" <color={UITheme.HexMuted}>{u.kindName}</color>" : "";
         string s = $"<size=26><b><color={nameColor}>{u.unitName}</color></b></size>{kind}    HP {u.Hp}/{u.MaxHp}";
         string status = DiceInfo.StatusLine(u);
@@ -122,7 +122,7 @@ public class UnitTooltip : MonoBehaviour
             foreach (DiceInfo.StatusEntry e in DiceInfo.StatusEntries(u))
             {
                 string why = DiceInfo.StatusExplain(e);
-                if (why.Length > 0) s += $"\n  <color={e.hex}>{e.name}</color> <size=18><color={UITheme.HexMuted}>{why}</color></size>";
+                if (why.Length > 0) s += $"\n  <color={UITheme.OnPanel(e.hex)}>{e.name}</color> <size=18><color={UITheme.HexMuted}>{why}</color></size>";
             }
         }
 
@@ -197,9 +197,9 @@ public class UnitTooltip : MonoBehaviour
             Resistance r = u.resistance != null ? u.resistance.Get(type) : Resistance.Normal;
             if (r == Resistance.Normal) continue;
             parts.Add($"<color={DiceInfo.ColorHex(type)}>{DiceInfo.Name(type)}</color> " +
-                      $"<color={ResistanceSet.ColorHex(r)}>x{ResistanceSet.Multiplier(r):0.0} {ResistanceSet.Label(r)}</color>");
+                      $"<color={UITheme.OnPanel(ResistanceSet.ColorHex(r))}>x{ResistanceSet.Multiplier(r):0.0} {ResistanceSet.Label(r)}</color>");
         }
-        string body = parts.Count > 0 ? string.Join($"<color={UITheme.HexDim}> · </color>", parts) : $"<color={UITheme.HexMuted}>절단 · 천공 · 충격 모두 보통</color>";
+        string body = parts.Count > 0 ? string.Join($"<color={UITheme.HexDim}>, </color>", parts) : $"<color={UITheme.HexMuted}>절단, 천공, 충격 모두 보통</color>";
         return $"\n<color={UITheme.HexBrass}><b>받는 피해</b></color>  {body}";
     }
 }

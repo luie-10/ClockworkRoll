@@ -10,17 +10,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c432b655cc2ee62408eb86f1bf1d0dbc, type: 3}
-  m_Name: "녹슨 낫"
+  m_Name: "\uB179\uC2A8 \uB0AB"
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  enemyName: "녹슨 낫"
+  enemyName: "\uB179\uC2A8 \uB0AB"
   nicknames: []
   maxHp: 26
   resistance:
     slash: 0
     thrust: 0
     blunt: 1
-  sprite: {fileID: 0}
-  spriteHeight: 2.0
+  sprite: {fileID: 21300000, guid: 9ccf9fae2860f8345af995aaf1655cff, type: 3}
+  spriteHeight: 2
   poses:
     slash: {fileID: 0}
     thrust: {fileID: 0}
@@ -29,7 +29,7 @@ MonoBehaviour:
     evade: {fileID: 0}
     hit: {fileID: 0}
     down: {fileID: 0}
-  modelPrefab: {fileID: 0}
+  modelPrefab: {fileID: 3736165480273333637, guid: 7f8541016ee195249aab0b7fd0b0b8e5, type: 3}
   tintColor: {r: 0.46, g: 0.27, b: 0.15, a: 1}
   actionsPerRound: 1
   behavior: 2
@@ -40,13 +40,14 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 73cb2193b4f54f1b9ccf38c34a6e6c22, type: 2}
   - {fileID: 11400000, guid: a2925d640342425f8d99667fe2d083e6, type: 2}
   - {fileID: 11400000, guid: 8575476fcc504122ac8d49ff51dd6f80, type: 2}
+  highlightCards: []
   barks:
-  - "추수할 때가 됐군."
-  - "...스윽."
+  - "\uCD94\uC218\uD560 \uB54C\uAC00 \uB410\uAD70."
+  - "...\uC2A4\uC73D."
   attackBarks:
-  - "거둔다."
+  - "\uAC70\uB454\uB2E4."
   hurtBarks:
-  - "날이... 무뎌..."
-  - "끼긱."
+  - "\uB0A0\uC774... \uBB34\uB38C..."
+  - "\uB07C\uAE31."
   deathBarks:
-  - "밭이... 비었다..."
+  - "\uBC2D\uC774... \uBE44\uC5C8\uB2E4..."

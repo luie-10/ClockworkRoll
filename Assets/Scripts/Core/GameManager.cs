@@ -604,7 +604,7 @@ public class GameManager : MonoBehaviour
     {
         string where = string.IsNullOrEmpty(s.chapterTitle) ? $"{s.chapterIndex + 1}번째 장" : s.chapterTitle;
         if (s.onRoute) where += " 뒤 갈래길";
-        return $"{where} · 체력 {s.hp}/{s.maxHp} · 태엽판 {s.deck.Count}장";
+        return $"{where}, 체력 {s.hp}/{s.maxHp}, 태엽판 {s.deck.Count}장";
     }
 
     /// <summary>갈래길 지도에서 칸 하나를 마칠 때마다 RouteScreen이 부른다 (seed = 지도의 씨앗, path = 지나온 칸)</summary>

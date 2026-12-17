@@ -114,7 +114,7 @@ public class ClashDiceDisplay : MonoBehaviour
         bigNumber.text = finalValue.ToString();
         if (bonus != 0)
         {
-            // 보정이 붙으면 금색(+) / 보라색(-) 숫자와 옆에 보정값 (상성·탄력·풀림·견고 등)
+            // 보정이 붙으면 금색(+) / 보라색(-) 숫자와 옆에 보정값 (탄력·풀림·견고·회피 등)
             Color bonusColor = bonus > 0 ? new Color(1f, 0.85f, 0.2f, alpha) : new Color(0.75f, 0.55f, 1f, alpha);
             bigNumber.color = bonusColor;
             boostText.color = bonusColor;

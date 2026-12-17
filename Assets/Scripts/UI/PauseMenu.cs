@@ -155,7 +155,7 @@ public class PauseMenu : MonoBehaviour
         if (toast != null && toastTime > 0f)
         {
             toastTime -= Time.unscaledDeltaTime;
-            toast.color = UITheme.Alpha(UITheme.BrassBright, Mathf.Clamp01(toastTime / 0.4f));
+            toast.color = UITheme.Alpha(UITheme.BrassBright, Mathf.Clamp01(toastTime / 0.25f));
             if (toastTime <= 0f) toast.gameObject.SetActive(false);
         }
 

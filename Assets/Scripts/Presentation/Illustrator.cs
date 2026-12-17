@@ -208,7 +208,7 @@ public static class Illustrator
 
     private static Color DieColor(DiceDetail d)
     {
-        ColorUtility.TryParseHtmlString(DiceInfo.ColorHex(d), out Color col);
+        ColorUtility.TryParseHtmlString(DiceInfo.RawColorHex(d), out Color col);
         col.a = 1f;
         return col;
     }

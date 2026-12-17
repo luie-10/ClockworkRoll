@@ -150,7 +150,7 @@ public class TutorialCoach : MonoBehaviour
         new Step
         {
             id = "route", title = "갈래길 지도",
-            body = "큰 싸움 사이엔 지도를 걷는다. 칸마다 <b>전투 · 강적 · 이벤트 · 휴식 · 보물</b>이 있다.\n" +
+            body = "큰 싸움 사이엔 지도를 걷는다. 칸마다 <b>전투, 강적, 이벤트, 휴식, 보물</b>이 있다.\n" +
                    "칸에 마우스를 올리면 무엇이 있는지 보인다. 꼭대기의 보스까지 길을 골라 오르자.",
             when = () => RouteScreen.IsOpen && !LoadingScreen.IsOpen,
         },

@@ -10,17 +10,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c432b655cc2ee62408eb86f1bf1d0dbc, type: 3}
-  m_Name: "금 간 도장"
+  m_Name: "\uAE08 \uAC04 \uB3C4\uC7A5"
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  enemyName: "금 간 도장"
+  enemyName: "\uAE08 \uAC04 \uB3C4\uC7A5"
   nicknames: []
   maxHp: 34
   resistance:
     slash: 0
     thrust: 0
     blunt: 1
-  sprite: {fileID: 0}
-  spriteHeight: 2.0
+  sprite: {fileID: 21300000, guid: be9fabbfc9ffdc646b5e40f739ead76f, type: 3}
+  spriteHeight: 2
   poses:
     slash: {fileID: 0}
     thrust: {fileID: 0}
@@ -29,7 +29,7 @@ MonoBehaviour:
     evade: {fileID: 0}
     hit: {fileID: 0}
     down: {fileID: 0}
-  modelPrefab: {fileID: 0}
+  modelPrefab: {fileID: 3725256986263845637, guid: 8ea8fdf4232b94748bc2c630889f462e, type: 3}
   tintColor: {r: 0.45, g: 0.42, b: 0.38, a: 1}
   actionsPerRound: 1
   behavior: 5
@@ -40,12 +40,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 461b847e2fe04e8ab78633856766826e, type: 2}
   - {fileID: 11400000, guid: 262ecbd4daa84e26af489a615db21c40, type: 2}
   - {fileID: 11400000, guid: a87d4cf5d50142b081e03bb12d75556e, type: 2}
+  highlightCards: []
   barks:
-  - "...쿵."
-  - "서류는 어디 있지."
+  - "...\uCFF5."
+  - "\uC11C\uB958\uB294 \uC5B4\uB514 \uC788\uC9C0."
   attackBarks:
-  - "반려!"
+  - "\uBC18\uB824!"
   hurtBarks:
-  - "금이... 더..."
+  - "\uAE08\uC774... \uB354..."
   deathBarks:
-  - "효력... 정지..."
+  - "\uD6A8\uB825... \uC815\uC9C0..."

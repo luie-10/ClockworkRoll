@@ -82,12 +82,12 @@ public class BossSkillCutIn : MonoBehaviour
             dim.color = new Color(0f, 0f, 0f, 0.62f * Ease(Mathf.Clamp01(t / 0.18f)) * close);
             float bars = Ease(Mathf.Clamp01(t / 0.16f)) * close;
             topBar.sizeDelta = bottomBar.sizeDelta = new Vector2(0f, 120f * bars);
-            flash.color = new Color(1f, 1f, 1f, Mathf.Clamp01(1f - t / 0.12f) * 0.85f);
+            flash.color = new Color(1f, 1f, 1f, Mathf.Clamp01(1f - t / 0.12f) * 0.85f * GraphicsOptions.FlashScale);
 
             // 2) 띠: 오른쪽에서 쳐들어와 떨리다가, 끝에 왼쪽으로 빠져나간다
             float enter = Ease(Mathf.Clamp01((t - 0.06f) / 0.2f));
             float leave = Mathf.Clamp01((t - (Total - 0.28f)) / 0.28f);
-            float shake = t < 0.6f ? Mathf.Sin(t * 90f) * 6f * (1f - t / 0.6f) : 0f;
+            float shake = t < 0.6f && !GraphicsOptions.ReduceFlash ? Mathf.Sin(t * 90f) * 6f * (1f - t / 0.6f) : 0f;
             band.anchoredPosition = new Vector2((1f - enter) * 2200f - leave * leave * 2400f, shake);
             bandImg.color = new Color(0.03f, 0.02f, 0.04f, 0.9f);
 
@@ -153,7 +153,7 @@ public class BossSkillCutIn : MonoBehaviour
         Vector2 mid = new Vector2(0.5f, 0.5f);
 
         // 비스듬한 띠 (보스 쪽으로 기운다)
-        c.bandImg = Plain("Band", root, Color.black);
+        c.bandImg = Plain("Band", root, UITheme.Fx.Band);
         c.band = c.bandImg.rectTransform;
         UIBuilder.Place(c.band, mid, mid, mid, Vector2.zero, new Vector2(2600f, 330f));
         c.band.localRotation = Quaternion.Euler(0f, 0f, 7f);
@@ -188,7 +188,7 @@ public class BossSkillCutIn : MonoBehaviour
         // 꼬리표 · 기술 이름 · 보스 이름 (띠 왼쪽)
         c.tagBack = Plain("TagBack", c.band, Color.white);
         UIBuilder.Place(c.tagBack.rectTransform, mid, mid, new Vector2(0f, 0.5f), new Vector2(-760f, 92f), new Vector2(230f, 40f));
-        c.tagText = UIBuilder.Label("Tag", c.tagBack.transform, "BOSS SKILL", 26, Color.black, TextAnchor.MiddleCenter, false);
+        c.tagText = UIBuilder.Label("Tag", c.tagBack.transform, "보스 기술", 26, UITheme.Fx.BandInk, TextAnchor.MiddleCenter, false);
         c.tagText.fontStyle = FontStyle.Bold;
         UIBuilder.Stretch(c.tagText.rectTransform);
 

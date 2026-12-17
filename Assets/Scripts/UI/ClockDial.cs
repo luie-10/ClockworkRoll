@@ -198,24 +198,24 @@ public class ClockDial : MonoBehaviour
         infoText.gameObject.SetActive(false);
     }
 
-    private static readonly Color cellColor = UITheme.Raised;
-    private static readonly Color ringIdle = UITheme.Alpha(UITheme.Brass, 0.55f);     // 칸 둘레의 얇은 황동 테
-    private static readonly Color hourInk = Color.Lerp(UITheme.TextMain, UITheme.BrassBright, 0.5f);   // 숫자: 황동 기가 도는 글자색
+    private static Color cellColor => UITheme.Raised;
+    private static Color ringIdle => UITheme.Alpha(UITheme.Brass, 0.55f);     // 칸 둘레의 얇은 황동 테
+    private static Color hourInk => Color.Lerp(UITheme.TextMain, UITheme.BrassBright, 0.5f);   // 숫자: 황동 기가 도는 글자색
     // 밤 칸 (7~12시): 푸른 기가 도는 바탕 · 테 · 숫자 — 아침 칸(1~6시)은 원래의 황동빛
-    private static readonly Color nightCell = Color.Lerp(UITheme.Raised, new Color(0.12f, 0.16f, 0.34f, 0.98f), 0.6f);
-    private static readonly Color nightRing = new Color(0.56f, 0.66f, 1f, 0.55f);
-    private static readonly Color nightInk = new Color(0.72f, 0.8f, 1f);
-    private static readonly Color spentColor = UITheme.Spent;
-    private static readonly Color enemyColor = UITheme.Enemy;
-    private static readonly Color playerColor = UITheme.Player;
-    private static readonly Color allyColor = UITheme.Good;   // 멀티: 동료의 칸 (내 칸이 없는 시각에만 그 자리에 보인다)
-    private static readonly Color clashColor = UITheme.Gold;
-    private static readonly Color validColor = UITheme.Alpha(UITheme.Good, 0.95f);
-    private static readonly Color invalidColor = UITheme.Alpha(UITheme.Danger, 0.95f);
+    private static Color nightCell => Color.Lerp(UITheme.Raised, new Color(0.12f, 0.16f, 0.34f, 0.98f), 0.6f);
+    private static readonly Color nightRing = UITheme.Fx.DialNightRing;
+    private static readonly Color nightInk = UITheme.Fx.DialNightInk;
+    private static Color spentColor => UITheme.Spent;
+    private static Color enemyColor => UITheme.Enemy;
+    private static Color playerColor => UITheme.Player;
+    private static Color allyColor => UITheme.Good;   // 멀티: 동료의 칸 (내 칸이 없는 시각에만 그 자리에 보인다)
+    private static Color clashColor => UITheme.Gold;
+    private static Color validColor => UITheme.Alpha(UITheme.Good, 0.95f);
+    private static Color invalidColor => UITheme.Alpha(UITheme.Danger, 0.95f);
 
     // 칸 상태 표시: 적 공격 = 빨간 테 · "!" / 맞물림 = 금빛 · "맞물림" + 두 패를 잇는 선 / 내 일방 공격 = 파란 "→"
-    private static readonly Color enemyAttackRing = new Color(1f, 0.22f, 0.18f);
-    private static readonly Color enemyAttackGlow = new Color(1f, 0.2f, 0.15f, 0.42f);
+    private static readonly Color enemyAttackRing = UITheme.Fx.DialFoeRing;
+    private static readonly Color enemyAttackGlow = UITheme.Fx.DialFoeGlow;
 
     private class Cell
     {
@@ -315,13 +315,13 @@ public class ClockDial : MonoBehaviour
         // 아래쪽 설명 줄 — 시계판 뒤로 네모난 판이 비치지 않게 판 없이, 짙은 테두리로 글자를 띄운다
         infoText = UIBuilder.Label("Info", root, "", 18, UITheme.TextMain, TextAnchor.MiddleCenter);
         Outline infoEdge = infoText.gameObject.AddComponent<Outline>();
-        infoEdge.effectColor = new Color(0f, 0f, 0f, 0.85f);
+        infoEdge.effectColor = UITheme.Alpha(UITheme.Shadow, 0.85f);
         infoEdge.effectDistance = new Vector2(1.5f, -1.5f);
         UIBuilder.Place(infoText.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, -16f), new Vector2(-20f, 84f));
         infoText.raycastTarget = false;
         infoText.horizontalOverflow = HorizontalWrapMode.Wrap;
         infoText.resizeTextForBestFit = true;
-        infoText.resizeTextMinSize = 14;
+        infoText.resizeTextMinSize = UITheme.MinRead;
         infoText.resizeTextMaxSize = 18;
         infoText.color = UITheme.TextMain;
 
@@ -385,9 +385,17 @@ public class ClockDial : MonoBehaviour
 
     private static Image BuildToken(Transform cell, string name, float y, Color side, out Image ring, out Text tag)
     {
-        ring = NewImage(name + "Ring", cell, ProceduralSprites.Circle(), side);
+        // 색만으로 편을 가르지 않는다 (색약 대비): 적의 테 = 마름모(뾰족), 나의 테 = 동그라미
+        bool foe = name == "Enemy";
+        Sprite shape = foe ? null : ClockArt.Round;   // 시계판 그림과 같이 늘 매끈한 원 (픽셀 UI에서도)
+        ring = NewImage(name + "Ring", cell, shape, side);
         ring.rectTransform.anchoredPosition = new Vector2(0f, y);
-        Image dark = NewImage("Gap", ring.transform, ProceduralSprites.Circle(), UITheme.Alpha(UITheme.Backdrop, 1f));   // 테와 패 사이의 가는 틈
+        if (foe)
+        {
+            ring.rectTransform.localEulerAngles = new Vector3(0f, 0f, 45f);
+            ring.rectTransform.localScale = Vector3.one * 0.84f;   // 돌린 네모는 대각선만큼 커 보여서 조금 줄인다
+        }
+        Image dark = NewImage("Gap", ring.transform, shape, UITheme.Alpha(UITheme.Backdrop, 1f));   // 테와 패 사이의 가는 틈
         dark.rectTransform.anchorMin = Vector2.zero;
         dark.rectTransform.anchorMax = Vector2.one;
         dark.rectTransform.offsetMin = new Vector2(2f, 2f);
@@ -500,7 +508,7 @@ public class ClockDial : MonoBehaviour
         return $"<color={DiceInfo.ColorHex(die.diceDetail)}>{DiceInfo.Name(die.diceDetail)} {min}~{max}</color>";
     }
 
-    /// <summary>맞물림 예측 한 줄: "3시 내 천공 4~8 (상성 +2) vs 적 충격 3~5 → 승률 62%"</summary>
+    /// <summary>맞물림 예측 한 줄: "3시 내 회피 4~8 (회피 +2) vs 적 충격 3~5 → 승률 62%"</summary>
     public static string ForecastLine(int hour, BattleManager.HourForecast f)
     {
         if (f.mine == null) return "";
@@ -595,7 +603,7 @@ public class ClockDial : MonoBehaviour
             if (c.link.enabled) c.link.color = odds ?? clashColor;
 
             // 칸 바깥 표시
-            c.badge.text = clash ? "맞물림" : foeAttack ? "!" : myFree ? "→" : "";
+            c.badge.text = clash ? "맞물림" : foeAttack ? "!" : myFree ? "일방" : "";
             c.badge.color = clash ? (odds ?? clashColor) : foeAttack ? enemyAttackRing : playerColor;
 
             c.bg.color = inPreview ? (previewOk ? validColor : invalidColor)
@@ -634,8 +642,6 @@ public class ClockDial : MonoBehaviour
         {
             infoText.text = hoveredHour > 0 ? DescribeHour(bm, hoveredHour, showTime, showEnemy) : "";   // 칸에 마우스를 올렸을 때만
         }
-        bool say = open && !string.IsNullOrEmpty(infoText.text);   // 할 말이 없으면 뒤판도 감춘다
-        if (infoBack.gameObject.activeSelf != say) infoBack.gameObject.SetActive(say);
     }
 
     /// <summary>
@@ -650,7 +656,7 @@ public class ClockDial : MonoBehaviour
         if (die == null) return;
 
         Color typeColor;
-        ColorUtility.TryParseHtmlString(DiceInfo.ColorHex(die.diceDetail), out typeColor);
+        ColorUtility.TryParseHtmlString(DiceInfo.RawColorHex(die.diceDetail), out typeColor);
         dot.color = spent ? spentColor : typeColor;
         ring.color = spent ? spentColor : side;
         dot.rectTransform.sizeDelta = Vector2.one * (first ? 28f : 24f);
@@ -720,7 +726,7 @@ public class ClockDial : MonoBehaviour
         System.Collections.Generic.List<string> foes = new System.Collections.Generic.List<string>();
         foreach (TimedAction a in bm.EnemyActions)
         {
-            if (showEnemy && a.Covers(hour) && a.owner.IsAlive) foes.Add(DescribeDie(a, hour, "#ff6b54"));
+            if (showEnemy && a.Covers(hour) && a.owner.IsAlive) foes.Add(DescribeDie(a, hour, UITheme.HexEnemy));
         }
         TimedAction mine = FindCovering(bm.PlayerActions, hour);
         System.Collections.Generic.List<string> allies = new System.Collections.Generic.List<string>();
@@ -742,7 +748,7 @@ public class ClockDial : MonoBehaviour
         }
         s += string.Join("  /  ", foes);
         if (foes.Count > 0 && mine != null) s += $"\n<color={UITheme.HexGold}>↕ 맞물림</color>  ";
-        if (mine != null) s += DescribeDie(mine, hour, "#66bfff");
+        if (mine != null) s += DescribeDie(mine, hour, UITheme.HexPlayer);
         else if (foes.Count > 0) s += $"\n<color={UITheme.HexMuted}>내 칸 없음. 공격이면 그대로 맞는다</color>";
         return s;
     }

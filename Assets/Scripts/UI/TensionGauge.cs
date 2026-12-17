@@ -14,10 +14,10 @@ public class TensionGauge : MonoBehaviour
     private float[] shown;       // 화면에 보이는 채움 (부드럽게 따라간다)
     private float pulse;         // 단계가 오를 때 번쩍
 
-    private static readonly Color fillColor = UITheme.Tension;
-    private static readonly Color fullColor = UITheme.Gold;
-    private static readonly Color frameIdle = UITheme.Alpha(UITheme.TextMain, 0.12f);
-    private static readonly Color frameFull = UITheme.Alpha(UITheme.Gold, 0.9f);
+    private static Color fillColor => UITheme.Tension;
+    private static Color fullColor => UITheme.Gold;
+    private static Color frameIdle => UITheme.Alpha(UITheme.TextMain, 0.12f);
+    private static Color frameFull => UITheme.Alpha(UITheme.Gold, 0.9f);
 
     /// <summary>기력 표시(kiText) 위에 장력 게이지를 만든다. 이미 있으면 그대로.</summary>
     public static TensionGauge Ensure(Text kiText)
