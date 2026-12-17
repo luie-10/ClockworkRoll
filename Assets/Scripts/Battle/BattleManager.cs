@@ -691,7 +691,7 @@ public class BattleManager : MonoBehaviour
         WaitingForOthers = false;
         TimelineChanged();
         UpdateHUD();
-        LogTitle("계획: 태엽판 → 적 클릭 = 배치 (정밀 이상은 시계판에서 시각을 골라 적의 칸과 맞물림)");
+        LogTitle("계획: 태엽판을 고르고 적을 클릭해 놓는다 (정밀 이상은 시계판에서 시각을 고른다)");
 
         if (Lockstep)
         {
@@ -1667,13 +1667,13 @@ public class BattleManager : MonoBehaviour
             List<Unit> alive = FoesOf(playerUnit).FindAll(e => e != null && e.IsAlive);
             if (alive.Count == 1) { OnUnitClicked(alive[0]); return; }
             TimelineChanged();
-            Log($"[{card.data.cardName}] 노릴 적을 클릭하세요 (숫자 키도 된다). (다시 클릭하면 취소)");
+            Log($"[{card.data.cardName}] 노릴 적을 클릭한다. 숫자 키도 되고, 태엽판을 다시 누르면 취소.");
             return;
         }
 
         ClockDial.Open();   // 높은 등급: 적의 시각이 보이는 시계판을 화면 가운데로
         TimelineChanged();
-        Log($"[{card.data.cardName}] ({TimedAction.LengthOf(card.data)}칸) 시계판의 시각을 클릭하세요. 적을 클릭하면 그 적의 칸에 맞춘다. (다시 클릭하면 취소)");
+        Log($"[{card.data.cardName}] ({TimedAction.LengthOf(card.data)}칸) 시계판의 시각을 클릭한다. 적을 클릭하면 그 적의 칸에 맞추고, 태엽판을 다시 누르면 취소.");
     }
 
     /// <summary>
@@ -1711,7 +1711,7 @@ public class BattleManager : MonoBehaviour
         {
             if (!CanChooseTime(pendingCard.data))
             {
-                Warn($"[{pendingCard.data.cardName}]은(는) 시계판에 놓을 수 없다. {DiceInfo.RarityName(timeChoiceRarity)} 이상만 시각을 고른다. 노릴 적을 클릭하세요.");
+                Warn($"[{pendingCard.data.cardName}]은(는) 시계판에 놓을 수 없다. {DiceInfo.RarityName(timeChoiceRarity)} 이상만 시각을 고른다. 노릴 적을 클릭해서 놓는다.");
                 Sfx.Play(SfxId.CardReturn);
                 return;
             }

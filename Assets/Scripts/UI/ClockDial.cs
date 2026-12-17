@@ -44,6 +44,7 @@ public class ClockDial : MonoBehaviour
     private CardData drawnPending;
 
     // 카드 뒤 자리(평소) ↔ 화면 가운데(집중)
+    private const int BadgeFontSize = 17;
     private const float DockY = 335f, DockScale = 0.62f, FocusScale = 1.65f, CornerScale = 0.85f, MoveTime = 0.2f;
     private const float BlurAlpha = 0.95f;
 
@@ -137,6 +138,11 @@ public class ClockDial : MonoBehaviour
         // 칸 바깥 표시(맞물림 · 일방 · !): 손패 뒤에 작게 있을 때는 읽을 수 없는 점으로만 보여서 감춘다
         bool badges = focus > 0f || corner > 0f;
         for (int h = 1; h <= Hours; h++) if (cells[h].badge.enabled != badges) cells[h].badge.enabled = badges;
+
+        // 시계판이 작아져도(손패 위 0.62배) 칸 밖 표시 "맞물림 · 일방 · !"는 화면에서 최소 글자 크기 아래로 줄지 않게
+        float badgeScale = Mathf.Max(1f, UITheme.MinTextSize / (BadgeFontSize * rt.localScale.x));
+        for (int h = 1; h <= Hours; h++)
+            if (cells[h] != null && cells[h].badge != null) cells[h].badge.rectTransform.localScale = Vector3.one * badgeScale;
 
         overlay.SetActive(focus > 0f);
         if (focus > 0f)
@@ -380,7 +386,7 @@ public class ClockDial : MonoBehaviour
         c.link.enabled = false;
 
         // 칸 바깥(문자판 테 쪽)의 상태 표시
-        c.badge = UIBuilder.Label("Badge", face, "", 17, Color.white, TextAnchor.MiddleCenter);
+        c.badge = UIBuilder.Label("Badge", face, "", BadgeFontSize, Color.white, TextAnchor.MiddleCenter);
         c.badge.fontStyle = FontStyle.Bold;
         c.badge.rectTransform.sizeDelta = new Vector2(64f, 24f);
         c.badge.horizontalOverflow = HorizontalWrapMode.Overflow;   // "맞물림"이 두 줄로 꺾이지 않게
@@ -607,7 +613,9 @@ public class ClockDial : MonoBehaviour
             if (c.link.enabled) c.link.color = odds ?? clashColor;
 
             // 칸 바깥 표시
-            c.badge.text = clash ? "맞물림" : foeAttack ? "!" : myFree ? "일방" : "";
+            // 지금 시각 칸은 바깥의 ▼가 같은 자리에 와서 글자를 덮는다 ("맞▼림"). 시계가 도는 동안 그 칸의 표시는 ▼와 무대 연출이 대신한다
+            bool underArrow = h == bm.CurrentHour && bm.Phase == BattleManager.BattlePhase.EnemyTurn;
+            c.badge.text = underArrow ? "" : clash ? "맞물림" : foeAttack ? "!" : myFree ? "일방" : "";
             c.badge.color = clash ? (odds ?? clashColor) : foeAttack ? enemyAttackRing : playerColor;
 
             c.bg.color = inPreview ? (previewOk ? validColor : invalidColor)

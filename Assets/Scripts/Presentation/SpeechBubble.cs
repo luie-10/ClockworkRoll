@@ -306,7 +306,11 @@ public class SpeechBubble : MonoBehaviour
 
     void LateUpdate()
     {
-        age += Time.deltaTime;
+        // 이 유닛이 맞물리는 동안(머리 위에 주사위 판이 뜬 동안)은 말풍선을 잠깐 숨긴다.
+        // 그대로 두면 주사위 판의 태엽판 이름을 덮고, 판 위로 올리면 위쪽 "맞물림 승리" 띠를 덮었다. 그동안은 말할 시간도 흐르지 않는다
+        bool inClash = unit != null && ClashDiceDisplay.TryGetTop(unit, out _);
+        clashFade = Mathf.MoveTowards(clashFade, inClash ? 0f : 1f, Time.unscaledDeltaTime / 0.15f);
+        if (!inClash) age += Time.deltaTime;
         bool inBattle = GameManager.Instance == null || GameManager.Instance.State == GameManager.GameState.Battle;
         if (age >= life || !inBattle) { Destroy(gameObject); return; }
 
@@ -329,13 +333,15 @@ public class SpeechBubble : MonoBehaviour
         // 통 하고 튀어나왔다가, 끝에서 옅어진다
         float pop = Mathf.Clamp01(age / 0.14f);
         transform.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, 1f - (1f - pop) * (1f - pop)) * (1f + 0.08f * Mathf.Sin(pop * Mathf.PI));
-        float a = Mathf.Clamp01((life - age) / 0.35f);
+        float a = Mathf.Clamp01((life - age) / 0.35f) * clashFade;
         SetAlpha(box, Paper, a);
         SetAlpha(tail, Paper, a);
         SetAlpha(edge, Edge, a);
         SetAlpha(tailEdge, Edge, a);
         if (text != null) text.color = new Color(InkColor.r, InkColor.g, InkColor.b, a);
     }
+
+    private float clashFade = 1f;
 
     private static void SetAlpha(SpriteRenderer sr, Color c, float a)
     {

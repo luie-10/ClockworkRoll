@@ -231,11 +231,11 @@ public class VictoryScreen : MonoBehaviour
             cardFrames[i].GetComponent<CardHover>().baseScale = on ? 1.06f : 1f;
         }
 
-        // 고르면 [흡수]가 켜진다. 안 삼키고 싶으면 옆의 [건너뛰기]
+        // 고르면 [삼키기]가 켜진다. 안 삼키고 싶으면 옆의 [건너뛰기]
         bool ready = picked.Count >= 1 && picked.Count <= pickCount;
         confirmButton.interactable = ready;
-        confirmLabel.text = !ready ? (pickCount > 1 ? $"0 / {pickCount}장 선택" : "1장 고르기")
-                          : pickCount > 1 ? $"흡수 ({picked.Count}/{pickCount}장)" : "흡수";
+        confirmLabel.text = !ready ? (pickCount > 1 ? $"0 / {pickCount}장 고름" : "1장 고르기")
+                          : pickCount > 1 ? $"삼키기 ({picked.Count}/{pickCount}장)" : "삼키기";
     }
 
     // ─────────────────────────── 생성 ───────────────────────────
@@ -313,8 +313,8 @@ public class VictoryScreen : MonoBehaviour
         screen.scroll.verticalScrollbar = bar;
         screen.scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
 
-        // [흡수] (고른 기억을 삼킨다) · [건너뛰기] (아무것도 안 삼키고 넘어간다 — 뒤틀림이 싫거나 덱을 가볍게 두고 싶을 때)
-        screen.confirmButton = UIBuilder.Button("Confirm", dim.transform, "흡수", UITheme.BrassFill, 32);
+        // [삼키기] (고른 기억을 삼킨다) · [건너뛰기] (아무것도 안 삼키고 넘어간다 — 뒤틀림이 싫거나 덱을 가볍게 두고 싶을 때)
+        screen.confirmButton = UIBuilder.Button("Confirm", dim.transform, "삼키기", UITheme.BrassFill, 32);
         UITheme.StyleButton(screen.confirmButton, true, 28);
         UIBuilder.Place((RectTransform)screen.confirmButton.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-160f, -300f), new Vector2(300f, 72f));
         screen.confirmLabel = screen.confirmButton.GetComponentInChildren<Text>();

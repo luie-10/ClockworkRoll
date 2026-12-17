@@ -57,6 +57,26 @@ public class ClashDiceDisplay : MonoBehaviour
         return display;
     }
 
+    private static readonly List<ClashDiceDisplay> shown = new List<ClashDiceDisplay>();
+    void OnEnable() { shown.Add(this); }
+    void OnDisable() { shown.Remove(this); }
+
+    /// <summary>
+    /// unit 머리 위에 주사위 판이 떠 있으면 그 판의 위쪽 끝 (말풍선이 판을 덮지 않고 그 위에 서도록).
+    /// 판 바탕은 로컬 y 0.37 가운데에 높이 0.94.
+    /// </summary>
+    public static bool TryGetTop(Unit unit, out Vector3 top)
+    {
+        foreach (ClashDiceDisplay d in shown)
+        {
+            if (d == null || d.target != unit || d.hiding) continue;
+            top = d.transform.position + d.transform.up * (0.37f + 0.47f) * d.transform.localScale.y;
+            return true;
+        }
+        top = Vector3.zero;
+        return false;
+    }
+
     /// <summary>제자리에서 서서히 사라진 뒤 삭제.</summary>
     public void Hide()
     {
@@ -181,8 +201,12 @@ public class ClashDiceDisplay : MonoBehaviour
     private void Build(string cardName)
     {
         // 전체 폭을 계산해서 가운데 정렬 (큰 주사위 + 슬롯들)
+        // 오른쪽 칸의 폭은 주사위 줄과 태엽판 이름 중 넓은 쪽 (이름이 길면 상자 밖으로 나가던 것)
+        // 큰 주사위와 오른쪽 칸 사이는 보정 글자("+2")가 들어갈 만큼 띄운다 (이름에 붙어 "+2초침"으로 읽히던 것)
         float slotsWidth = Mathf.Max(1, dice.Count) * SlotSpacing;
-        float totalWidth = BigHexSize + 0.12f + slotsWidth;
+        float nameWidth = TextWidth(cardName, NameCharSize, 64);
+        float gap = 0.12f + TextWidth("+99", BoostCharSize, 64);
+        float totalWidth = BigHexSize + gap + Mathf.Max(slotsWidth, nameWidth);
         float left = -totalWidth * 0.5f;
 
         // 뒤에 어두운 상자를 깔아서 어떤 배경에서도 주사위/이름이 잘 보이게
@@ -204,11 +228,11 @@ public class ClashDiceDisplay : MonoBehaviour
         // 숫자는 회전하지 않도록 bigHex가 아닌 루트에 둔다
         bigNumber = NewText(transform, "-", new Vector3(bigHex.localPosition.x, 0.3f, -0.01f), 0.05f, 72, TextAnchor.MiddleCenter, Color.white, 12);
         rangeText = NewText(transform, "", new Vector3(bigHex.localPosition.x, 0.6f, -0.01f), 0.022f, 64, TextAnchor.MiddleCenter, new Color(0.6f, 0.85f, 1f), 12);
-        boostText = NewText(transform, "", new Vector3(bigHex.localPosition.x + BigHexSize * 0.45f, 0.48f, -0.02f), 0.02f, 64, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.2f), 13);
+        boostText = NewText(transform, "", new Vector3(bigHex.localPosition.x + BigHexSize * 0.5f + 0.04f, 0.48f, -0.02f), BoostCharSize, 64, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.2f), 13);
 
         // 태엽판 이름 + 주사위 슬롯 (오른쪽)
-        float slotsLeft = left + BigHexSize + 0.12f;
-        NewText(transform, cardName, new Vector3(slotsLeft, 0.48f, -0.01f), 0.022f, 64, TextAnchor.MiddleLeft, new Color(1f, 0.75f, 0.55f), 12);
+        float slotsLeft = left + BigHexSize + gap;
+        NewText(transform, cardName, new Vector3(slotsLeft, 0.48f, -0.01f), NameCharSize, 64, TextAnchor.MiddleLeft, new Color(1f, 0.75f, 0.55f), 12);
 
         for (int i = 0; i < dice.Count; i++)
         {
@@ -335,6 +359,20 @@ public class ClashDiceDisplay : MonoBehaviour
         sr.color = color;
         sr.sortingOrder = order;
         return sr;
+    }
+
+    private const float NameCharSize = 0.022f, BoostCharSize = 0.02f;
+
+    /// <summary>TextMesh로 그렸을 때의 글 폭 (월드 단위). TextMesh는 글꼴 1픽셀 = characterSize × 0.1</summary>
+    private static float TextWidth(string text, float charSize, int fontSize)
+    {
+        Font font = DamagePopup.GetBuiltinFont();
+        if (font == null || string.IsNullOrEmpty(text)) return 0f;
+        font.RequestCharactersInTexture(text, fontSize, FontStyle.Bold);
+        int px = 0;
+        foreach (char ch in text)
+            if (font.GetCharacterInfo(ch, out CharacterInfo info, fontSize, FontStyle.Bold)) px += info.advance;
+        return px * charSize * 0.1f;
     }
 
     private static TextMesh NewText(Transform parent, string text, Vector3 localPos, float charSize, int fontSize,

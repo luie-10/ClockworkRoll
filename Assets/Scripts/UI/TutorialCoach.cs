@@ -95,7 +95,7 @@ public class TutorialCoach : MonoBehaviour
         new Step
         {
             id = "pick", title = "태엽판 고르기",
-            body = "손패에서 <b>테두리가 깜빡이는 태엽판</b>(카드)을 눌러 보세요.\n태엽판은 이번 라운드에 할 행동입니다.",
+            body = "손패에서 <b>테두리가 깜빡이는 태엽판</b>을 누른다.\n태엽판 한 장이 이번 라운드에 할 행동 하나다.",
             when = () => PlayerTurn,
             done = () => InBattle && (Bm.PendingCard != null || Bm.PlayerActions.Count > 0),
             target = () => HandCardRect(),
@@ -103,7 +103,7 @@ public class TutorialCoach : MonoBehaviour
         new Step
         {
             id = "target", title = "노릴 적 누르기",
-            body = "이제 <b>노릴 적</b>을 눌러 보세요 (숫자 키도 됩니다).\n태엽판이 그 적이 움직이는 시각에 <b>맞부딪히게</b> 놓입니다. 적에 마우스를 올리면 <b>예상 승률</b>이 보여요.",
+            body = "이제 <b>노릴 적</b>을 누른다. 숫자 키도 된다.\n태엽판이 그 적이 움직이는 시각에 맞부딪히게 놓인다. 적에 마우스를 올리면 예상 승률이 보인다.",
             when = () => PlayerTurn && Bm.PendingCard != null && !Bm.PendingChoosesTime,
             done = () => InBattle && Bm.PlayerActions.Count > 0,
             target = () => EnemyRect(),
@@ -111,15 +111,15 @@ public class TutorialCoach : MonoBehaviour
         new Step
         {
             id = "dial", title = "시계판과 맞물림",
-            body = "방금 놓은 태엽판이 <b>시계판</b>에 올라갔습니다. 적이 움직이는 시각도 시계판에 늘 보입니다.\n" +
-                   "같은 시각에 적의 <b>칸</b>(주사위)이 있으면 <b>맞물림</b>(주사위 대결): 서로 굴려 높은 쪽만 효과를 냅니다. <b>빨간 테</b> = 적의 공격.",
+            body = "방금 놓은 태엽판이 <b>시계판</b>에 올라갔다. 적이 움직일 시각도 여기에 늘 보인다.\n" +
+                   "같은 시각에 적의 칸이 있으면 <b>맞물림</b>: 서로 주사위를 굴려 높은 쪽만 효과를 낸다. 빨간 테두리는 적의 공격이다.",
             when = () => PlayerTurn && Bm.PlayerActions.Count > 0,
         },
         new Step
         {
             id = "advance", title = "시계 진행",
-            body = "남은 <b>구슬(기력)</b>으로 태엽판을 더 놓거나, 다 놓았으면 <b>시계 진행 ▶</b>(Space)을 눌러 보세요.\n" +
-                   "기력은 라운드마다 다시 찹니다. 남겨 봐야 넘어가지 않아요.",
+            body = "남은 기력 구슬로 태엽판을 더 놓거나, 다 놓았으면 <b>시계 진행 ▶</b>(Enter)을 누른다.\n" +
+                   "기력은 라운드마다 다시 차고, 남긴 몫은 넘어가지 않는다.",
             when = () => PlayerTurn && Bm.PlayerActions.Count > 0,
             done = () => InBattle && Bm.Phase != BattleManager.BattlePhase.PlayerTurn,
             target = () => Bm.endTurnButton != null ? ScreenRect(Bm.endTurnButton.transform as RectTransform) : null,
@@ -127,8 +127,8 @@ public class TutorialCoach : MonoBehaviour
         new Step
         {
             id = "clash", title = "시각 고르기", ordered = false,
-            body = "<b>정밀 이상</b> 태엽판은 시각을 직접 고릅니다. 시계판에서 <b>적의 칸과 같은 시각</b>을 누르면 맞물림,\n" +
-                   "빈 시각을 누르면 막히지 않는 <b>일방 공격</b>. 적을 누르면 그 적의 칸에 맞춰 줍니다.",
+            body = "<b>정밀</b> 이상의 태엽판은 시각을 직접 고른다. 적의 칸과 같은 시각을 누르면 맞물림,\n" +
+                   "빈 시각을 누르면 막히지 않는 <b>일방 공격</b>이다. 적을 누르면 그 적의 칸에 맞춰 놓인다.",
             when = () => PlayerTurn && Bm.PendingChoosesTime,
             done = () => !PlayerTurn || Bm.PendingCard == null,
             target = () => DialRect(),

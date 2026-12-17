@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -189,6 +190,29 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
             costText.transform.parent.SetAsLastSibling();
     }
 
+    /// <summary>
+    /// 가장 작은 글자(MinTextSize)로도 상자를 넘치면 끝 줄부터 빼고 남은 마지막 줄에 …를 붙인다.
+    /// (그냥 두면 Truncate가 줄 중간을 말없이 잘라 "[적중시] 태엽판"처럼 뜻이 끊긴다. 전체는 마우스를 올린 툴팁에 있다)
+    /// </summary>
+    private static void ElideToFit(Text t)
+    {
+        Rect r = t.rectTransform.rect;
+        if (r.width <= 0f || r.height <= 0f || string.IsNullOrEmpty(t.text)) return;
+        TextGenerationSettings set = t.GetGenerationSettings(r.size);
+        set.resizeTextForBestFit = false;
+        set.fontSize = Mathf.RoundToInt(t.resizeTextMinSize * t.pixelsPerUnit);
+        set.verticalOverflow = VerticalWrapMode.Overflow;
+        TextGenerator gen = new TextGenerator();
+        List<string> lines = new List<string>(t.text.Replace("\r", "").Split('\n'));
+        string fitted = t.text;
+        while (gen.GetPreferredHeight(fitted, set) / t.pixelsPerUnit > r.height + 0.5f && lines.Count > 1)
+        {
+            lines.RemoveAt(lines.Count - 1);
+            fitted = string.Join("\n", lines.ToArray()) + " …";
+        }
+        t.text = fitted;
+    }
+
     private static void FitText(Text t)
     {
         if (t == null) return;
@@ -281,6 +305,7 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
             if (d.instant) sb.AppendLine(DiceInfo.InstantLines(d));
             if (absorbed) sb.AppendLine($"<color={UITheme.HexAbsorb}>뒤틀림 {entry.corruption}</color>");
             diceText.text = sb.ToString().TrimEnd('\n', '\r');
+            ElideToFit(diceText);
         }
 
         if (artImage != null) artImage.sprite = d.cardArt != null ? d.cardArt : Illustrator.CardArt(d);

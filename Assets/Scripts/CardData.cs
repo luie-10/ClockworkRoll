@@ -118,6 +118,12 @@ public class DiceEffect
     /// <summary>카드/로그 표시용 짧은 문구 (예: "[적중시] 다음 턴 녹 1")</summary>
     public string Describe()
     {
+        // 수치 앞의 빈칸은 줄이 바뀌지 않는 빈칸으로: 좁은 칸에서 "녹" / "2"처럼 숫자만 다음 줄로 떨어지지 않게
+        return System.Text.RegularExpressions.Regex.Replace(DescribeRaw(), @" (?=[+\-±−]?\d)", "\u00A0");
+    }
+
+    private string DescribeRaw()
+    {
         string when;
         switch (trigger)
         {

@@ -118,6 +118,7 @@ public class DamagePopup : MonoBehaviour
             transform.position += cam.transform.right * drift * Time.deltaTime;
         }
         transform.localScale = Vector3.one * PopScale(age);
+        if (cam != null) KeepOnScreen(cam);
 
         // 후반부에 서서히 투명해진다
         float k = Mathf.Clamp01(age / lifetime);
@@ -127,6 +128,27 @@ public class DamagePopup : MonoBehaviour
         if (shadowMesh != null) shadowMesh.color = new Color(0f, 0f, 0f, 0.85f * c.a);
 
         if (age >= lifetime) Destroy(gameObject);
+    }
+
+    /// <summary>
+    /// 글자 전체가 화면 가장자리 여백(UITheme.S6) 안에 있게 붙잡는다.
+    /// 클로즈업 카메라가 적 머리를 화면 위쪽에 두면 큰 상태 글자("순교 탄력 +1")가 위 끝에서 잘렸다.
+    /// </summary>
+    private void KeepOnScreen(Camera cam)
+    {
+        MeshRenderer mr = textMesh != null ? textMesh.GetComponent<MeshRenderer>() : null;
+        if (mr == null) return;
+        Vector3 center = transform.position;
+        Vector3 vp = cam.WorldToViewportPoint(center);
+        if (vp.z <= 0f) return;
+        Vector3 ext = Vector3.Scale(mr.localBounds.extents, transform.lossyScale);
+        float halfH = cam.WorldToViewportPoint(center + cam.transform.up * ext.y).y - vp.y;
+        float halfW = cam.WorldToViewportPoint(center + cam.transform.right * ext.x).x - vp.x;
+        float mx = UITheme.S6 / Screen.width, my = UITheme.S6 / Screen.height;
+        float x = Mathf.Clamp(vp.x, Mathf.Min(0.5f, mx + halfW), Mathf.Max(0.5f, 1f - mx - halfW));
+        float y = Mathf.Clamp(vp.y, Mathf.Min(0.5f, my + halfH), Mathf.Max(0.5f, 1f - my - halfH));
+        if (!Mathf.Approximately(x, vp.x) || !Mathf.Approximately(y, vp.y))
+            transform.position = cam.ViewportToWorldPoint(new Vector3(x, y, vp.z));
     }
 
     public static Font GetBuiltinFont()
