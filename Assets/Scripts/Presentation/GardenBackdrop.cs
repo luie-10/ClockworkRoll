@@ -107,10 +107,7 @@ public class GardenBackdrop : StageBackdrop
         for (int i = 0; i < 4; i++)   // 둥글게 다듬은 나무
         {
             float x = i < 2 ? -8.4f : 8.4f, z = 1f + (i % 2) * 5f;
-            Cylinder("Trunk", new Vector3(x, 0.6f, z), new Vector3(0.2f, 0.6f, 0.2f), Vector3.zero, MakeMaterial(new Color(0.25f, 0.16f, 0.1f), 0f, 0.2f), root);
-            Transform ball = Primitive(PrimitiveType.Sphere, "Topiary", hedge, root).transform;
-            ball.localPosition = new Vector3(x, 1.8f, z);
-            ball.localScale = Vector3.one * 1.6f;
+            Model("Topiary", new Vector3(x, 0f, z), Vector3.zero, Vector3.one * 0.95f, root, ("Leaf", hedge), ("Pot", stone));
         }
 
         BuildGreenhouse(root, iron);
@@ -135,14 +132,7 @@ public class GardenBackdrop : StageBackdrop
         bigGear.SetParent(root, false);
         bigGear.localPosition = new Vector3(-5.5f, 2.6f, FrameZ - 0.8f);
         bigGear.localRotation = Quaternion.Euler(90f, 0f, 0f);
-        Cylinder("GearDisc", Vector3.zero, new Vector3(4f, 0.12f, 4f), Vector3.zero, brass, bigGear);
-        Cylinder("GearHole", new Vector3(0f, -0.02f, 0f), new Vector3(1.2f, 0.14f, 1.2f), Vector3.zero, iron, bigGear);
-        for (int i = 0; i < 12; i++)
-        {
-            float a = i * 30f * Mathf.Deg2Rad;
-            Transform tooth = Block("Tooth", new Vector3(Mathf.Cos(a) * 2.1f, 0f, Mathf.Sin(a) * 2.1f), new Vector3(0.5f, 0.12f, 0.4f), brass, bigGear);
-            tooth.localRotation = Quaternion.Euler(0f, -i * 30f, 0f);
-        }
+        Model("Gears/g24", Vector3.zero, new Vector3(90f, 0f, 0f), Vector3.one * 0.74f, bigGear, ("Body", brass), ("Hub", iron));
 
         // 정원 등 (꽃밭을 비추는 따뜻한 빛)
         AddLight("GardenGlow", new Vector3(-5f, 2.5f, 4f), glow, 1.4f, 10f, root).shadows = LightShadows.Soft;
@@ -166,26 +156,8 @@ public class GardenBackdrop : StageBackdrop
             Block("Band", new Vector3(0f, y, FrameZ), new Vector3(24f, 0.08f, 0.08f), iron, root);
 
         // 아치 지붕살: 반원을 조각으로 (몇 줄을 앞쪽으로)
-        const int pieces = 10;
-        const float radius = 12f;
         for (float z = FrameZ; z >= FrameZ - 6f; z -= 3f)
-        {
-            // 앞쪽 지붕살도 양 끝을 기둥이 받친다 (허공에 떠 있지 않게)
-            if (z < FrameZ)
-            {
-                Block("Post", new Vector3(-radius, 3.5f, z), new Vector3(0.12f, 7f, 0.12f), iron, root);
-                Block("Post", new Vector3(radius, 3.5f, z), new Vector3(0.12f, 7f, 0.12f), iron, root);
-            }
-            for (int i = 0; i < pieces; i++)
-            {
-                float a = Mathf.PI * (i + 0.5f) / pieces;
-                Vector3 p = new Vector3(Mathf.Cos(a) * radius, 7f + Mathf.Sin(a) * radius * 0.35f, z);
-                float chord = 2f * radius * Mathf.Sin(Mathf.PI / pieces / 2f) + 0.2f;
-                Transform r = Block("Rib", p, new Vector3(chord, 0.1f, 0.1f), iron, root);
-                float slope = Mathf.Atan2(Mathf.Cos(a) * 0.35f, -Mathf.Sin(a)) * Mathf.Rad2Deg;
-                r.localRotation = Quaternion.Euler(0f, 0f, slope);
-            }
-        }
+            Model("GreenhouseRib", new Vector3(0f, 0f, z), Vector3.zero, Vector3.one, root, ("Iron", iron));
 
         // 깨진 유리 몇 장 (흐린 빛)
         Color pane = Color.Lerp(sky, Color.white, 0.25f);
@@ -201,19 +173,14 @@ public class GardenBackdrop : StageBackdrop
     {
         Vector3 c = new Vector3(0f, 0f, 8.2f);   // 대야 끝이 온실 뒷살(z 10)에 닿지 않게
         Material water = MakeEmissive(Color.Lerp(glow, new Color(0.4f, 0.7f, 1f), 0.6f), 0.7f);
-        Cylinder("Basin", c + Vector3.up * 0.3f, new Vector3(3.2f, 0.3f, 3.2f), Vector3.zero, stone, root);
-        Cylinder("Pool", c + Vector3.up * 0.58f, new Vector3(2.8f, 0.03f, 2.8f), Vector3.zero, water, root);
-        Cylinder("Column", c + Vector3.up * 1.2f, new Vector3(0.35f, 0.6f, 0.35f), Vector3.zero, stone, root);
-        Cylinder("Bowl", c + Vector3.up * 1.85f, new Vector3(1.4f, 0.12f, 1.4f), Vector3.zero, stone, root);
-        Cylinder("BowlWater", c + Vector3.up * 1.95f, new Vector3(1.2f, 0.02f, 1.2f), Vector3.zero, water, root);
-        Cylinder("Spout", c + Vector3.up * 2.3f, new Vector3(0.1f, 0.35f, 0.1f), Vector3.zero, iron, root);
+        Model("Fountain", c, Vector3.zero, Vector3.one, root, ("Stone", stone), ("Water", water), ("Iron", iron));
         MakeMotes(root, "Spray", c + Vector3.up * 2.6f, new Vector3(0.3f, 0.1f, 0.3f), 30f, new Color(0.8f, 0.9f, 1f, 0.6f), 0.05f, 0.6f, 0.9f);
         AddLight("FountainGlow", c + Vector3.up * 1.2f, new Color(0.5f, 0.75f, 1f), 1.1f, 5f, root).shadows = LightShadows.None;
     }
 
     private void PlantFlower(Transform root, Vector3 at, float height, Material iron, Material brass)
     {
-        Block("Stem", at + Vector3.up * height * 0.5f, new Vector3(0.05f, height, 0.05f), iron, root);
+        Model("Flower/stem", at, new Vector3(0f, at.x * 70f, 0f), new Vector3(1f, height, 1f), root, ("Stem", iron));
         Transform head = new GameObject("FlowerHead").transform;
         head.SetParent(root, false);
         head.localPosition = at + Vector3.up * height;
@@ -223,13 +190,7 @@ public class GardenBackdrop : StageBackdrop
 
         int petals = 5 + rng.Next(3);
         float size = 0.18f + (float)rng.NextDouble() * 0.12f;
-        for (int i = 0; i < petals; i++)
-        {
-            Transform p = Block("Petal", Vector3.zero, new Vector3(size * 0.6f, 0.02f, size * 1.6f), brass, spinner);
-            p.localRotation = Quaternion.Euler(0f, i * 360f / petals, 0f);
-            p.localPosition = p.localRotation * new Vector3(0f, 0f, size * 0.8f);
-        }
-        Primitive(PrimitiveType.Sphere, "Core", MakeEmissive(glow, 1.2f), spinner).transform.localScale = Vector3.one * size * 0.8f;
+        Model("Flower/f" + petals, Vector3.zero, Vector3.zero, Vector3.one * size, spinner, ("Petal", brass), ("Core", MakeEmissive(glow, 1.2f)));
         flowers.Add(new Flower { head = spinner, speed = (30f + (float)rng.NextDouble() * 50f) * (rng.NextDouble() < 0.3 ? -1f : 1f) });
     }
 }

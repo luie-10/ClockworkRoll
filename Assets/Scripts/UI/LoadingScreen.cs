@@ -114,6 +114,7 @@ public class LoadingScreen : MonoBehaviour
             group.alpha = Mathf.MoveTowards(group.alpha, 0f, Time.unscaledDeltaTime / FadeOut);
             yield return null;
         }
+        if (queue.Count > 0) { StartCoroutine(Run()); yield break; }   // 다 걷힌 바로 그 프레임에 불린 것도 놓치지 않는다 (놓치면 전투가 시작되지 않는다)
 
         running = false;
         IsOpen = false;

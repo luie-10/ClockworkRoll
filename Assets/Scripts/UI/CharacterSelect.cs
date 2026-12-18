@@ -4,9 +4,9 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 캐릭터 선택 — 시작 화면의 [무한 모드]를 누르면, 고를 캐릭터가 둘 이상일 때 뜬다.
+/// 캐릭터 선택 — 모드 고르기(ModeSelect)의 [무한 모드]를 누르면, 고를 캐릭터가 둘 이상일 때 뜬다.
 ///   캐릭터마다 한 판: 서 있는 그림 · 이름 · 한 줄 · 소개 · 고유 규칙 · 체력과 시작 덱.
-///   판을 누르면 고르고, [이 캐릭터로 시작] (또는 Enter)으로 들어간다. Esc · [뒤로] = 시작 화면.
+///   판을 누르면 고르고, [이 캐릭터로 시작] (또는 Enter)으로 들어간다. Esc · [뒤로] = 모드 고르기.
 ///   ← → (A D) 로도 고른다. 지난번에 고른 캐릭터를 기억한다.
 /// </summary>
 public class CharacterSelect : MonoBehaviour

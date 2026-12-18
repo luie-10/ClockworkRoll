@@ -1,0 +1,12 @@
+# 둥근 머리 창. 유리 폭 1.6, 네모 부분 높이 3(아래가 원점) + 반원. 정면 = -Y
+def arch(w, h) = extrude2d([(-w, 0), (w, 0)] + [(w * cos(pi * i / 20), h + w * sin(pi * i / 20)) for i in range(21)], -0.5, 0.5) | rot(90, 0, 0)
+glass = arch(0.79, 3) | scale(1, 0.03, 1) | mat("Glass", color=(0.12, 0.16, 0.24), metallic=0.2, roughness=0.2)
+_hollow = arch(0.72, 3) | scale(1, 2, 1) | move(0, 0, 0.07)
+stone = arch(1.0, 3) | scale(1, 0.18, 1) | move(0, 0, -0.10) | cut(_hollow)
+  | add(box(2.3, 0.34, 0.18, at=(0, -0.05, -0.14)))
+  | add(box(0.30, 0.28, 0.46, at=(0, 0, 4.02)))
+  | mat("Stone", color=(0.42, 0.40, 0.38), metallic=0, roughness=0.8)
+bars = box(0.06, 0.07, 3.75, at=(0, 0, 1.88))
+  | add([box(1.5, 0.05, 0.05) | move(0, 0, z) for z in [0.75, 1.5, 2.25, 3.0]])
+  | add([box(0.04, 0.05, 0.74) | move(0, 0, 0.37) | rot(0, a, 0) | move(0, 0, 3.0) for a in [-45, 45]])
+  | mat("Iron", color=(0.12, 0.13, 0.14), metallic=0.7, roughness=0.6)

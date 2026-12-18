@@ -117,21 +117,21 @@ public class MarketBackdrop : StageBackdrop
             {
                 float h = 6f + (float)rng.NextDouble() * 2.5f;
                 Block("Shop", new Vector3(side * (StallX + 4f), h * 0.5f, z + 2.5f), new Vector3(4f, h, 4.8f), plaster, root);
-                Block("Eave", new Vector3(side * (StallX + 1.9f), h - 0.2f, z + 2.5f), new Vector3(0.6f, 0.2f, 5f), darkWood, root);
+                Model("Eave", new Vector3(side * (StallX + 2f), h - 0.1f, z + 2.5f), new Vector3(0f, side * 90f, 0f), Vector3.one, root, ("Dark", darkWood));
                 for (float y = 3.6f; y < h - 0.8f; y += 1.8f)
                 {
                     bool lit = rng.NextDouble() < 0.4;
-                    Block("ShopWindow", new Vector3(side * (StallX + 1.98f), y, z + 2.5f), new Vector3(0.05f, 0.9f, 1.2f),
-                        lit ? MakeEmissive(win, 1.4f) : MakeMaterial(new Color(0.05f, 0.05f, 0.06f), 0.3f, 0.8f), root);
+                    Model("Window", new Vector3(side * (StallX + 1.98f), y, z + 2.5f), new Vector3(0f, side * 90f, 0f), new Vector3(1.2f, 0.9f, 1f), root, ("Frame", darkWood),
+                        ("Glass", lit ? MakeEmissive(win, 1.4f) : MakeMaterial(new Color(0.05f, 0.05f, 0.06f), 0.3f, 0.8f)));
                 }
             }
 
         // 거리 끝 아치 문 + 시계
         Vector3 g = new Vector3(0f, 0f, 30f);
-        Block("GateL", g + new Vector3(-3.5f, 3.5f, 0f), new Vector3(1.4f, 7f, 1.4f), plaster, root);
-        Block("GateR", g + new Vector3(3.5f, 3.5f, 0f), new Vector3(1.4f, 7f, 1.4f), plaster, root);
-        Block("GateTop", g + new Vector3(0f, 7.6f, 0f), new Vector3(8.4f, 1.6f, 1.6f), plaster, root);
-        Cylinder("GateClock", g + new Vector3(0f, 7.6f, -0.85f), new Vector3(1.4f, 0.05f, 1.4f), new Vector3(90f, 0f, 0f), MakeEmissive(new Color(1f, 0.9f, 0.65f), 1.2f), root);
+        Model("Gate", g, Vector3.zero, Vector3.one, root, ("Stone", plaster));
+        Transform clock = ClockFace(g + new Vector3(0f, 7.4f, -0.76f), 0.8f, darkWood, MakeEmissive(new Color(1f, 0.9f, 0.65f), 1.2f), iron, root);
+        ClockHand(clock, "hour", 0.42f, 0.05f, iron).localRotation = Quaternion.Euler(0f, 0f, 70f);
+        ClockHand(clock, "minute", 0.64f, 0.065f, iron).localRotation = Quaternion.Euler(0f, 0f, -20f);
         Block("GateGlow", g + new Vector3(0f, 3f, 2f), new Vector3(5.6f, 6f, 0.1f), MakeEmissive(Variant == 2 ? new Color(0.9f, 0.4f, 0.5f) : new Color(0.5f, 0.35f, 0.25f), 0.5f), root);
 
         // 등롱 줄: 거리를 가로질러 몇 줄
@@ -150,12 +150,8 @@ public class MarketBackdrop : StageBackdrop
                 Transform pivot = new GameObject("Lantern").transform;
                 pivot.SetParent(root, false);
                 pivot.localPosition = new Vector3(x, y - sag, z);
-                Block("String", new Vector3(0f, -0.15f, 0f), new Vector3(0.02f, 0.3f, 0.02f), rope, pivot);
-                Transform body = Primitive(PrimitiveType.Sphere, "Paper", lit ? MakeEmissive(c, 1.8f) : MakeMaterial(c * 0.35f, 0f, 0.1f), pivot).transform;
-                body.localPosition = new Vector3(0f, -0.5f, 0f);
-                body.localScale = new Vector3(0.42f, 0.55f, 0.42f);
-                body.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                Block("Cap", new Vector3(0f, -0.24f, 0f), new Vector3(0.22f, 0.06f, 0.22f), darkWood, pivot);
+                Model("PaperLantern", Vector3.zero, Vector3.zero, Vector3.one, pivot, ("Dark", darkWood), ("Paper", lit ? MakeEmissive(c, 1.05f) : MakeMaterial(c * 0.35f, 0f, 0.1f)));
+                NoShadow(pivot);
                 Light l = null;
                 if (lit && (i == 1 || i == 4))   // 빛은 몇 개만 (조명이 너무 많지 않게)
                 {
@@ -182,20 +178,10 @@ public class MarketBackdrop : StageBackdrop
         s.SetParent(root, false);
         s.localPosition = at;
 
-        Block("Counter", new Vector3(0f, 0.5f, 0f), new Vector3(2f, 1f, 4f), wood, s);
-        Block("CounterTop", new Vector3(-side * 0.1f, 1.03f, 0f), new Vector3(2.3f, 0.06f, 4.2f), darkWood, s);
-        Block("PostFront", new Vector3(-side * 1.1f, 1.4f, -1.9f), new Vector3(0.12f, 2.8f, 0.12f), darkWood, s);
-        Block("PostBack", new Vector3(-side * 1.1f, 1.4f, 1.9f), new Vector3(0.12f, 2.8f, 0.12f), darkWood, s);
-
-        // 차양: 줄무늬 두 색을 번갈아, 거리 쪽으로 기울게
+        // 판매대 + 기둥 + 줄무늬 차양 (거리 쪽이 정면)
         Color a = awningColors[rng.Next(awningColors.Length)];
-        Material stripeA = MakeMaterial(a, 0f, 0.15f), stripeB = MakeMaterial(new Color(0.75f, 0.7f, 0.6f), 0f, 0.15f);
-        Transform awning = new GameObject("Awning").transform;
-        awning.SetParent(s, false);
-        awning.localPosition = new Vector3(0f, 2.9f, 0f);
-        awning.localRotation = Quaternion.Euler(0f, 0f, side * 18f);
-        for (int i = 0; i < 6; i++)
-            Block("Stripe", new Vector3(0f, 0f, -2f + 0.35f + i * 0.66f), new Vector3(2.8f, 0.05f, 0.66f), i % 2 == 0 ? stripeA : stripeB, awning);
+        Model("Stall", Vector3.zero, new Vector3(0f, side * 90f, 0f), Vector3.one, s, ("Wood", wood), ("Dark", darkWood),
+            ("StripeA", MakeMaterial(a, 0f, 0.15f)), ("StripeB", MakeMaterial(new Color(0.75f, 0.7f, 0.6f), 0f, 0.15f)));
 
         // 물건: 상자 · 항아리 · 작은 시계
         for (int i = 0; i < 5; i++)
@@ -203,14 +189,19 @@ public class MarketBackdrop : StageBackdrop
             float z = -1.6f + i * 0.8f + (float)rng.NextDouble() * 0.2f;
             double kind = rng.NextDouble();
             if (kind < 0.4)
-                Block("Crate", new Vector3(-side * 0.2f, 1.25f, z), new Vector3(0.45f, 0.4f, 0.5f), wood, s);
+                Model("Crate", new Vector3(-side * 0.2f, 1.22f, z), Vector3.zero, new Vector3(0.45f, 0.4f, 0.5f), s);
             else if (kind < 0.75)
-                Cylinder("Jar", new Vector3(-side * 0.3f, 1.3f, z), new Vector3(0.35f, 0.25f, 0.35f), Vector3.zero, MakeMaterial(new Color(0.45f, 0.3f, 0.2f), 0f, 0.4f), s);
+                Model("Jar", new Vector3(-side * 0.3f, 1.02f, z), Vector3.zero, Vector3.one * 0.55f, s, ("Glass", MakeMaterial(new Color(0.45f, 0.3f, 0.2f), 0f, 0.6f)));
             else
-                Cylinder("Clock", new Vector3(-side * 0.5f, 1.35f, z), new Vector3(0.4f, 0.04f, 0.4f), new Vector3(0f, 0f, 90f), MakeMaterial(new Color(0.75f, 0.6f, 0.3f), 0.8f, 0.5f), s);
+            {
+                Transform c = ClockFace(new Vector3(-side * 0.5f, 1.27f, z), 0.22f, MakeMaterial(new Color(0.75f, 0.6f, 0.3f), 0.8f, 0.5f), MakeMaterial(new Color(0.85f, 0.8f, 0.66f), 0f, 0.4f), iron, s);
+                c.localRotation = Quaternion.Euler(0f, side * 90f, 0f);
+                ClockHand(c, "hour", 0.11f, 0.012f, iron).localRotation = Quaternion.Euler(0f, 0f, i * 70f);
+                ClockHand(c, "minute", 0.17f, 0.017f, iron).localRotation = Quaternion.Euler(0f, 0f, i * 130f);
+            }
         }
         // 좌판 앞 바닥의 통 하나
         if (rng.NextDouble() < 0.6)
-            Cylinder("Barrel", new Vector3(-side * 1.6f, 0.45f, -1.2f + (float)rng.NextDouble() * 2.4f), new Vector3(0.7f, 0.45f, 0.7f), Vector3.zero, darkWood, s);
+            Model("Barrel", new Vector3(-side * 1.6f, 0.5f, -1.2f + (float)rng.NextDouble() * 2.4f), Vector3.zero, new Vector3(0.75f, 1f, 0.75f), s);
     }
 }

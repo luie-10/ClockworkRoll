@@ -98,6 +98,7 @@ public class SewerBackdrop : StageBackdrop
         Material rib = MakeMaterial(brick * 0.55f, 0f, 0.2f);
         Material iron = MakeMaterial(new Color(0.16f, 0.15f, 0.14f), 0.7f, 0.35f);
         Material rust = MakeMaterial(new Color(0.32f, 0.16f, 0.08f), 0.5f, 0.3f);
+        Material valve = MakeMaterial(new Color(0.45f, 0.13f, 0.08f), 0.4f, 0.35f);
 
         float len = Far - Near, midZ = (Far + Near) * 0.5f;
 
@@ -120,15 +121,7 @@ public class SewerBackdrop : StageBackdrop
         // 아치 갈빗대 (일정 간격)
         for (float z = Near + 2f; z < Far; z += 6f)
         {
-            Block("RibL", new Vector3(-Width + 0.1f, WallH * 0.5f, z), new Vector3(0.5f, WallH, 0.7f), rib, root);
-            Block("RibR", new Vector3(Width - 0.1f, WallH * 0.5f, z), new Vector3(0.5f, WallH, 0.7f), rib, root);
-            for (int i = 0; i < pieces; i++)
-            {
-                float a = Mathf.PI * (i + 0.5f) / pieces;
-                Vector3 p = new Vector3(Mathf.Cos(a) * (Width - 0.1f), WallH + Mathf.Sin(a) * (Width - 0.1f), z);
-                Transform r = Block("Rib", p, new Vector3(2.5f, 0.5f, 0.7f), rib, root);
-                r.localRotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg - 90f);
-            }
+            Model("SewerArch", new Vector3(0f, 0f, z), Vector3.zero, Vector3.one, root, ("Stone", rib));
         }
 
         // 수로 (오른쪽 벽을 따라) 또는 넘친 물
@@ -150,25 +143,24 @@ public class SewerBackdrop : StageBackdrop
         }
 
         // 배관 (왼쪽 벽을 따라 길게) + 밸브
-        Cylinder("PipeA", new Vector3(-Width + 0.45f, 2.4f, midZ), new Vector3(0.5f, len * 0.5f, 0.5f), new Vector3(90f, 0f, 0f), rust, root);
-        Cylinder("PipeB", new Vector3(-Width + 0.4f, 3.1f, midZ), new Vector3(0.28f, len * 0.5f, 0.28f), new Vector3(90f, 0f, 0f), iron, root);
+        PipeRun(new Vector3(-Width + 0.5f, 2.4f, Near), new Vector3(-Width + 0.5f, 2.4f, Far), 0.5f, 4f, rust, root);
+        PipeRun(new Vector3(-Width + 0.4f, 3.15f, Near), new Vector3(-Width + 0.4f, 3.15f, Far), 0.28f, 5f, iron, root);
         for (float z = 2f; z < 30f; z += 9f + (float)rng.NextDouble() * 4f)
         {
-            Cylinder("Valve", new Vector3(-Width + 0.95f, 2.4f, z), new Vector3(0.7f, 0.05f, 0.7f), new Vector3(0f, 0f, 90f), rust, root);
-            Cylinder("ValveStem", new Vector3(-Width + 0.8f, 2.4f, z), new Vector3(0.1f, 0.15f, 0.1f), new Vector3(0f, 0f, 90f), iron, root);
+            Model("Valve", new Vector3(-Width + 1.1f, 2.4f, z), new Vector3(0f, 0f, -90f), Vector3.one, root, ("Wheel", valve), ("Iron", iron));
         }
         // 벽에서 튀어나와 꺾이는 배수관 몇 개
         for (int i = 0; i < 3; i++)
         {
             float z = 6f + i * 9f + (float)rng.NextDouble() * 3f;
-            Cylinder("Drain", new Vector3(Width - 0.3f, 1.4f, z), new Vector3(0.45f, 0.5f, 0.45f), new Vector3(0f, 0f, 90f), iron, root);
+            Model("Drain", new Vector3(Width, 1.6f, z), Vector3.zero, Vector3.one, root, ("Iron", iron));
         }
 
         // 천장 배수구에서 내려오는 빛 + 벽 전등
         for (float z = 1f; z < 30f; z += 12f)   // 아치 갈빗대(z = -2, 4, 10 …) 사이 — 갈빗대와 겹치지 않게
         {
             // 천장 맨 위 판(안쪽 면 = WallH + Width + 0.0) 바로 아래에 붙인다 — 판 속에 묻히면 면이 겹쳐 깜빡인다
-            Block("Grate", new Vector3(0f, WallH + Width - 0.08f, z), new Vector3(1.6f, 0.06f, 1.6f), MakeEmissive(new Color(0.8f, 0.85f, 0.9f), 1.2f), root);
+            Model("Grate", new Vector3(0f, WallH + Width - 0.1f, z), Vector3.zero, Vector3.one, root, ("Glow", MakeEmissive(new Color(0.8f, 0.85f, 0.9f), 1.2f)), ("Iron", iron));
             GameObject shaft = new GameObject("GrateLight");
             shaft.transform.SetParent(root, false);
             shaft.transform.localPosition = new Vector3(0f, WallH + Width - 0.3f, z);
@@ -186,16 +178,15 @@ public class SewerBackdrop : StageBackdrop
             int side = i % 2 == 0 ? -1 : 1;
             float z = 1f + i * 6f;   // 갈빗대 사이 (z = 1, 7, 13, 19)
             Material bulb = MakeEmissive(lampColor, 2.2f);
-            Block("LampCage", new Vector3(side * (Width - 0.25f), 3.1f, z), new Vector3(0.4f, 0.5f, 0.4f), iron, root);
-            Block("LampBulb", new Vector3(side * (Width - 0.45f), 3.05f, z), new Vector3(0.25f, 0.3f, 0.25f), bulb, root);
-            Light l = AddLight("WallLamp", new Vector3(side * (Width - 1f), 3f, z), lampColor, 1.8f, 9f, root);
+            Model("WallLamp", new Vector3(side * Width, side < 0 ? 3.75f : 3.1f, z), new Vector3(0f, side * 90f, 0f), Vector3.one * 1.1f, root, ("Iron", iron), ("Bulb", bulb));   // 왼쪽은 배관 위에
+            Light l = AddLight("WallLamp", new Vector3(side * (Width - 1f), side < 0 ? 3.7f : 3f, z), lampColor, 1.8f, 9f, root);
             if (i < 2) l.shadows = LightShadows.Soft;
             lamps.Add(l);
             lampMats.Add(bulb);
         }
 
         // 터널 끝: 빛나는 둥근 출구
-        Cylinder("Exit", new Vector3(0f, 3f, Far - 0.5f), new Vector3(4.5f, 0.05f, 4.5f), new Vector3(90f, 0f, 0f), MakeEmissive(glow * 0.8f + Color.white * 0.2f, 0.8f), root);
+        Model("RoundWindow", new Vector3(0f, 3f, Far - 0.5f), Vector3.zero, Vector3.one * 1.9f, root, ("Glass", MakeEmissive(glow * 0.8f + Color.white * 0.2f, 0.8f)), ("Frame", iron));
 
         drips = MakeMotes(root, "Drips", new Vector3(0f, WallH + 4f, 8f), new Vector3(10f, 0.3f, 22f), 12f, new Color(0.7f, 0.85f, 0.8f, 0.8f), 0.05f, 0.7f, 2f);
     }

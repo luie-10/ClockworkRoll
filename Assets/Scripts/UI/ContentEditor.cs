@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
@@ -65,7 +66,7 @@ public class ContentEditor : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.Escape) && !IsTyping())
         {
-            if (overlay != null) ClosePicker();
+            if (overlay != null) { if (pickerSearch == null || !pickerSearch.Typing) ClosePicker(); }
             else Close();
             return;
         }
@@ -484,7 +485,17 @@ public class ContentEditor : MonoBehaviour
         Note("캐릭터의 체력, 내성, 물(수유) 같은 성질을 씁니다. 대전에서는 두 사람의 체력이 같습니다.");
 
         Section($"태엽판 ({d.cards.Count}/{DuelDeck.MaxCards}장)");
-        CardRefList(d.cards);
+        if (d.cards.Count > 1)
+        {
+            RectTransform sortRow = Row("정렬");
+            string[] sorts = ContentSearch.Sorts(SearchKind.Cards);
+            for (int i = 0; i < sorts.Length; i++)
+            {
+                int k = i;
+                Btn(sortRow, sorts[i], 120f, () => { ContentSearch.SortCardRefs(d.cards, k); Rebuild(); });
+            }
+        }
+        CardRefList(d.cards, DuelDeck.MaxCards);
         if (d.cards.Count == 0) Note("<color=" + UITheme.HexBad + ">덱이 비어 있으면 캐릭터의 시작 덱으로 싸웁니다.</color>");
         else if (d.cards.Count > DuelDeck.MaxCards) Note("<color=" + UITheme.HexBad + $">{DuelDeck.MaxCards}장까지만 들고 갑니다 (넘는 것은 뺍니다).</color>");
         else if (d.cards.Count < 8) Note("<color=" + UITheme.HexTension + ">8장보다 적으면 금방 손패가 마릅니다.</color>");
@@ -835,8 +846,8 @@ public class ContentEditor : MonoBehaviour
         }
     }
 
-    /// <summary>태엽판 참조 목록 (덱): 이름 · 요약 · 빼기, [+ 태엽판 넣기]</summary>
-    private void CardRefList(List<string> refs)
+    /// <summary>태엽판 참조 목록 (덱): 이름 · 요약 · 빼기, [+ 태엽판 넣기]. max = 들고 갈 수 있는 장수 (0 = 없음)</summary>
+    private void CardRefList(List<string> refs, int max = 0)
     {
         for (int i = 0; i < refs.Count; i++)
         {
@@ -849,27 +860,42 @@ public class ContentEditor : MonoBehaviour
             t.supportRichText = true;
             Btn(r, "×", 40f, () => { refs.RemoveAt(k); Rebuild(); });
         }
-        Btn(Row(null), "+ 태엽판 넣기", 200f, () => PickCard(refStr => { refs.Add(refStr); Rebuild(); }));
+        Btn(Row(null), "+ 태엽판 넣기", 200f, () => PickCards(refs, max));
     }
 
     // ─────────────────────────── 고르기 창 ───────────────────────────
 
-    private class PickItem { public string label, sub; public Action pick; }
+    private class PickItem
+    {
+        public string label, sub;
+        public Action pick;
+        public SearchEntry search;    // 있으면 키워드로 거르고 정렬할 수 있다
+        public Func<int> count;       // 있으면 누를 때마다 하나씩 들어가고 창은 열린 채로 둔다 (넣은 장수)
+    }
 
-    private void PickCard(Action<string> onPick)
+    // 고르기 창을 닫았다 열어도 찾던 조건은 그대로 (덱을 짜는 동안 되풀이해 쓰니까)
+    private readonly SearchQuery cardQuery = new SearchQuery(), enemyQuery = new SearchQuery();
+
+    /// <summary>덱에 태엽판 넣기: 누를 때마다 한 장씩, 창은 [닫기]까지 열려 있다</summary>
+    private void PickCards(List<string> refs, int max)
     {
         List<PickItem> items = new List<PickItem>();
-        foreach (CustomCard c in Lib.cards)
+        void Add(string r, string label, string sub, SearchEntry s)
         {
-            string r = CustomContent.Ref(c);
-            items.Add(new PickItem { label = "★ " + Safe(c.name), sub = $"직접 만든 것 · 기력 {c.cost}", pick = () => onPick(r) });
+            string effects = s.Labels(ContentSearch.Effect);
+            items.Add(new PickItem
+            {
+                label = label,
+                sub = effects.Length > 0 ? $"{sub}   {effects}" : sub,
+                search = s,
+                count = () => refs.FindAll(x => x == r).Count,
+                pick = () => { refs.Add(r); Rebuild(); },
+            });
         }
+        foreach (CustomCard c in Lib.cards) Add(CustomContent.Ref(c), "★ " + Safe(c.name), $"직접 만든 것   기력 {c.cost}", ContentSearch.Of(c));
         foreach (CardData c in CustomContent.BuiltinCards)
-        {
-            string r = CustomContent.Ref(c);
-            items.Add(new PickItem { label = c.cardName, sub = $"{DiceInfo.RarityName(c.rarity)}   기력 {c.cost}   {DiceInfo.Summary(c)}", pick = () => onPick(r) });
-        }
-        OpenPicker("태엽판 고르기", items);
+            Add(CustomContent.Ref(c), c.cardName, $"{DiceInfo.RarityName(c.rarity)}   기력 {c.cost}   {DiceInfo.Summary(c)}", ContentSearch.Of(c));
+        OpenPicker("태엽판 넣기", items, SearchKind.Cards, () => max > 0 ? $"덱 {refs.Count}/{max}장" : $"덱 {refs.Count}장");
     }
 
     private void PickEnemy(Action<string> onPick)
@@ -878,20 +904,24 @@ public class ContentEditor : MonoBehaviour
         foreach (CustomEnemy e in Lib.enemies)
         {
             string r = CustomContent.Ref(e);
-            items.Add(new PickItem { label = "★ " + Safe(e.name), sub = $"직접 만든 것   체력 {e.maxHp}   {LookLabel(e.look)}", pick = () => onPick(r) });
+            items.Add(new PickItem { label = "★ " + Safe(e.name), sub = $"직접 만든 것   체력 {e.maxHp}   {LookLabel(e.look)}", pick = () => onPick(r), search = ContentSearch.Of(e) });
         }
         foreach (EnemyData e in CustomContent.BuiltinEnemies)
         {
             string r = CustomContent.Ref(e);
-            string trait = e.trait != EnemyTrait.None ? "   " + EnemyTypeInfo.Name(e.trait) : "";
-            items.Add(new PickItem { label = e.enemyName, sub = $"체력 {e.maxHp}{trait}{(e.modelPrefab != null ? " · 3D" : "")}", pick = () => onPick(r) });
+            SearchEntry s = ContentSearch.Of(e);
+            string sub = $"체력 {e.maxHp}   {s.Labels(ContentSearch.Rank)}   {s.Labels(ContentSearch.Behavior)}   <color={UITheme.HexGold}>{s.Labels(ContentSearch.Trait)}</color>";
+            items.Add(new PickItem { label = e.enemyName, sub = sub + (e.modelPrefab != null ? "   3D" : ""), pick = () => onPick(r), search = s });
         }
-        OpenPicker("적 고르기", items);
+        OpenPicker("적 고르기", items, SearchKind.Enemies);
     }
 
-    private void OpenPicker(string title, List<PickItem> items)
+    /// <summary>고르는 창. kind를 주면 오른쪽에 키워드와 정렬이 붙는다. status = 제목 오른쪽의 글 (덱 장수)</summary>
+    private void OpenPicker(string title, List<PickItem> items, SearchKind? kind = null, Func<string> status = null)
     {
         ClosePicker();
+        const float ListW = 860f, KeywordW = 720f;
+        SearchQuery query = kind == SearchKind.Cards ? cardQuery : kind == SearchKind.Enemies ? enemyQuery : new SearchQuery();
         overlay = UIBuilder.Rect("Picker", transform);
         UIBuilder.Stretch(overlay);
         Image scrim = overlay.gameObject.AddComponent<Image>();
@@ -901,58 +931,104 @@ public class ContentEditor : MonoBehaviour
         scrimBtn.onClick.AddListener(ClosePicker);
 
         Image win = UIBuilder.Panel("Window", overlay, UITheme.Window);
-        UIBuilder.Place(win.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(860f, 900f));
+        UIBuilder.Place(win.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(kind.HasValue ? ListW + KeywordW : ListW, 900f));
+        win.raycastTarget = true;   // 창 안의 빈 곳을 눌러도 닫히지 않게
+        win.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;
+        Vector2 topLeft = new Vector2(0f, 1f);
         Text t = UIBuilder.Label("Title", win.transform, title, 28, UITheme.Brass, TextAnchor.MiddleLeft);
         t.fontStyle = FontStyle.Bold;
-        UIBuilder.Place(t.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(-48f, 44f));
-
-        RectTransform searchRow = UIBuilder.Rect("SearchRow", win.transform);
-        UIBuilder.Place(searchRow, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -68f), new Vector2(-48f, 48f));
-        HorizontalLayoutGroup h = searchRow.gameObject.AddComponent<HorizontalLayoutGroup>();
-        h.childControlWidth = true; h.childControlHeight = true; h.childForceExpandWidth = false; h.childForceExpandHeight = true; h.spacing = 8f;
+        UIBuilder.Place(t.rectTransform, topLeft, topLeft, topLeft, new Vector2(24f, -16f), new Vector2(400f, 44f));
+        Text state = UIBuilder.Label("Status", win.transform, "", 20, UITheme.TextMuted, TextAnchor.MiddleRight);
+        UIBuilder.Place(state.rectTransform, topLeft, topLeft, topLeft, new Vector2(424f, -16f), new Vector2(ListW - 448f, 44f));
 
         RectTransform listArea = UIBuilder.Rect("ListArea", win.transform);
-        listArea.anchorMin = Vector2.zero; listArea.anchorMax = Vector2.one;
-        listArea.offsetMin = new Vector2(20f, 84f); listArea.offsetMax = new Vector2(-20f, -128f);
+        UIBuilder.Place(listArea, Vector2.zero, topLeft, topLeft, new Vector2(20f, -128f), new Vector2(ListW - 40f, -212f));
         RectTransform list = MakeScroll(listArea, Vector2.zero, Vector2.zero, 4f, out _);
 
-        void Fill(string query)
+        // 키워드가 있는 것은 조건에 맞춰 거르고 정렬한다. 없는 것(효과 목록)은 글자로만 거른다
+        List<SearchEntry> entries = new List<SearchEntry>();
+        foreach (PickItem it in items) if (it.search != null) { it.search.item = it; entries.Add(it.search); }
+        List<SearchHit> Hits()
         {
+            if (kind.HasValue) return ContentSearch.Find(kind.Value, entries, query);
+            string[] words = ContentSearch.Words(query.text);
+            return items.FindAll(it => ContentSearch.Contains(it.label + " " + it.sub, words)).ConvertAll(it => new SearchHit { entry = new SearchEntry { item = it } });
+        }
+
+        void Fill()
+        {
+            if (pickerFill != null) StopCoroutine(pickerFill);
             Clear(list);
+            list.anchoredPosition = Vector2.zero;
+            state.text = status != null ? status() : "";
+            pickerFill = StartCoroutine(Rows());
+        }
+
+        // 첫 화면은 바로, 긴 목록의 나머지는 몇 줄씩 나눠서 (한 번에 다 만들면 누를 때마다 멈칫한다)
+        IEnumerator Rows()
+        {
             int shown = 0;
-            foreach (PickItem it in items)
+            foreach (SearchHit hit in Hits())
             {
-                if (!string.IsNullOrEmpty(query) && it.label.IndexOf(query, StringComparison.OrdinalIgnoreCase) < 0 && (it.sub ?? "").IndexOf(query, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                PickItem item = it;
-                Button b = Btn(list, "", -1f, () => { ClosePicker(); item.pick(); });
+                if (hit.header != null)
+                {
+                    Text head = UIBuilder.Label("GroupTitle", list, hit.header, 20, UITheme.Brass, TextAnchor.LowerLeft);
+                    head.fontStyle = FontStyle.Bold;
+                    LE(head.gameObject, -1f, 36f);
+                }
+                PickItem item = (PickItem)hit.entry.item;
+                Text bt = null;
+                void Write()
+                {
+                    int have = item.count != null ? item.count() : 0;
+                    bt.text = $"{item.label}{(have > 0 ? $"   <color={UITheme.HexGold}>{have}장 넣음</color>" : "")}\n<size=16><color={UITheme.HexDim}>{item.sub}</color></size>";
+                }
+                Button b = Btn(list, "", -1f, () =>
+                {
+                    if (item.count == null) { ClosePicker(); item.pick(); return; }
+                    item.pick();
+                    Write();
+                    state.text = status != null ? status() : "";
+                });
                 LE(b.gameObject, -1f, 58f);
                 UITheme.StylePanel((Image)b.targetGraphic, UITheme.Raised, UITheme.Line);
-                Text bt = b.GetComponentInChildren<Text>();
+                bt = b.GetComponentInChildren<Text>();
                 bt.alignment = TextAnchor.MiddleLeft; bt.fontSize = 21; bt.fontStyle = FontStyle.Normal; bt.supportRichText = true;
                 bt.color = UITheme.TextMain;
                 bt.rectTransform.offsetMin = new Vector2(16f, 2f); bt.rectTransform.offsetMax = new Vector2(-12f, -2f);
-                bt.text = $"{item.label}\n<size=16><color={UITheme.HexDim}>{item.sub}</color></size>";
-                if (++shown >= 250) break;
+                Write();
+                if (++shown >= 20 && shown % 10 == 0) yield return null;
             }
             if (shown == 0) LE(UIBuilder.Label("None", list, "찾는 것이 없습니다", 20, UITheme.TextDim, TextAnchor.MiddleCenter, false).gameObject, -1f, 60f);
         }
 
-        Label(searchRow, "찾기", 60f);
-        InputField search = Field(searchRow, "", -1f, _ => { }, "이름이나 설명 일부");
-        search.onValueChanged.AddListener(Fill);
+        pickerSearch = SearchBox.Create(win.transform, s => { query.text = s; Fill(); });
+        pickerSearch.Set(query.text);
+        UIBuilder.Place((RectTransform)pickerSearch.transform, topLeft, topLeft, topLeft, new Vector2(24f, -68f), new Vector2(ListW - 48f, 48f));
+
+        if (kind.HasValue)
+        {
+            RectTransform side = UIBuilder.Rect("KeywordArea", win.transform);
+            UIBuilder.Place(side, Vector2.zero, topLeft, topLeft, new Vector2(ListW + 12f, -68f), new Vector2(KeywordW - 36f, -88f));
+            KeywordPanel.Create(side, Fill).Show(kind.Value, query, entries, KeywordW - 36f);
+        }
 
         Button cancel = UIBuilder.Button("Cancel", win.transform, "닫기", UITheme.InkSolid, 22);
         UITheme.StyleButton(cancel, false, 22);
-        UIBuilder.Place((RectTransform)cancel.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 20f), new Vector2(200f, 52f));
+        Vector2 bottomRight = new Vector2(1f, 0f);
+        UIBuilder.Place((RectTransform)cancel.transform, bottomRight, bottomRight, bottomRight, new Vector2(-24f, 20f), new Vector2(200f, 48f));
         cancel.onClick.AddListener(ClosePicker);
 
-        Fill("");
-        search.ActivateInputField();
+        Fill();
     }
+
+    private SearchBox pickerSearch;
+    private Coroutine pickerFill;
 
     private void ClosePicker()
     {
         if (overlay == null) return;
+        if (pickerFill != null) StopCoroutine(pickerFill);
         Destroy(overlay.gameObject);
         overlay = null;
     }

@@ -1,0 +1,5 @@
+# 다듬은 나무. 화분 바닥이 원점, 아래 공 반지름 0.8 (높이 1.8), 위에 작은 공
+leaf = icosphere(0.80, subdiv=3) | move(0, 0, 1.75) | add(icosphere(0.46, subdiv=3) | move(0, 0, 2.82)) | mat("Leaf", color=(0.13, 0.24, 0.10), metallic=0, roughness=0.95)
+trunk = cyl(0.07, 2.6, segs=12, at=(0, 0, 1.4)) | mat("Trunk", color=(0.25, 0.16, 0.10), metallic=0, roughness=0.8)
+pot = box(0.80, 0.80, 0.56, at=(0, 0, 0.32)) | add(box(0.92, 0.92, 0.10, at=(0, 0, 0.60))) | add([box(0.14, 0.14, 0.62, at=(0, 0, 0.31)) | move(x, y, 0) for (x, y) in [(-0.39, -0.39), (0.39, -0.39), (-0.39, 0.39), (0.39, 0.39)]])
+  | cut(box(0.76, 0.76, 0.1, at=(0, 0, 0.65))) | mat("Pot", color=(0.55, 0.53, 0.50), metallic=0, roughness=0.8)

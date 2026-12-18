@@ -1,0 +1,12 @@
+# 태엽탑 기둥. 높이 12, 폭 1.2, 바닥이 원점. 리벳 박은 철판 상자 + 황동 받침
+_rivets = [sphere(0.045, segs=8) | move(x, -0.56, z) for (x, z) in [(-0.42, 0), (-0.14, 0), (0.14, 0), (0.42, 0)]]
+_band = box(1.24, 1.24, 0.34) | bevel(outer_rim, 0.03) | add(_rivets | move(0, -0.06, 0)) | add(_rivets | move(0, -0.06, 0) | rot(0, 0, 90)) | add(_rivets | move(0, -0.06, 0) | rot(0, 0, -90))
+iron = box(1.0, 1.0, 12, at=(0, 0, 6))
+  | cut([box(0.46, 0.14, 2.0) | move(0, -0.5, z) for z in [2.7, 5.5, 8.3, 10.9]])
+  | cut([box(0.14, 0.46, 2.0) | move(x, 0, z) for (x, z) in [(-0.5, 2.7), (-0.5, 5.5), (-0.5, 8.3), (-0.5, 10.9), (0.5, 2.7), (0.5, 5.5), (0.5, 8.3), (0.5, 10.9)]])
+  | add([box(0.16, 0.16, 12, at=(0, 0, 6)) | move(x, y, 0) for (x, y) in [(-0.50, -0.50), (0.50, -0.50), (-0.50, 0.50), (0.50, 0.50)]])
+  | add([_band | move(0, 0, z) for z in [1.35, 4.1, 6.9, 9.6]])
+  | mat("Iron", color=(0.28, 0.28, 0.31), metallic=0.6, roughness=0.65)
+def slab(w, h, z) = box(w, w, h, at=(0, 0, z)) | bevel(outer_rim, 0.06)
+brass = slab(1.95, 0.34, 0.17) | add(slab(1.70, 0.30, 0.46)) | add(slab(1.45, 0.26, 0.72))
+  | mat("Brass", color=(0.72, 0.55, 0.24), metallic=0.85, roughness=0.45)

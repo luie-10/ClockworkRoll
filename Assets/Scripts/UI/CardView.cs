@@ -7,8 +7,8 @@ using UnityEngine.UI;
 /// 손패에 표시되는 카드 UI 한 장.
 /// - 등급(고철~금단)에 따라 배경 색이 달라진다.
 /// - 적에게서 흡수한 카드(◈)는 보라색 톤과 뒤틀림 수치가 표시된다.
-/// - 주사위 줄: ▶ 공격 / ◆ 수비 + 종류 색 + 범위, 효과는 그 아래 └ 줄.
-/// - 마우스를 올리면 카드가 커지며 맨 앞으로 오고, 위에 상세 정보창(CardTooltip)이 뜬다.
+/// - 카드 면에는 대략만: 주사위마다 둥근 그림(Illustrator.DieArt) + 범위. 효과가 붙은 주사위는 분홍 점.
+/// - 마우스를 올리면 카드가 커지며 맨 앞으로 오고, 옆에 자세한 정보창(CardTooltip: 주사위별 효과 전문 · 용어)이 뜬다.
 /// - 기력이 모자라 지금 못 쓰는 카드는 흐려지고 기력 글자가 빨개진다.
 /// - 클릭하면 BattleManager로 전달된다.
 /// 프리팹 구조는 그대로 — 추가 연출(정렬용 Canvas, CanvasGroup 등)은 실행 중에 알아서 붙인다.
@@ -47,6 +47,7 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
     private Image edge;             // 카드 테두리 선 (등급 색)
     private Text metaText;          // 이름 아래 "1칸 · 고철"
     private Image artImage;         // 이름 아래 그림 (카드 그림이 없으면 자동 일러스트)
+    private RectTransform diceRow;  // 주사위 칸 (그림 + 범위, 한 줄에 셋)
     private Color edgeColor = Color.white;
 
     // 카드 몸통은 어두운 먹색 하나로 통일하고, 등급은 테두리 색으로만 구분한다 (밝은 바탕 + 밝은 글자 문제 해결)
@@ -89,8 +90,8 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
     ///  (2) 카드 이름       │  (2) = 왼쪽 위 모서리에 걸친 기력 배지
     ///   │     1칸 · 고철    │
     ///   │ [   그림    ]     │  cardArt (없으면 Illustrator가 주사위 종류로 그린 문양)
-    ///   │ ▶ 절단 2~6        │  주사위 판이 남은 공간을 꽉 채운다
-    ///   │  └ [적중시] ...   │
+    ///   │ (칼) (방패)       │  주사위 칸: 둥근 그림 + 범위만 (효과가 있으면 분홍 점)
+    ///   │ 2~6  3~7          │  효과 전문은 마우스를 올리면 옆에 뜨는 CardTooltip에
     ///   └──────────────────┘
     /// </summary>
     private void ApplyLayout()
@@ -160,9 +161,16 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
                 if (bg != null) bg.color = UITheme.Inset;
             }
             UIBuilder.Stretch(diceText.rectTransform, 8f);
-            UITheme.StyleText(diceText, 18, UITheme.TextMain);   // 짧은 카드는 18, 효과가 긴 카드만 16까지 줄어든다
+            UITheme.StyleText(diceText, 18, UITheme.TextMain);   // 즉발 효과 · 뒤틀림 줄
             diceText.alignment = TextAnchor.UpperLeft;
             diceText.lineSpacing = 1.05f;
+
+            // 주사위 칸: 그림 위, 범위 아래. 효과 글은 마우스를 올린 정보창에서 본다
+            if (plate != null && plate != transform)
+            {
+                diceRow = UIBuilder.Rect("DiceRow", plate);
+                UIBuilder.Stretch(diceRow, 6f);   // 칸은 PlaceDice가 가운데 기준으로 놓는다
+            }
         }
 
         // 그림 칸 (이름 아래, 테두리는 얇은 어둠)
@@ -280,30 +288,20 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
             metaText.text = meta;
         }
 
-        // 주사위 줄 (예: "▶ 절단 2~6") + 효과 줄 (" └ [적중시] 다음 턴 녹 1") + 흡수 카드면 뒤틀림 수치
+        // 주사위 칸: 그림 + 범위만. 즉발 카드는 주사위가 없으니 효과 줄을, 흡수 카드는 뒤틀림을 글로
+        bool instant = d.instant;
+        if (diceRow != null)
+        {
+            for (int i = diceRow.childCount - 1; i >= 0; i--) Destroy(diceRow.GetChild(i).gameObject);
+            diceRow.gameObject.SetActive(!instant);
+            if (!instant && d.diceList != null) PlaceDice(diceRow, d.diceList);
+        }
         if (diceText != null)
         {
             System.Text.StringBuilder sb = new System.Text.StringBuilder();
-            if (d.diceList != null)
-            {
-                foreach (DiceData die in d.diceList)
-                {
-                    if (die == null) continue;
-                    string mark = die.diceType == DiceType.Attack ? "▶" : "◆";
-                    string hex = DiceInfo.ColorHex(die.diceDetail);
-                    sb.AppendLine($"<color={hex}>{mark} <b>{DiceInfo.Name(die.diceDetail)}</b></color> <b>{die.minRoll}~{die.maxRoll}</b>");
-
-                    if (die.effects != null)
-                    {
-                        foreach (DiceEffect fx in die.effects)
-                        {
-                            if (fx != null) sb.AppendLine($"<color={UITheme.HexEffect}> ↳ {fx.Describe()}</color>");
-                        }
-                    }
-                }
-            }
-            if (d.instant) sb.AppendLine(DiceInfo.InstantLines(d));
+            if (instant) sb.AppendLine(DiceInfo.InstantLines(d));
             if (absorbed) sb.AppendLine($"<color={UITheme.HexAbsorb}>뒤틀림 {entry.corruption}</color>");
+            diceText.alignment = instant || diceRow == null ? TextAnchor.UpperLeft : TextAnchor.LowerLeft;
             diceText.text = sb.ToString().TrimEnd('\n', '\r');
             ElideToFit(diceText);
         }
@@ -311,6 +309,75 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
         if (artImage != null) artImage.sprite = d.cardArt != null ? d.cardArt : Illustrator.CardArt(d);
 
         usableState = -1;   // 다음 Update에서 사용 가능 여부를 다시 칠한다
+    }
+
+    /// <summary>
+    /// 주사위 칸들을 판 가운데에 놓는다: 한 줄에 셋까지, 줄마다 따로 가운데 (넷이면 셋 + 하나), 줄 묶음도 위아래 가운데.
+    /// 둘 이하면 칸을 키워 판이 비어 보이지 않게
+    /// </summary>
+    private static void PlaceDice(RectTransform row, List<DiceData> dice)
+    {
+        List<DiceData> list = new List<DiceData>();
+        foreach (DiceData die in dice) if (die != null) list.Add(die);
+        int n = list.Count;
+        if (n == 0) return;
+        bool big = n <= 2;
+        Vector2 cell = big ? new Vector2(58f, 66f) : new Vector2(48f, 54f);
+        float gap = big ? UITheme.S3 : UITheme.S1;
+        const int perRow = 3;
+        int rows = (n + perRow - 1) / perRow;
+        float totalH = rows * cell.y + (rows - 1) * gap;
+        for (int i = 0; i < n; i++)
+        {
+            int r = i / perRow, inRow = Mathf.Min(perRow, n - r * perRow), c = i % perRow;
+            float rowW = inRow * cell.x + (inRow - 1) * gap;
+            float x = -rowW * 0.5f + cell.x * 0.5f + c * (cell.x + gap);
+            float y = totalH * 0.5f - cell.y * 0.5f - r * (cell.y + gap);
+            DieChip(row, list[i], cell, big, new Vector2(x, y));
+        }
+    }
+
+    /// <summary>주사위 한 칸: 둥근 그림 + 아래 범위. 효과가 붙었으면 그림 오른쪽 위에 분홍 점</summary>
+    private static void DieChip(RectTransform row, DiceData die, Vector2 cell, bool big, Vector2 pos)
+    {
+        RectTransform chip = UIBuilder.Rect("Die", row);
+        chip.anchorMin = chip.anchorMax = chip.pivot = new Vector2(0.5f, 0.5f);
+        chip.anchoredPosition = pos;
+        chip.sizeDelta = cell;
+
+        float art = big ? 44f : 34f;
+        RectTransform icon = UIBuilder.Rect("Art", chip);
+        icon.anchorMin = icon.anchorMax = icon.pivot = new Vector2(0.5f, 1f);
+        icon.anchoredPosition = Vector2.zero;
+        icon.sizeDelta = new Vector2(art, art);
+        Image img = icon.gameObject.AddComponent<Image>();
+        img.sprite = Illustrator.DieArt(die.diceDetail);
+        img.preserveAspect = true;
+        img.raycastTarget = false;
+
+        if (die.effects != null && die.effects.Count > 0)
+        {
+            RectTransform dot = UIBuilder.Rect("Effect", icon);
+            dot.anchorMin = dot.anchorMax = dot.pivot = new Vector2(1f, 1f);
+            dot.anchoredPosition = new Vector2(3f, 1f);
+            dot.sizeDelta = new Vector2(10f, 10f);
+            Image d = dot.gameObject.AddComponent<Image>();
+            d.sprite = ProceduralSprites.Circle();
+            ColorUtility.TryParseHtmlString(UITheme.HexEffect, out Color fx);
+            d.color = fx;
+            d.raycastTarget = false;
+            Outline o = dot.gameObject.AddComponent<Outline>();
+            o.effectColor = UITheme.Alpha(UITheme.InkDeep, 0.9f);
+            o.effectDistance = new Vector2(1f, -1f);
+        }
+
+        Text range = UIBuilder.Label("Range", chip, $"{die.minRoll}~{die.maxRoll}", big ? 20 : 18, UITheme.TextMain, TextAnchor.MiddleCenter, false);
+        range.fontStyle = FontStyle.Bold;
+        range.horizontalOverflow = HorizontalWrapMode.Overflow;
+        RectTransform rr = range.rectTransform;
+        rr.anchorMin = new Vector2(0f, 0f); rr.anchorMax = new Vector2(1f, 0f); rr.pivot = new Vector2(0.5f, 0f);
+        rr.anchoredPosition = Vector2.zero;
+        rr.sizeDelta = new Vector2(0f, 20f);
     }
 
     /// <summary>대상 지정 대기 중 표시 (금색 테두리 + 따뜻한 바탕 + 살짝 커짐).</summary>

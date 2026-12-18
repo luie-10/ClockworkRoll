@@ -200,7 +200,7 @@ public abstract class StageBackdrop : MonoBehaviour
     {
         Shader shader = Shader.Find("Standard");
         if (shader == null) shader = Shader.Find("Diffuse");
-        Material m = new Material(shader) { color = color };
+        Material m = new Material(shader) { color = color, enableInstancing = true };   // 같은 소품은 묶어 그린다
         if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
         if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", smoothness);
         if (texture != null)
@@ -238,6 +238,90 @@ public abstract class StageBackdrop : MonoBehaviour
         t.localPosition = pos;
         t.localScale = scale;
         t.localRotation = Quaternion.Euler(euler);
+        return t;
+    }
+
+    // ─────────────────────────── sculta 소품 ───────────────────────────
+    // 설계 = Blender/MapProps/*.sculta, 결과 = Assets/Resources/MapProps/*.glb (Docs/모델링_규칙.md)
+
+    /// <summary>
+    /// 만들어 둔 소품을 놓는다. name = "파일" 또는 "파일/부위" (부위는 자기 축이 pos에 온다).
+    /// 설계의 좌우 = X, 위 = Y, 안쪽 = Z 그대로이고 정면은 카메라 쪽(-Z). mats로 재질을 이름별로 갈아 끼운다 (변형마다 색이 달라서).
+    /// </summary>
+    protected static Transform Model(string name, Vector3 pos, Vector3 euler, Vector3 scale, Transform parent, params (string slot, Material mat)[] mats)
+    {
+        int slash = name.IndexOf('/');
+        Transform holder = new GameObject(name).transform;
+        holder.SetParent(parent, false);
+        holder.localPosition = pos;
+        holder.localRotation = Quaternion.Euler(euler);
+        holder.localScale = scale;
+
+        GameObject source = Resources.Load<GameObject>("MapProps/" + (slash < 0 ? name : name.Substring(0, slash)));
+        Transform part = source == null ? null : slash < 0 ? source.transform : source.transform.Find(name.Substring(slash + 1));
+        if (part == null)
+        {
+            Debug.LogWarning($"맵 소품이 없다: {name}");
+            return holder;
+        }
+        Transform t = Instantiate(part.gameObject, holder, false).transform;
+        t.localPosition = Vector3.zero;
+        t.localRotation = Quaternion.Euler(0f, 180f, 0f);   // 가져온 모델의 정면은 +Z
+        foreach (MeshRenderer r in t.GetComponentsInChildren<MeshRenderer>())
+        {
+            foreach ((string slot, Material mat) in mats)
+                if (r.sharedMaterial.name == slot) { r.sharedMaterial = mat; break; }
+            // 빛나는 부분이 바로 곁의 조명을 가리지 않게. 아주 작은 조각의 그림자는 보이지 않으니 아낀다
+            Vector3 size = r.bounds.size;
+            if (r.sharedMaterial.IsKeywordEnabled("_EMISSION") || Mathf.Max(size.x, size.y, size.z) < 0.45f) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+        return holder;
+    }
+
+    /// <summary>a에서 b까지 배관. spacing마다 볼트 박힌 이음매가 들어간다.</summary>
+    protected static void PipeRun(Vector3 a, Vector3 b, float diameter, float spacing, Material mat, Transform parent)
+    {
+        Vector3 euler = Quaternion.FromToRotation(Vector3.up, b - a).eulerAngles;
+        float length = Vector3.Distance(a, b);
+        Model("Pipe/run", (a + b) * 0.5f, euler, new Vector3(diameter, length, diameter), parent, ("Pipe", mat));
+        for (float d = spacing * 0.5f; d < length; d += spacing)
+            Model("Pipe/flange", Vector3.Lerp(a, b, d / length), euler, Vector3.one * diameter, parent, ("Pipe", mat));
+    }
+
+    /// <summary>at에서 아래로 length만큼 늘어진 쇠사슬</summary>
+    protected static void ChainRun(Vector3 at, float length, Material mat, Transform parent)
+    {
+        int n = Mathf.Max(1, Mathf.RoundToInt(length / 0.5f));
+        float step = length / n;
+        for (int i = 0; i < n; i++)
+            Model("ChainHook/chain", at + Vector3.down * step * i, Vector3.zero, new Vector3(1f, step / 0.5f, 1f), parent, ("Steel", mat));
+    }
+
+    /// <summary>시계판 (테 + 판 + 눈금). 바늘은 ClockHand로 따로 단다.</summary>
+    protected static Transform ClockFace(Vector3 pos, float radius, Material rim, Material face, Material ink, Transform parent)
+    {
+        Transform clock = new GameObject("Clock").transform;
+        clock.SetParent(parent, false);
+        clock.localPosition = pos;
+        Vector3 size = Vector3.one * radius;
+        Model("Clock/rim", Vector3.zero, Vector3.zero, size, clock, ("Rim", rim));
+        Model("Clock/face", Vector3.zero, Vector3.zero, size, clock, ("Face", face));
+        Model("Clock/ticks", Vector3.zero, Vector3.zero, size, clock, ("Ink", ink));
+        Model("Clock/cap", Vector3.back * radius * 0.07f, Vector3.zero, size, clock, ("Rim", rim));
+        // 그림자는 테두리만 (판과 눈금은 벽에 붙어 있다)
+        for (int i = 1; i < clock.childCount; i++) NoShadow(clock.GetChild(i));
+        return clock;
+    }
+
+    /// <summary>시곗바늘 (kind = hour 또는 minute). z = 판에서 앞으로 나온 거리.</summary>
+    protected static Transform ClockHand(Transform clock, string kind, float length, float z, Material ink, float width = 1f)
+    {
+        return NoShadow(Model("Clock/" + kind, new Vector3(0f, 0f, -z), Vector3.zero, new Vector3(length * width, length, length), clock, ("Ink", ink)));
+    }
+
+    protected static Transform NoShadow(Transform t)
+    {
+        foreach (Renderer r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         return t;
     }
 

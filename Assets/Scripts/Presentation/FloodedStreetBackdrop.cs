@@ -157,6 +157,7 @@ public class FloodedStreetBackdrop : StageBackdrop
         Material dark = MakeMaterial(new Color(0.03f, 0.035f, 0.04f), 0.3f, 0.9f);
         Material lit = MakeEmissive(mood.lamp, 1.2f);
         Material frame = MakeMaterial(new Color(0.1f, 0.09f, 0.08f), 0f, 0.2f);
+        Material doorWood = MakeMaterial(new Color(0.16f, 0.11f, 0.08f), 0f, 0.3f);
 
         for (int side = -1; side <= 1; side += 2)
         {
@@ -177,12 +178,11 @@ public class FloodedStreetBackdrop : StageBackdrop
                     for (float wz = z + 1.2f; wz < z + len - 1f; wz += 2f)
                     {
                         Material glass = rng.NextDouble() < 0.16 ? lit : dark;
-                        Block("WinFrame", new Vector3(face, wy, wz), new Vector3(0.06f, 1.5f, 1f), frame, root);
-                        Block("Window", new Vector3(face - side * 0.02f, wy, wz), new Vector3(0.05f, 1.3f, 0.8f), glass, root);
+                        Model("Window", new Vector3(face, wy, wz), new Vector3(0f, side * 90f, 0f), new Vector3(0.8f, 1.3f, 1f), root, ("Frame", frame), ("Glass", glass));
                     }
                 }
                 // 1층 문은 물에 반쯤 잠겼다
-                Block("Door", new Vector3(face, 0.7f, z + len * 0.5f), new Vector3(0.08f, 1.9f, 1.2f), frame, root);
+                Model("Door", new Vector3(face, -0.25f, z + len * 0.5f), new Vector3(0f, side * 90f, 0f), new Vector3(1.2f, 0.95f, 1f), root, ("Panel", doorWood), ("Casing", frame));
                 z += len;
             }
         }
@@ -192,29 +192,13 @@ public class FloodedStreetBackdrop : StageBackdrop
     {
         // 길 끝, 안개 너머의 종탑 실루엣 + 빛나는 시계판
         Material silhouette = MakeMaterial(mood.fog * 0.6f, 0f, 0.1f);
-        Block("Tower", new Vector3(2f, 16f, 75f), new Vector3(7f, 32f, 7f), silhouette, root);
-        Block("TowerTop", new Vector3(2f, 33.5f, 75f), new Vector3(5f, 3f, 5f), silhouette, root);
-        Transform spire = Primitive(PrimitiveType.Cylinder, "Spire", silhouette, root).transform;
-        spire.localPosition = new Vector3(2f, 37f, 75f);
-        spire.localScale = new Vector3(2.5f, 2.5f, 2.5f);
+        Block("TowerBase", new Vector3(2f, 1f, 75f), new Vector3(8.5f, 4f, 8.5f), silhouette, root);
+        Model("BellTower", new Vector3(2f, 2.4f, 75f), Vector3.zero, Vector3.one * 1.75f, root, ("Stone", silhouette), ("Tile", silhouette), ("Bell", silhouette));
 
-        Transform clock = new GameObject("TowerClock").transform;
-        clock.SetParent(root, false);
-        clock.localPosition = new Vector3(2f, 26f, 71.4f);
-        Transform face = Cylinder("Face", Vector3.zero, new Vector3(4.6f, 0.05f, 4.6f), new Vector3(90f, 0f, 0f), MakeEmissive(new Color(1f, 0.85f, 0.55f), 1.4f), clock);
-        face.localPosition = Vector3.zero;
         Material handMat = MakeMaterial(new Color(0.05f, 0.04f, 0.03f), 0f, 0.2f);
-        towerMinute = Hand(clock, 1.9f, 0.14f, handMat, -0.08f);
-        towerHour = Hand(clock, 1.2f, 0.22f, handMat, -0.1f);
-    }
-
-    private Transform Hand(Transform clock, float length, float width, Material mat, float z)
-    {
-        Transform pivot = new GameObject("Hand").transform;
-        pivot.SetParent(clock, false);
-        pivot.localPosition = new Vector3(0f, 0f, z);
-        Block("Bar", new Vector3(0f, length * 0.5f, 0f), new Vector3(width, length, 0.04f), mat, pivot);
-        return pivot;
+        Transform clock = ClockFace(new Vector3(2f, 26f, 71.35f), 2.4f, silhouette, MakeEmissive(new Color(1f, 0.85f, 0.55f), 1.4f), handMat, root);
+        towerMinute = ClockHand(clock, "minute", 1.9f, 0.18f, handMat);
+        towerHour = ClockHand(clock, "hour", 1.2f, 0.13f, handMat);
     }
 
     private void BuildLamps(Transform root, Material iron)
@@ -223,10 +207,9 @@ public class FloodedStreetBackdrop : StageBackdrop
         foreach (Vector3 p in spots)
         {
             float lean = (float)rng.NextDouble() * 6f - 3f;   // 물살에 살짝 기울었다
-            Transform pole = Cylinder("LampPole", p + Vector3.up * 2.6f, new Vector3(0.16f, 2.6f, 0.16f), new Vector3(0f, 0f, lean), iron, root);
-            Transform head = Block("LampHead", p + new Vector3(0f, 5.3f, 0f), new Vector3(0.55f, 0.6f, 0.55f), MakeEmissive(mood.lamp, 2f), root);
-            head.localRotation = pole.localRotation;
-            Light l = AddLight("Lamp", p + new Vector3(0f, 5f, 0f), mood.lamp, 2.4f, 12f, root);
+            Transform post = Model("LanternPost", p, new Vector3(0f, 0f, lean), Vector3.one, root, ("Iron", iron), ("Bulb", MakeEmissive(mood.lamp, 2f)));
+            NoShadow(post);   // 바로 곁의 등불이 벽에 큰 얼룩 그림자를 만든다
+            Light l = AddLight("Lamp", p + new Vector3(-Mathf.Sign(p.x) * 0.6f, 5.1f, -0.3f), mood.lamp, 2.4f, 12f, root);   // 기둥이 빛을 가리지 않게 길 쪽으로
             l.shadows = LightShadows.Soft;
             lamps.Add(l);
         }
@@ -240,9 +223,11 @@ public class FloodedStreetBackdrop : StageBackdrop
         for (int i = 0; i < spots.Length; i++)
         {
             bool isBarrel = rng.NextDouble() < 0.4;
-            Transform t = isBarrel
-                ? Cylinder("Barrel", spots[i], new Vector3(0.7f, 0.35f, 0.7f), new Vector3(90f, 0f, 0f), barrel, root)
-                : Block("Crate", spots[i], Vector3.one * (0.6f + (float)rng.NextDouble() * 0.4f), wood, root);
+            Transform t = new GameObject("Floater").transform;
+            t.SetParent(root, false);
+            t.localPosition = spots[i];
+            if (isBarrel) Model("Barrel", Vector3.zero, new Vector3(90f, 0f, 0f), new Vector3(0.75f, 1f, 0.75f), t, ("Wood", barrel));
+            else Model("Crate", Vector3.zero, Vector3.zero, Vector3.one * (0.6f + (float)rng.NextDouble() * 0.4f), t, ("Wood", wood));
             floaters.Add(new Floater { t = t, basePos = spots[i], phase = (float)rng.NextDouble() * 6f, sway = (float)rng.NextDouble() * 360f });
         }
     }

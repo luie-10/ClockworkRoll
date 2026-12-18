@@ -134,18 +134,19 @@ public class PauseMenu : MonoBehaviour
     private Text toast;
     private float toastTime;
 
-    private void ShowToast(string message)
+    private void ShowToast(string message, float seconds)
     {
         if (toast == null) return;
         toast.text = message;
         toast.gameObject.SetActive(true);
-        toastTime = 1.6f;
+        toastTime = seconds;
     }
 
-    /// <summary>화면 위쪽 가운데에 잠깐 뜨는 알림 (다른 기능이 쓴다)</summary>
-    public static void Toast(string message)
+    /// <summary>화면 위쪽 가운데에 잠깐 뜨는 알림 (다른 기능이 쓴다). seconds = 떠 있는 시간</summary>
+    public static void Toast(string message, float seconds = 1.6f)
     {
-        if (instance != null) instance.ShowToast(message);
+        if (instance == null) Ensure();
+        if (instance != null) instance.ShowToast(message, seconds);
     }
 
 
@@ -163,7 +164,7 @@ public class PauseMenu : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.F8))
         {
             PixelStyle.Toggle();
-            ShowToast(PixelStyle.On ? "UI 스타일: 픽셀  (F8 = 기본으로)" : "UI 스타일: 기본  (F8 = 픽셀로)");
+            ShowToast(PixelStyle.On ? "UI 스타일: 픽셀  (F8 = 기본으로)" : "UI 스타일: 기본  (F8 = 픽셀로)", 1.6f);
         }
         if (toast != null && toastTime > 0f)
         {

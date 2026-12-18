@@ -1,0 +1,12 @@
+# 실외기. 폭 1.2 x 깊이 0.9 x 높이 0.8, 정면 = -Y, 가운데가 원점
+case = box(1.2, 0.9, 0.8) | bevel(all, 0.03) | cut(cyl(0.31, 0.2, segs=32, axis=y) | move(-0.2, -0.45, 0))
+  | cut([box(0.26, 0.1, 0.03) | move(0.40, -0.45, z) for z in [-0.24, -0.16, -0.08, 0, 0.08, 0.16, 0.24]])
+  | mat("Case", color=(0.42, 0.43, 0.42), metallic=0.4, roughness=0.7)
+_blade = box(0.26, 0.015, 0.13) | rot(24, 0, 0) | move(0.14, 0, 0)
+fan = cyl(0.06, 0.08, segs=16, axis=y) | add([_blade | rot(0, a, 0) for a in [0, 72, 144, 216, 288]]) | move(-0.2, -0.39, 0)
+  | mat("Fan", color=(0.10, 0.10, 0.11), metallic=0.5, roughness=0.6)
+_bars = [box(0.62, 0.012, 0.012) | move(-0.2, -0.455, z) for z in [-0.2, -0.1, 0, 0.1, 0.2]]
+grille = torus(0.31, 0.014, segs=32) | rot(90, 0, 0) | move(-0.2, -0.455, 0) | add(_bars)
+  | add([tube([(x, 0.45, -0.75), (x, -0.40, -0.42)], r=0.025) for x in [-0.45, 0.45]])
+  | add([box(0.05, 0.9, 0.05) | move(x, 0, -0.42) for x in [-0.45, 0.45]])
+  | mat("Iron", color=(0.16, 0.17, 0.18), metallic=0.7, roughness=0.6)

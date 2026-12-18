@@ -73,7 +73,7 @@ public class WorkshopBackdrop : StageBackdrop
             c.minute.localRotation = Quaternion.Euler(0f, 0f, -a);
             c.hour.localRotation = Quaternion.Euler(0f, 0f, -a / 12f);
         }
-        if (pendulum != null) pendulum.localRotation = Quaternion.Euler(0f, 0f, 14f * Mathf.Sin(clockTime * 2.4f));
+        if (pendulum != null) pendulum.localRotation = Quaternion.Euler(0f, 0f, 6f * Mathf.Sin(clockTime * 2.4f));
 
         foreach (Swing s in swings)
         {
@@ -139,10 +139,7 @@ public class WorkshopBackdrop : StageBackdrop
         // 오른쪽 위 둥근 창 — 바깥은 비 오는 밤 (변형 1이면 밝은 달빛이 쏟아진다)
         Vector3 c = new Vector3(5.2f, 4.6f, BackZ - 0.22f);
         Color outside = Variant == 1 ? new Color(0.55f, 0.7f, 1f) : Variant == 2 ? new Color(0.35f, 0.15f, 0.1f) : new Color(0.15f, 0.22f, 0.35f);
-        Cylinder("WindowFrame", c, new Vector3(2.8f, 0.05f, 2.8f), new Vector3(90f, 0f, 0f), frame, root);
-        Cylinder("WindowGlass", c + Vector3.back * 0.04f, new Vector3(2.4f, 0.05f, 2.4f), new Vector3(90f, 0f, 0f), MakeEmissive(outside, Variant == 1 ? 1.6f : 0.8f), root);
-        Block("Mullion", c + Vector3.back * 0.1f, new Vector3(0.1f, 2.4f, 0.05f), frame, root);
-        Block("Transom", c + Vector3.back * 0.1f, new Vector3(2.4f, 0.1f, 0.05f), frame, root);
+        Model("RoundWindow", c, Vector3.zero, Vector3.one, root, ("Frame", frame), ("Glass", MakeEmissive(outside, Variant == 1 ? 1.6f : 0.8f)));
 
         if (Variant == 1)
         {
@@ -165,85 +162,60 @@ public class WorkshopBackdrop : StageBackdrop
     {
         Material face = MakeMaterial(new Color(0.85f, 0.8f, 0.66f), 0f, 0.4f);
         Material hand = MakeMaterial(new Color(0.08f, 0.06f, 0.05f), 0f, 0.2f);
-        int placed = 0;
-        for (int tries = 0; tries < 60 && placed < 13; tries++)
+        List<Vector3> taken = new List<Vector3>();   // (x, y, 반지름)
+        for (int tries = 0; tries < 160 && taken.Count < 13; tries++)
         {
             float r = 0.35f + (float)rng.NextDouble() * 0.55f;
             float x = -8.5f + (float)rng.NextDouble() * 11f;
             float y = 2.4f + (float)rng.NextDouble() * 4.2f;
             if (x > 3f && y > 3f) continue;   // 창 자리는 비워 둔다
-            if (Mathf.Abs(x - 0.5f) < 1.2f && y < 5.5f) continue;   // 괘종시계 자리
+            if (Mathf.Abs(x - 0.5f) < 1f + r * 1.2f) continue;   // 괘종시계 자리
 
-            Transform clock = new GameObject("WallClock").transform;
-            clock.SetParent(root, false);
-            clock.localPosition = new Vector3(x, y, BackZ - 0.22f);
+            if (taken.Exists(q => Vector2.Distance(q, new Vector2(x, y)) < (q.z + r) * 1.25f)) continue;   // 서로 겹치지 않게
+            taken.Add(new Vector3(x, y, r));
+
             bool square = rng.NextDouble() < 0.3;
-            if (square) Block("Case", new Vector3(0f, 0f, 0.02f), new Vector3(r * 2.4f, r * 2.4f, 0.12f), wood, clock);
-            else Cylinder("Rim", new Vector3(0f, 0f, 0.02f), new Vector3(r * 2.25f, 0.06f, r * 2.25f), new Vector3(90f, 0f, 0f), rng.NextDouble() < 0.5 ? brass : wood, clock);
-            Cylinder("Face", new Vector3(0f, 0f, -0.04f), new Vector3(r * 2f, 0.04f, r * 2f), new Vector3(90f, 0f, 0f), face, clock);
+            Transform clock = ClockFace(new Vector3(x, y, BackZ - (square ? 0.34f : 0.24f)), r, rng.NextDouble() < 0.5 ? brass : wood, face, hand, root);
+            if (square) Block("Case", new Vector3(0f, 0f, 0.08f), new Vector3(r * 2.4f, r * 2.4f, 0.12f), wood, clock);
 
             WallClock wc = new WallClock
             {
-                minute = MakeHand(clock, r * 0.85f, 0.05f, hand, -0.1f),
-                hour = MakeHand(clock, r * 0.55f, 0.08f, hand, -0.12f),
+                minute = ClockHand(clock, "minute", r * 0.85f, r * 0.08f, hand),
+                hour = ClockHand(clock, "hour", r * 0.55f, r * 0.06f, hand),
                 speed = 0.5f + (float)rng.NextDouble() * 3f * (rng.NextDouble() < 0.2 ? -1f : 1f),   // 몇 개는 거꾸로 돈다
                 offset = (float)rng.NextDouble() * 12f,
             };
             clocks.Add(wc);
-            placed++;
         }
-    }
-
-    private Transform MakeHand(Transform clock, float length, float width, Material mat, float z)
-    {
-        Transform pivot = new GameObject("Hand").transform;
-        pivot.SetParent(clock, false);
-        pivot.localPosition = new Vector3(0f, 0f, z);
-        Block("Bar", new Vector3(0f, length * 0.5f, 0f), new Vector3(width, length, 0.02f), mat, pivot);
-        return pivot;
     }
 
     private void BuildGrandfatherClock(Transform root, Material darkWood, Material brass)
     {
         Vector3 b = new Vector3(0.5f, 0f, BackZ - 0.7f);
-        Block("GCBody", b + new Vector3(0f, 2.2f, 0f), new Vector3(1.4f, 4.4f, 0.8f), darkWood, root);
-        Block("GCHead", b + new Vector3(0f, 4.9f, 0f), new Vector3(1.7f, 1.3f, 0.9f), darkWood, root);
-        Block("GCWindow", b + new Vector3(0f, 2.3f, -0.41f), new Vector3(0.9f, 2.6f, 0.02f), MakeMaterial(new Color(0.05f, 0.05f, 0.06f), 0.3f, 0.9f), root);
+        Model("GrandfatherClock", b, Vector3.zero, Vector3.one, root, ("Wood", darkWood), ("Brass", brass));
 
-        Transform clock = new GameObject("GCClock").transform;
-        clock.SetParent(root, false);
-        clock.localPosition = b + new Vector3(0f, 4.9f, -0.47f);
-        Cylinder("Face", Vector3.zero, new Vector3(1.1f, 0.03f, 1.1f), new Vector3(90f, 0f, 0f), MakeMaterial(new Color(0.88f, 0.82f, 0.65f), 0f, 0.4f), clock);
         Material hand = MakeMaterial(new Color(0.08f, 0.06f, 0.05f), 0f, 0.2f);
-        clocks.Add(new WallClock { minute = MakeHand(clock, 0.45f, 0.04f, hand, -0.05f), hour = MakeHand(clock, 0.3f, 0.06f, hand, -0.06f), speed = 1f, offset = 3f });
+        Transform clock = ClockFace(b + new Vector3(0f, 4.9f, -0.46f), 0.55f, brass, MakeMaterial(new Color(0.88f, 0.82f, 0.65f), 0f, 0.4f), hand, root);
+        clocks.Add(new WallClock { minute = ClockHand(clock, "minute", 0.45f, 0.045f, hand), hour = ClockHand(clock, "hour", 0.3f, 0.033f, hand), speed = 1f, offset = 3f });
 
-        pendulum = new GameObject("GCPendulum").transform;
-        pendulum.SetParent(root, false);
-        pendulum.localPosition = b + new Vector3(0f, 3.4f, -0.3f);
-        Block("Rod", new Vector3(0f, -0.9f, 0f), new Vector3(0.05f, 1.8f, 0.03f), brass, pendulum);
-        Cylinder("Bob", new Vector3(0f, -1.85f, 0f), new Vector3(0.4f, 0.03f, 0.4f), new Vector3(90f, 0f, 0f), brass, pendulum);
+        pendulum = Model("Pendulum", b + new Vector3(0f, 3.7f, -0.12f), Vector3.zero, Vector3.one * 0.72f, root, ("Brass", brass));
     }
 
     private void BuildWorkbench(Transform root, Material wood, Material darkWood, Material brass, Material iron)
     {
         Vector3 b = new Vector3(-6.3f, 0f, 4.5f);
-        Block("BenchTop", b + new Vector3(0f, 1.05f, 0f), new Vector3(3.6f, 0.15f, 1.6f), wood, root);
-        foreach (Vector2 leg in new[] { new Vector2(-1.6f, -0.65f), new Vector2(1.6f, -0.65f), new Vector2(-1.6f, 0.65f), new Vector2(1.6f, 0.65f) })
-            Block("Leg", b + new Vector3(leg.x, 0.5f, leg.y), new Vector3(0.15f, 1f, 0.15f), darkWood, root);
-        Block("Vise", b + new Vector3(1.4f, 1.3f, -0.5f), new Vector3(0.4f, 0.35f, 0.3f), iron, root);
+        Model("Workbench", b, Vector3.zero, Vector3.one, root, ("Wood", wood), ("Dark", darkWood), ("Iron", iron), ("Brass", brass));
 
         // 흩어진 부품: 작은 톱니 · 나사 · 회중시계
         for (int i = 0; i < 9; i++)
         {
             Vector3 p = b + new Vector3(-1.4f + (float)rng.NextDouble() * 2.4f, 1.15f + i * 0.006f, -0.5f + (float)rng.NextDouble() * 1f);
-            float s = 0.1f + (float)rng.NextDouble() * 0.2f;
-            Cylinder("Part", p, new Vector3(s, 0.02f, s), Vector3.zero, rng.NextDouble() < 0.6 ? brass : iron, root);
+            float s = 0.15f + (float)rng.NextDouble() * 0.25f;
+            LooseGear(p, s, rng.NextDouble() < 0.6 ? brass : iron, iron, root);
         }
-        // 작업등 (갓 + 전구) — 변형 0/2에선 작업대가 가장 밝은 곳
-        Block("BenchLampArm", b + new Vector3(-1.2f, 1.7f, 0.4f), new Vector3(0.06f, 1.2f, 0.06f), iron, root);
-        Block("BenchLampHead", b + new Vector3(-1f, 2.3f, 0.2f), new Vector3(0.45f, 0.2f, 0.35f), iron, root);
-        Light l = AddLight("BenchLamp", b + new Vector3(-0.9f, 2.0f, 0.1f), lampColor, lampIntensity * 0.9f, 5f, root);
-        l.shadows = LightShadows.Soft;
+        // 작업등 — 변형 0/2에선 작업대가 가장 밝은 곳
+        Light l = AddLight("BenchLamp", b + new Vector3(-0.85f, 1.95f, 0.1f), lampColor, lampIntensity * 0.9f, 5f, root);
+        l.shadows = LightShadows.None;   // 그림자는 천장 등 하나와 화로만 만든다 (등마다 켜면 무겁다)
     }
 
     private void BuildShelves(Transform root, Material wood)
@@ -252,13 +224,13 @@ public class WorkshopBackdrop : StageBackdrop
         for (int s = 0; s < 3; s++)
         {
             float y = 2.2f + s * 1.5f;
-            Block("Shelf", new Vector3(SideX - 0.6f, y, 2f), new Vector3(1f, 0.08f, 5f), wood, root);
+            Model("Shelf", new Vector3(SideX - 0.7f, y, 2f), new Vector3(0f, 90f, 0f), Vector3.one, root, ("Wood", wood));
             for (float z = 0f; z < 4f; z += 0.5f + (float)rng.NextDouble() * 0.5f)
             {
                 if (rng.NextDouble() < 0.5)
-                    Block("Box", new Vector3(SideX - 0.6f, y + 0.25f, z), new Vector3(0.6f, 0.45f, 0.45f), MakeMaterial(new Color(0.35f, 0.26f, 0.17f), 0f, 0.2f), root);
+                    Model("Crate", new Vector3(SideX - 0.6f, y + 0.26f, z), Vector3.zero, new Vector3(0.6f, 0.45f, 0.45f), root);
                 else
-                    Cylinder("Jar", new Vector3(SideX - 0.6f, y + 0.25f, z), new Vector3(0.3f, 0.22f, 0.3f), Vector3.zero, MakeMaterial(jar[rng.Next(jar.Length)], 0.2f, 0.85f), root);
+                    Model("Jar", new Vector3(SideX - 0.7f, y + 0.04f, z), Vector3.zero, Vector3.one * 0.5f, root, ("Glass", MakeMaterial(jar[rng.Next(jar.Length)], 0.2f, 0.85f)));
             }
         }
     }
@@ -268,9 +240,16 @@ public class WorkshopBackdrop : StageBackdrop
         for (int i = 0; i < 6; i++)
         {
             Vector3 p = new Vector3(-8f + (float)rng.NextDouble() * 16f, 0.02f + i * 0.007f, 4f + (float)rng.NextDouble() * 4f);   // 서로 포개져도 면이 겹치지 않게 높이를 조금씩
-            float s = 0.3f + (float)rng.NextDouble() * 0.6f;
-            Cylinder("FloorGear", p, new Vector3(s, 0.02f, s), Vector3.zero, rng.NextDouble() < 0.5 ? brass : iron, root);
+            float s = 0.4f + (float)rng.NextDouble() * 0.7f;
+            LooseGear(p, s, rng.NextDouble() < 0.5 ? brass : iron, iron, root);
         }
+    }
+
+    /// <summary>눕혀 놓은 톱니 하나 (size = 지름)</summary>
+    private void LooseGear(Vector3 pos, float size, Material mat, Material hub, Transform root)
+    {
+        bool big = size > 0.6f;
+        Model(big ? "Gears/g24" : "Gears/g12", pos, new Vector3(90f, 0f, 0f), Vector3.one * size / (big ? 6.4f : 3.4f), root, ("Body", mat), ("Hub", hub));
     }
 
     private void BuildLamps(Transform root, Material iron)
@@ -284,10 +263,9 @@ public class WorkshopBackdrop : StageBackdrop
             pivot.localPosition = new Vector3(x, Ceiling - 0.6f, 3.5f);
             float cord = 1.6f + (float)rng.NextDouble() * 0.6f;
             Block("Cord", new Vector3(0f, -cord * 0.5f, 0f), new Vector3(0.03f, cord, 0.03f), iron, pivot);
-            Cylinder("Shade", new Vector3(0f, -cord - 0.1f, 0f), new Vector3(0.7f, 0.12f, 0.7f), Vector3.zero, iron, pivot);
-            Primitive(PrimitiveType.Sphere, "Bulb", bulb, pivot).transform.localPosition = new Vector3(0f, -cord - 0.25f, 0f);
-            Light l = AddLight("PendantLight", new Vector3(0f, -cord - 0.4f, 0f), lampColor, lampIntensity, 9f, pivot);
-            if (x < 1f) l.shadows = LightShadows.Soft;
+            Model("Pendant", new Vector3(0f, -cord, 0f), Vector3.zero, Vector3.one * 1.3f, pivot, ("Shade", iron), ("Bulb", bulb));
+            Light l = AddLight("PendantLight", new Vector3(0f, -cord - 0.55f, 0f), lampColor, lampIntensity, 9f, pivot);
+            l.shadows = x < 0f ? LightShadows.Soft : LightShadows.None;
             swings.Add(new Swing { pivot = pivot, angle = (float)rng.NextDouble() * 4f - 2f });
         }
     }
@@ -296,9 +274,8 @@ public class WorkshopBackdrop : StageBackdrop
     {
         // 오른쪽 구석의 화로: 붉게 달아오른 입구 + 일렁이는 불빛 + 불티
         Vector3 b = new Vector3(7.8f, 0f, 6.5f);
-        Block("Furnace", b + new Vector3(0f, 1.1f, 0f), new Vector3(2f, 2.2f, 1.6f), iron, root);
-        Block("FurnaceMouth", b + new Vector3(-1.01f, 0.9f, 0f), new Vector3(0.05f, 0.8f, 0.9f), MakeEmissive(new Color(1f, 0.35f, 0.08f), 3f), root);
-        Cylinder("Chimney", b + new Vector3(0f, 4.8f, 0.2f), new Vector3(0.5f, 2.6f, 0.5f), Vector3.zero, iron, root);
+        Model("Furnace", b, new Vector3(0f, 90f, 0f), Vector3.one, root, ("Iron", iron), ("Fire", MakeEmissive(new Color(1f, 0.35f, 0.08f), 3f)));
+        PipeRun(b + new Vector3(0.2f, 2.2f, 0f), b + new Vector3(0.2f, Ceiling, 0f), 0.5f, 2.2f, iron, root);
         furnace = AddLight("FurnaceLight", b + new Vector3(-1.8f, 1.2f, 0f), new Color(1f, 0.4f, 0.12f), 3.5f, 14f, root);
         furnace.shadows = LightShadows.Soft;
         furnaceBase = furnace.intensity;

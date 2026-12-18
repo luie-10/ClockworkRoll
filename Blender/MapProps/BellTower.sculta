@@ -1,0 +1,13 @@
+# 종탑. 몸통 폭 4, 바닥이 원점, 시계판 가운데 높이 13.5 (앞면 Y -2.0), 꼭대기 27
+def slab(w, h, z) = box(w, w, h, at=(0, 0, z)) | bevel(outer_rim, 0.08)
+def arch(w, h) = extrude2d([(-w, 0), (w, 0)] + [(w * cos(pi * i / 12), h + w * sin(pi * i / 12)) for i in range(13)], -3, 3) | rot(90, 0, 0)
+_belfry = box(3.7, 3.7, 4.2, at=(0, 0, 18.0)) | cut(box(2.9, 2.9, 3.4, at=(0, 0, 17.8)))
+  | cut([arch(0.55, 1.7) | move(x, 0, 16.5) for x in [-0.8, 0.8]]) | cut([arch(0.55, 1.7) | rot(0, 0, 90) | move(0, y, 16.5) for y in [-0.8, 0.8]])
+stone = box(4, 4, 16, at=(0, 0, 8)) | cut([box(0.7, 0.5, 1.8) | move(x, -2, z) for (x, z) in [(-0.9, 3.5), (0.9, 3.5), (-0.9, 7.5), (0.9, 7.5)]])
+  | add(slab(4.5, 0.5, 0.25)) | add(slab(4.35, 0.3, 5.5)) | add(slab(4.35, 0.35, 10.9)) | add(slab(4.6, 0.5, 16.0)) | add(_belfry) | add(slab(4.5, 0.4, 20.1))
+  | add([box(0.5, 0.5, 11) | move(x, y, 5.5) for (x, y) in [(-1.95, -1.95), (1.95, -1.95), (-1.95, 1.95), (1.95, 1.95)]])
+  | mat("Stone", color=(0.27, 0.25, 0.26), metallic=0, roughness=0.85)
+roof = cone(2.95, 0.10, 5.6, segs=4) | rot(0, 0, 45) | move(0, 0, 23.05) | add([cone(0.34, 0.03, 1.5, segs=6) | move(x, y, 20.95) for (x, y) in [(-1.95, -1.95), (1.95, -1.95), (-1.95, 1.95), (1.95, 1.95)]])
+  | add(cyl(0.05, 1.4, segs=8, at=(0, 0, 26.3))) | add(sphere(0.16, segs=12, at=(0, 0, 26.1)))
+  | mat("Tile", color=(0.28, 0.27, 0.30), metallic=0.1, roughness=0.6)
+bell = revolve([(0, 18.75), (0.22, 18.72), (0.36, 18.4), (0.45, 17.9), (0.68, 17.5), (0.60, 17.5), (0.35, 17.9), (0, 18.3)], segs=24) | add(cyl(0.08, 0.5, segs=8, at=(0, 0, 18.9))) | mat("Bell", color=(0.65, 0.48, 0.22), metallic=0.85, roughness=0.5)

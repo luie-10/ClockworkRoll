@@ -1,0 +1,8 @@
+# 온실 지붕살 한 줄. 반폭 12, 기둥 높이 7, 그 위로 4.2 솟는다. 두 겹 살 사이에 고리
+def arc(r, k) = [(r * cos(pi * i / 40), 0, 7 + r * k * sin(pi * i / 40)) for i in range(41)]
+_out = tube(arc(12, 0.35), r=0.07)
+_in = tube([(11.45 * cos(pi * i / 40), 0, 6.75 + 11.45 * 0.335 * sin(pi * i / 40)) for i in range(41)], r=0.045)
+_rings = [torus(0.15, 0.025, segs=14) | rot(90, 0, 0) | move(11.74 * cos(pi * i / 24), 0, 6.88 + 11.74 * 0.344 * sin(pi * i / 24)) for i in range(1, 24)]
+_post = revolve([(0, 0), (0.24, 0), (0.24, 0.14), (0.15, 0.22), (0.14, 0.6), (0.10, 0.7), (0.085, 6.3), (0.16, 6.45), (0.16, 6.6), (0.10, 6.75), (0.10, 7.05), (0, 7.05)], segs=14)
+iron = _out | add(_in) | add(_rings) | add([_post | move(x, 0, 0) for x in [-12, 12]]) | add([tube([(s * 11.45, 0, 6.8), (s * 11.95, 0, 6.8)], r=0.04) for s in [-1, 1]])
+  | mat("Iron", color=(0.12, 0.14, 0.13), metallic=0.7, roughness=0.6)

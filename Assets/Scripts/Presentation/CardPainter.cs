@@ -46,6 +46,39 @@ public static class CardPainter
         return tex;
     }
 
+    public const int DieSize = H;   // 주사위 하나 그림 = 카드 그림 높이의 정사각형
+
+    /// <summary>
+    /// 주사위 하나의 그림: 카드 그림과 같은 붓으로 그린 물건(휜 칼 · 창 · 망치 · 방패 · 바람)을
+    /// 어두운 동그란 판 위에 올리고 둘레에 주사위 색 테를 두른다. 판 바깥은 투명.
+    /// 카드 면의 주사위 칸과 카드 정보창에서 쓴다 (Illustrator.DieArt)
+    /// </summary>
+    public static Texture2D DrawDie(DiceDetail kind)
+    {
+        Painter p = new Painter(Seed("die " + kind));
+        p.PaintDie(kind);
+        Texture2D tex = new Texture2D(DieSize, DieSize, TextureFormat.RGBA32, true)
+        {
+            name = "Die " + kind,
+            filterMode = FilterMode.Trilinear,
+            wrapMode = TextureWrapMode.Clamp,
+        };
+        int x0 = (W - DieSize) / 2;
+        Color[] crop = new Color[DieSize * DieSize];
+        float r = DieSize * 0.5f;
+        for (int y = 0; y < DieSize; y++)
+            for (int x = 0; x < DieSize; x++)
+            {
+                Color c = p.px[y * W + x0 + x];
+                float d = new Vector2(x + 0.5f - r, y + 0.5f - r).magnitude;
+                c.a = Mathf.Clamp01(r - 1f - d);   // 둥근 판 가장자리를 매끈하게
+                crop[y * DieSize + x] = c;
+            }
+        tex.SetPixels(crop);
+        tex.Apply(true);
+        return tex;
+    }
+
     private static int Seed(string s)
     {
         unchecked
@@ -110,6 +143,44 @@ public static class CardPainter
 
             EffectMotes(dice);
             Finish(rarity);
+        }
+
+        /// <summary>주사위 하나 (DrawDie가 가운데 정사각형을 잘라 간다)</summary>
+        public void PaintDie(DiceDetail kind)
+        {
+            Color col = DieColor(kind);
+            Vector2 o = new Vector2(W * 0.5f, H * 0.5f);
+            float r = H * 0.5f;
+            Color dark = Color.Lerp(Ink, col, 0.16f);
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    Vector2 q = new Vector2(x + 0.5f, y + 0.5f) - o;
+                    float d = q.magnitude / r;
+                    float lit = Mathf.Clamp01(1f - new Vector2(q.x + r * 0.25f, q.y - r * 0.3f).magnitude / (r * 1.3f));   // 왼쪽 위가 밝다
+                    Color c = dark * (0.8f + 0.5f * lit) + col * (Mathf.Clamp01(1f - d) * 0.1f);
+                    c.a = 1f;
+                    px[y * W + x] = c;
+                }
+            Glow(o, r * 0.95f, col, 0.22f);
+            float s = H * 0.3f;
+            switch (kind)
+            {
+                case DiceDetail.Slash:  Saber(o, s, 0f, col); break;
+                case DiceDetail.Thrust: Spear(o, s, 0f, col); break;
+                case DiceDetail.Blunt:  Hammer(o, s, 0f, col); break;
+                case DiceDetail.Guard:  Shield(o, s, 0f, col); break;
+                default:                Wind(o, s, 0f, col); break;
+            }
+            // 둘레: 주사위 색 테 + 바깥 어둠
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float d = (new Vector2(x + 0.5f, y + 0.5f) - o).magnitude;
+                    float ring = Mathf.Clamp01(1f - Mathf.Abs(d - (r - 9f)) / 4.5f);
+                    if (ring > 0f) Blend(y * W + x, Color.Lerp(col, Color.white, 0.15f), ring * 0.9f);
+                    if (d > r - 4.5f) Blend(y * W + x, Ink, Mathf.Clamp01((d - (r - 4.5f)) / 2f));
+                }
         }
 
         // ── 바탕 ──

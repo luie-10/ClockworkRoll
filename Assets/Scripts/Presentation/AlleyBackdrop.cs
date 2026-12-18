@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 뒷골목 배경 — 어둡고 거친, 비 내리는 골목. 에셋 없이 전부 코드로 만든다.
+/// 뒷골목 배경 — 어둡고 거친, 비 내리는 골목. 소품은 sculta 모델(StageBackdrop.Model), 나머지는 코드로 만든다.
 ///
 ///   - 안쪽으로 길게 뻗은 골목: 양옆 벽돌 건물(높이 들쭉날쭉), 막다른 끝의 문과 희미한 등
 ///   - 젖은 아스팔트 + 물웅덩이, 쓰레기통 · 쓰레기봉투 · 나무상자 · 불타는 드럼통
@@ -200,9 +200,9 @@ public class AlleyBackdrop : StageBackdrop
         // 막다른 끝: 벽 + 철문 + 희미한 등
         Block("EndWall", new Vector3(0f, 7f, 35f), new Vector3(18f, 14f, 1f), brickB, root);
         Material ironMat = MakeMaterial(new Color(0.16f, 0.17f, 0.18f), 0.7f, 0.35f);
-        Block("Door", new Vector3(1.5f, 1.4f, 34.45f), new Vector3(1.8f, 2.8f, 0.1f), ironMat, root);
+        Model("Door", new Vector3(1.5f, 0f, 34.45f), Vector3.zero, new Vector3(1.8f, 1.4f, 1f), root);
         AddLight("DoorLight", new Vector3(1.5f, 3.6f, 33.6f), new Color(0.55f, 0.7f, 1f), 1.2f, 6f, root);
-        Block("DoorLamp", new Vector3(1.5f, 3.3f, 34.4f), new Vector3(0.35f, 0.18f, 0.25f), MakeEmissive(new Color(0.55f, 0.7f, 1f), 1.5f), root);
+        Model("WallLamp", new Vector3(1.5f, 3.5f, 34.5f), Vector3.zero, Vector3.one, root, ("Iron", ironMat), ("Bulb", MakeEmissive(new Color(0.55f, 0.7f, 1f), 1.5f)));
 
         BuildWindows(root);
         BuildPipesAndUnits(root, ironMat);
@@ -231,9 +231,7 @@ public class AlleyBackdrop : StageBackdrop
 
                     double r = rng.NextDouble();
                     Material glass = r < 0.12 ? warm : r < 0.2 ? cold : dark;   // 대부분 불 꺼진 창
-                    float x = side * 7.47f;
-                    Block("WindowFrame", new Vector3(x, y, z), new Vector3(0.06f, 1.75f, 1.25f), frame, root);
-                    Block("Window", new Vector3(x - side * 0.02f, y, z), new Vector3(0.05f, 1.55f, 1.05f), glass, root);
+                    Model("Window", new Vector3(side * 7.48f, y, z), new Vector3(0f, side * 90f, 0f), new Vector3(1.05f, 1.55f, 1f), root, ("Frame", frame), ("Glass", glass));
                 }
             }
         }
@@ -246,23 +244,18 @@ public class AlleyBackdrop : StageBackdrop
         {
             int side = i % 2 == 0 ? -1 : 1;
             float z = -2f + i * 5.5f + (float)rng.NextDouble() * 2f;
-            Transform pipe = Primitive(PrimitiveType.Cylinder, "Pipe", i % 3 == 0 ? rust : ironMat, root).transform;
-            pipe.localPosition = new Vector3(side * 7.3f, 6f, z);
-            pipe.localScale = new Vector3(0.22f, 6f, 0.22f);
+            PipeRun(new Vector3(side * 7.3f, 0f, z), new Vector3(side * 7.3f, 12f, z), 0.22f, 2.6f, i % 3 == 0 ? rust : ironMat, root);
         }
 
         // 가로 배관 (왼쪽 벽)
-        Transform hp = Primitive(PrimitiveType.Cylinder, "PipeH", rust, root).transform;
-        hp.localPosition = new Vector3(-7.25f, 5.2f, 10f);
-        hp.localRotation = Quaternion.Euler(90f, 0f, 0f);
-        hp.localScale = new Vector3(0.3f, 18f, 0.3f);
+        PipeRun(new Vector3(-7.2f, 5.2f, -8f), new Vector3(-7.2f, 5.2f, 28f), 0.3f, 3.2f, rust, root);
 
         // 실외기
         Material ac = MakeMaterial(new Color(0.42f, 0.43f, 0.42f), 0.4f, 0.3f);
         for (int i = 0; i < 4; i++)
         {
             int side = i % 2 == 0 ? 1 : -1;
-            Block("AC", new Vector3(side * 7f, 4.5f + i * 1.7f, 3f + i * 6f), new Vector3(0.9f, 0.8f, 1.2f), ac, root);
+            Model("AirUnit", new Vector3(side * 7f, 4.5f + i * 1.7f, 3f + i * 6f), new Vector3(0f, side * 90f, 0f), Vector3.one, root, ("Case", ac), ("Iron", ironMat));
         }
     }
 
@@ -272,16 +265,8 @@ public class AlleyBackdrop : StageBackdrop
         for (int level = 0; level < 3; level++)
         {
             float y = 3.8f + level * 3.4f;
-            Block("Landing", new Vector3(6.75f, y, 8f), new Vector3(1.4f, 0.08f, 3.4f), ironMat, root);
-            Block("Rail", new Vector3(6.1f, y + 0.5f, 8f), new Vector3(0.05f, 0.05f, 3.4f), ironMat, root);
-            for (float z = 6.4f; z <= 9.7f; z += 0.55f)
-                Block("RailBar", new Vector3(6.1f, y + 0.25f, z), new Vector3(0.04f, 0.5f, 0.04f), ironMat, root);
-
-            if (level < 2)
-            {
-                Transform stair = Block("Stair", new Vector3(6.75f, y + 1.7f, 8f), new Vector3(1.1f, 0.06f, 4.2f), ironMat, root);
-                stair.localRotation = Quaternion.Euler(-38f, 0f, 0f);
-            }
+            Model("FireEscape/landing", new Vector3(6.75f, y, 8f), Vector3.zero, Vector3.one, root, ("Iron", ironMat));
+            if (level < 2) Model("FireEscape/stair", new Vector3(6.75f, y, 8f), Vector3.zero, Vector3.one, root, ("Iron", ironMat));
         }
     }
 
@@ -289,32 +274,25 @@ public class AlleyBackdrop : StageBackdrop
     {
         // 쓰레기통 (왼쪽)
         Material green = MakeMaterial(new Color(0.1f, 0.18f, 0.12f), 0.5f, 0.35f);
-        Block("Dumpster", new Vector3(-6.1f, 0.75f, 4.5f), new Vector3(1.5f, 1.5f, 2.8f), green, root);
-        Transform lid = Block("DumpsterLid", new Vector3(-6.1f, 1.58f, 4.5f), new Vector3(1.6f, 0.08f, 2.9f), green, root);
-        lid.localRotation = Quaternion.Euler(0f, 0f, 8f);
+        Model("Dumpster", new Vector3(-6.1f, 0f, 4.5f), Vector3.zero, Vector3.one, root, ("Paint", green));
 
         // 쓰레기봉투
         Material bag = MakeMaterial(new Color(0.03f, 0.03f, 0.035f), 0.1f, 0.75f);
         for (int i = 0; i < 6; i++)
         {
-            Transform b = Primitive(PrimitiveType.Sphere, "TrashBag", bag, root).transform;
-            b.localPosition = new Vector3(-6.3f + (float)rng.NextDouble() * 1.4f, 0.28f, 2.2f + (float)rng.NextDouble() * 1.5f);
-            b.localScale = new Vector3(0.8f, 0.55f, 0.7f) * (0.8f + (float)rng.NextDouble() * 0.4f);
-            b.localRotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 180f, 0f);
+            Vector3 at = new Vector3(-6.3f + (float)rng.NextDouble() * 1.4f, 0f, 1.6f + (float)rng.NextDouble() * 1.3f);
+            Vector3 size = new Vector3(0.85f, 0.8f, 0.75f) * (0.8f + (float)rng.NextDouble() * 0.4f);
+            Model("TrashBag", at, new Vector3(0f, (float)rng.NextDouble() * 360f, 0f), size, root, ("Bag", bag));
         }
 
         // 나무 상자 더미 (오른쪽 안쪽)
-        Material wood = MakeMaterial(new Color(0.32f, 0.22f, 0.13f), 0f, 0.2f);
-        Block("Crate", new Vector3(6.2f, 0.45f, 13f), new Vector3(0.9f, 0.9f, 0.9f), wood, root);
-        Block("Crate", new Vector3(6.4f, 0.45f, 14.1f), new Vector3(0.9f, 0.9f, 0.9f), wood, root);
-        Transform top = Block("Crate", new Vector3(6.3f, 1.3f, 13.5f), new Vector3(0.8f, 0.8f, 0.8f), wood, root);
-        top.localRotation = Quaternion.Euler(0f, 17f, 0f);
+        Model("Crate", new Vector3(6.2f, 0.45f, 13f), Vector3.zero, Vector3.one * 0.9f, root);
+        Model("Crate", new Vector3(6.4f, 0.45f, 14.1f), new Vector3(0f, -6f, 0f), Vector3.one * 0.9f, root);
+        Model("Crate", new Vector3(6.3f, 1.3f, 13.5f), new Vector3(0f, 17f, 0f), Vector3.one * 0.8f, root);
 
         // 불타는 드럼통 (오른쪽 앞) — 골목의 주 광원 중 하나
         Material rust = MakeMaterial(new Color(0.3f, 0.15f, 0.08f), 0.6f, 0.25f);
-        Transform barrel = Primitive(PrimitiveType.Cylinder, "Barrel", rust, root).transform;
-        barrel.localPosition = new Vector3(6.2f, 0.55f, 4.2f);
-        barrel.localScale = new Vector3(0.75f, 0.55f, 0.75f);
+        Model("Drum", new Vector3(6.2f, 0f, 4.2f), Vector3.zero, new Vector3(0.75f, 1.1f, 0.75f), root, ("Rust", rust), ("Fire", MakeEmissive(fireColor, 2f)));
         fireLight = AddLight("FireLight", new Vector3(6.2f, 1.6f, 4.2f), fireColor, 2.2f, 7f, root);
         fireBase = fireLight.intensity;
         BuildFire(root, new Vector3(6.2f, 1.1f, 4.2f));
@@ -332,14 +310,8 @@ public class AlleyBackdrop : StageBackdrop
 
     private void BuildStreetLamp(Transform root, Material ironMat)
     {
-        Transform pole = Primitive(PrimitiveType.Cylinder, "LampPole", ironMat, root).transform;
-        pole.localPosition = new Vector3(-6.6f, 3.5f, 7f);
-        pole.localScale = new Vector3(0.18f, 3.5f, 0.18f);
-        Block("LampArm", new Vector3(-5.9f, 6.9f, 7f), new Vector3(1.5f, 0.1f, 0.1f), ironMat, root);
-        Block("LampHead", new Vector3(-5.2f, 6.75f, 7f), new Vector3(0.6f, 0.25f, 0.4f), ironMat, root);
-
         lampBulbMat = MakeEmissive(lampColor, 2.5f);
-        Block("LampBulb", new Vector3(-5.2f, 6.6f, 7f), new Vector3(0.4f, 0.08f, 0.28f), lampBulbMat, root);
+        Model("StreetLamp", new Vector3(-6.6f, 0f, 7f), Vector3.zero, Vector3.one, root, ("Iron", ironMat), ("Bulb", lampBulbMat));
 
         GameObject go = new GameObject("StreetLamp");
         go.transform.SetParent(root, false);
@@ -364,10 +336,7 @@ public class AlleyBackdrop : StageBackdrop
         sign.localPosition = new Vector3(6.1f, 6.15f, 1.5f);
 
         neonMat = MakeEmissive(neonColor, 3f);
-        Transform board = Block("SignBoard", Vector3.zero, new Vector3(0.08f, 0.9f, 1.6f), MakeMaterial(new Color(0.08f, 0.06f, 0.07f), 0.2f, 0.4f), sign);
-        board.localPosition = new Vector3(0f, -0.6f, 0f);
-        Transform neon = Block("SignNeon", Vector3.zero, new Vector3(0.1f, 0.62f, 1.3f), neonMat, sign);
-        neon.localPosition = new Vector3(-0.02f, -0.6f, 0f);
+        Model("NeonSign", Vector3.zero, new Vector3(0f, 90f, 0f), Vector3.one, sign, ("Neon", neonMat));
 
         Light glow = AddLight("SignGlow", new Vector3(5.6f, 5.5f, 1.5f), neonColor, 0.9f, 4f, root);
         glow.shadows = LightShadows.None;

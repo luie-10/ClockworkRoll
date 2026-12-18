@@ -1,0 +1,7 @@
+# 배관 한 토막. 지름 1, 길이 1(Z, 가운데가 원점). run은 쓰는 쪽에서 길이만 늘이고, flange는 이음매마다 놓는다
+run = cyl(0.5, 1.0, segs=24) | mat("Pipe", color=(0.32, 0.17, 0.10), metallic=0.5, roughness=0.7)
+_bolt = cyl(0.07, 0.42, segs=6) | move(0.64, 0, 0)
+flange = cyl(0.78, 0.26, segs=32) | bevel(outer_rim, 0.04) | add(_bolt | radial(8, r=0))
+  | mat("Pipe", color=(0.32, 0.17, 0.10), metallic=0.5, roughness=0.7)
+clamp = pipe(0.60, 0.42, 0.30) | add(box(0.36, 0.5, 0.22, at=(0, 0.72, 0)))
+  | mat("Clamp", color=(0.16, 0.16, 0.17), metallic=0.7, roughness=0.6)

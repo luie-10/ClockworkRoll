@@ -219,6 +219,23 @@ public static class DiceInfo
         }
     }
 
+    /// <summary>효과의 짧은 이름 ("녹", "탄력") — 키워드로 찾을 때 쓴다. 용어 설명이 있으면 그 이름 그대로</summary>
+    public static string EffectName(DiceEffectType type)
+    {
+        switch (type)
+        {
+            case DiceEffectType.RecoverKi:    return "기력 회복";
+            case DiceEffectType.MaxKi:        return "최대 기력";
+            case DiceEffectType.DrawCard:     return "뽑기";
+            case DiceEffectType.Heal:         return "체력 회복";
+            case DiceEffectType.PowerNextDie: return "다음 칸 강화";
+            case DiceEffectType.Tension:      return "장력";
+        }
+        string k = Keyword(type);
+        int from = k != null ? k.IndexOf('>') : -1, to = from >= 0 ? k.IndexOf('<', from) : -1;
+        return to > from ? k.Substring(from + 1, to - from - 1) : type.ToString();
+    }
+
     /// <summary>태엽판 자체에 붙은 키워드 (소멸 · 선천). 없으면 빈 문자열. 예: "소멸 · 선천"</summary>
     public static string CardKeywords(CardData card)
     {

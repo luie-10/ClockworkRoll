@@ -10,6 +10,7 @@ using UnityEngine.UI;
 ///   [적] 탭:     스토리 챕터 순서대로, 강적 · 보스 표시
 ///   [부품] 탭:   RunItems.All 전부 (궤짝 · 이벤트에서 얻는 유물)
 ///   [기믹] 탭:   무한 모드 규칙(회차별 강화 표) · 보스를 넘길 때 고르는 제약 전부 · 지도 칸 종류 · 적 특성 전부
+/// 찾기: 검색 칸(모든 탭)과 [키워드와 정렬](태엽판 · 적). 누르면 오른쪽 자리에 키워드 판이 뜨고, 고르는 대로 왼쪽 목록이 바뀐다 (ContentSearch).
 /// 왼쪽 목록에서 하나를 누르면 오른쪽에 그림과 자세한 설명 (주사위 · 효과 용어 · 얻는 곳 / 체력 · 특성 · 내성 · 덱 · 나오는 곳).
 /// 목록은 GameManager의 스토리 에셋에서 따라가며 모은다 (빌드에서도 그대로 동작).
 /// </summary>
@@ -30,15 +31,16 @@ public class CompendiumPanel : MonoBehaviour
         public bool player, enemyOwned;
         public readonly List<string> sources = new List<string>();     // 얻는 곳
         public readonly List<string> users = new List<string>();       // 쓰는 적
+        public SearchEntry search;
     }
 
     private class EnemyInfo
     {
         public EnemyData enemy;
-        public int order;               // 처음 나오는 챕터 순서
         public bool elite, boss;
         public BattleStageData stage;   // 처음 나오는 무대 (시험 전투의 배경)
         public readonly List<string> places = new List<string>();
+        public SearchEntry search;
     }
 
     /// <summary>부품 · 기믹 한 줄 (목록 머리 · 아랫줄 · 오른쪽 설명 · 그림)</summary>
@@ -79,7 +81,7 @@ public class CompendiumPanel : MonoBehaviour
             info.player = true;
             if (!info.sources.Contains(where)) info.sources.Add(where);
         }
-        void AddStage(BattleStageData stage, int order, string place, bool elite, bool boss)
+        void AddStage(BattleStageData stage, string place, bool elite, bool boss)
         {
             if (stage == null || stage.enemies == null) return;
             foreach (EnemySpawnInfo spawn in stage.enemies)
@@ -88,7 +90,7 @@ public class CompendiumPanel : MonoBehaviour
                 if (e == null) continue;
                 if (!enemyMap.TryGetValue(e, out EnemyInfo info))
                 {
-                    info = new EnemyInfo { enemy = e, order = order, stage = stage };
+                    info = new EnemyInfo { enemy = e, stage = stage };
                     enemyMap[e] = info;
                     enemies.Add(info);
                 }
@@ -108,34 +110,26 @@ public class CompendiumPanel : MonoBehaviour
 
         foreach (CardData c in story.startingDeck) AddSource(c, "시작 덱");
         foreach (CardData c in story.rewardPool) AddSource(c, "갈래길 보상 (궤짝, 강적, 이벤트)");
+        foreach (CharacterData who in CharacterData.All)
+        {
+            foreach (CardData c in who.startingDeck) AddSource(c, $"{who.characterName}의 시작 덱");
+            foreach (CardData c in who.rewardCards) AddSource(c, $"{who.characterName}의 갈래길 보상");
+        }
         for (int i = 0; i < story.chapters.Count; i++)
         {
             ChapterData ch = story.chapters[i];
             if (ch == null) continue;
             string title = string.IsNullOrEmpty(ch.chapterTitle) ? $"{i + 1}장" : ch.chapterTitle;
             foreach (CardData c in ch.rewardCards) AddSource(c, $"{title} 클리어 보상");
-            AddStage(ch.battle, i, $"{title} (본 전투)", false, true);
-            foreach (BattleStageData s in ch.routeFights) AddStage(s, i, $"{title} (갈래길 전투)", false, false);
-            foreach (BattleStageData s in ch.routeElites) AddStage(s, i, $"{title} (강적)", true, false);
-            if (ch.endlessBosses != null) foreach (BattleStageData s in ch.endlessBosses) AddStage(s, i, "무한 모드 보스", false, true);
+            AddStage(ch.battle, $"{title} (본 전투)", false, true);
+            foreach (BattleStageData s in ch.routeFights) AddStage(s, $"{title} (갈래길 전투)", false, false);
+            foreach (BattleStageData s in ch.routeElites) AddStage(s, $"{title} (강적)", true, false);
+            if (ch.endlessBosses != null) foreach (BattleStageData s in ch.endlessBosses) AddStage(s, "무한 모드 보스", false, true);
         }
 
-        cards.Sort((a, b) =>
-        {
-            if (a.player != b.player) return a.player ? -1 : 1;
-            int r = a.card.rarity.CompareTo(b.card.rarity);
-            if (r != 0) return r;
-            r = a.card.cost.CompareTo(b.card.cost);
-            return r != 0 ? r : string.CompareOrdinal(a.card.cardName, b.card.cardName);
-        });
-        enemies.Sort((a, b) =>
-        {
-            int r = a.order.CompareTo(b.order);
-            if (r != 0) return r;
-            int rank(EnemyInfo x) { return x.boss ? 2 : x.elite ? 1 : 0; }
-            r = rank(a).CompareTo(rank(b));
-            return r != 0 ? r : string.CompareOrdinal(a.enemy.enemyName, b.enemy.enemyName);
-        });
+        // 차례는 찾을 때 정한다 (ContentSearch)
+        foreach (CardInfo info in cards) info.search = ContentSearch.Of(info.card, info);
+        foreach (EnemyInfo info in enemies) info.search = ContentSearch.Of(info.enemy, info);
         CollectGimmicks();
     }
 
@@ -266,6 +260,7 @@ public class CompendiumPanel : MonoBehaviour
         instance.gameObject.SetActive(true);
         instance.transform.SetAsLastSibling();
         instance.Collect();
+        instance.ResetSearch();
         instance.ShowTab(instance.tab);
     }
 
@@ -288,7 +283,12 @@ public class CompendiumPanel : MonoBehaviour
 
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Escape)) Close();
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            if (searchBox.Typing) return;   // 검색 칸에서 나오기만
+            if (keywordRoot.activeSelf) ShowKeywords(false);
+            else Close();
+        }
         else if (Input.GetKeyDown(KeyCode.Tab)) ShowTab((Tab)(((int)tab + 1) % TabCount));
     }
 
@@ -306,6 +306,45 @@ public class CompendiumPanel : MonoBehaviour
     private Image selectedRow;
     private Coroutine artJob;
 
+    // ── 찾기 ──
+    private SearchBox searchBox;
+    private KeywordPanel keywords;
+    private GameObject keywordRoot;     // 자세히 자리 위에 뜨는 판
+    private Button keywordButton;
+    private readonly SearchQuery cardQuery = new SearchQuery(), enemyQuery = new SearchQuery();
+    private string searchText = "";     // 탭을 옮겨도 그대로
+
+    private bool Searchable { get { return tab == Tab.Cards || tab == Tab.Enemies; } }
+
+    private void ResetSearch()
+    {
+        searchText = "";
+        searchBox.Set("");
+        filter = CardFilter.All;
+        foreach (SearchQuery q in new[] { cardQuery, enemyQuery }) { q.picked.Clear(); q.sort = 0; }
+        keywordRoot.SetActive(false);
+    }
+
+    private void ShowKeywords(bool on)
+    {
+        keywordRoot.SetActive(on && Searchable);
+        if (keywordRoot.activeSelf)
+        {
+            float width = DetailW - KeywordPad * 2f;
+            if (tab == Tab.Cards) keywords.Show(SearchKind.Cards, cardQuery, cards.ConvertAll(c => c.search), width);
+            else keywords.Show(SearchKind.Enemies, enemyQuery, enemies.ConvertAll(e => e.search), width);
+        }
+        StyleKeywordButton();
+    }
+
+    private void StyleKeywordButton()
+    {
+        keywordButton.gameObject.SetActive(Searchable);
+        int n = tab == Tab.Enemies ? enemyQuery.picked.Count : cardQuery.picked.Count;
+        keywordButton.GetComponentInChildren<Text>().text = n > 0 ? $"키워드와 정렬 ({n})" : "키워드와 정렬";
+        StyleToggle(keywordButton, keywordRoot.activeSelf || n > 0);
+    }
+
     private void ShowTab(Tab t)
     {
         tab = t;
@@ -314,6 +353,10 @@ public class CompendiumPanel : MonoBehaviour
         StyleToggle(tabItems, t == Tab.Items);
         StyleToggle(tabGimmicks, t == Tab.Gimmicks);
         filterRow.SetActive(t == Tab.Cards);
+        float left = t == Tab.Cards ? FiltersW : 0f;   // 태엽판 탭은 거르기 단추 오른쪽에
+        Vector2 topLeft = new Vector2(0f, 1f);
+        UIBuilder.Place((RectTransform)searchBox.transform, topLeft, topLeft, topLeft, new Vector2(36f + left, -148f), new Vector2(792f - left, 48f));
+        ShowKeywords(keywordRoot.activeSelf);
         for (int i = 0; i < filterButtons.Count; i++) StyleToggle(filterButtons[i], (int)filter == i);
         Rebuild();
     }
@@ -330,43 +373,58 @@ public class CompendiumPanel : MonoBehaviour
         if (artJob != null) StopCoroutine(artJob);
         for (int i = listContent.childCount - 1; i >= 0; i--) Destroy(listContent.GetChild(i).gameObject);
         selectedRow = null;
+        listContent.anchoredPosition = Vector2.zero;   // 맨 위로
+        StyleKeywordButton();
+        artJob = StartCoroutine(FillList());
+    }
 
+    /// <summary>목록을 채운다. 첫 화면은 바로, 긴 목록의 나머지는 몇 줄씩 나눠서 (한 번에 다 만들면 누를 때마다 멈칫한다)</summary>
+    private IEnumerator FillList()
+    {
         List<(Image icon, System.Func<Sprite> art, Color tint)> pending = new List<(Image, System.Func<Sprite>, Color)>();
         int shown = 0;
         bool first = true;
         if (tab == Tab.Cards)
         {
-            foreach (CardInfo info in cards)
+            List<CardInfo> from = cards.FindAll(i => filter == CardFilter.All || (filter == CardFilter.Player ? i.player : i.enemyOwned));
+            cardQuery.text = searchText;
+            List<SearchHit> hits = ContentSearch.Find(SearchKind.Cards, from.ConvertAll(i => i.search), cardQuery);
+            countText.text = $"태엽판 {hits.Count}장";
+            foreach (SearchHit hit in hits)
             {
-                if (filter == CardFilter.Player && !info.player) continue;
-                if (filter == CardFilter.Enemy && !info.enemyOwned) continue;
+                if (hit.header != null) GroupTitle(hit.header);
+                CardInfo info = (CardInfo)hit.entry.item;
                 CardData c = info.card;
                 string rarityHex = "#" + ColorUtility.ToHtmlStringRGB(DiceInfo.RarityColor(c.rarity));
                 string owner = info.player ? "" : $"  <color={UITheme.HexEnemy}>적</color>";
                 string head = $"<color={rarityHex}><b>{c.cardName}</b></color>{owner}";
-                string sub = $"<color={UITheme.HexKi}>기력 {c.cost}</color>  {DiceInfo.Summary(c)}";
+                string sub = $"<color={UITheme.HexKi}>기력 {c.cost}</color>  {DiceInfo.Summary(c)}   {hit.entry.Labels(ContentSearch.Effect)}";
                 CardInfo captured = info;
                 Image icon = Row(head, sub, DiceInfo.RarityColor(c.rarity), row => SelectCard(captured, row), first);
-                pending.Add((icon, () => c.cardArt != null ? c.cardArt : Illustrator.CardArt(c), Color.white));
+                if (c.cardArt != null) PutIcon(icon, c.cardArt, Color.white);
+                else pending.Add((icon, () => Illustrator.CardArt(c), Color.white));
                 if (first) SelectCard(info, null);
                 first = false;
-                shown++;
+                if (++shown >= 20 && shown % 10 == 0) yield return null;
             }
-            countText.text = $"태엽판 {shown}장";
         }
         else if (tab == Tab.Enemies)
         {
-            foreach (EnemyInfo info in enemies)
+            enemyQuery.text = searchText;
+            foreach (SearchHit hit in ContentSearch.Find(SearchKind.Enemies, enemies.ConvertAll(i => i.search), enemyQuery))
             {
+                if (hit.header != null) GroupTitle(hit.header);
+                EnemyInfo info = (EnemyInfo)hit.entry.item;
                 EnemyData e = info.enemy;
                 string tag = info.boss ? $"  <color={UITheme.HexEnemy}>보스</color>" : info.elite ? $"  <color={UITheme.HexTension}>강적</color>" : "";
                 string head = $"<b>{e.enemyName}</b>{tag}";
                 StringBuilder traits = new StringBuilder();
                 foreach (EnemyTraitEntry t in Traits(e)) traits.Append($" <color={UITheme.HexGold}>{EnemyTypeInfo.Name(t.trait)}</color>");
-                string sub = $"<color={UITheme.HexGood}>HP {e.maxHp}</color>{(e.actionsPerRound > 1 ? $"  행동 {e.actionsPerRound}" : "")}{traits}";
+                string sub = $"<color={UITheme.HexGood}>HP {e.maxHp}</color>{(e.actionsPerRound > 1 ? $"  행동 {e.actionsPerRound}" : "")}  {hit.entry.Labels(ContentSearch.Behavior)}{traits}";
                 EnemyInfo captured = info;
                 Image icon = Row(head, sub, e.tintColor, row => SelectEnemy(captured, row), first);
-                pending.Add((icon, () => e.sprite != null ? e.sprite : Illustrator.Character(e.enemyName, e.tintColor).idle, Color.white));
+                if (e.sprite != null) PutIcon(icon, e.sprite, Color.white);
+                else pending.Add((icon, () => Illustrator.Character(e.enemyName, e.tintColor).idle, Color.white));
                 if (first) SelectEnemy(info, null);
                 first = false;
                 shown++;
@@ -376,8 +434,10 @@ public class CompendiumPanel : MonoBehaviour
         else
         {
             List<EntryInfo> list = tab == Tab.Items ? items : gimmicks;
+            string[] words = ContentSearch.Words(searchText);
             foreach (EntryInfo info in list)
             {
+                if (!ContentSearch.Contains(Plain($"{info.head} {info.sub} {info.body}"), words)) continue;
                 EntryInfo captured = info;
                 Image icon = Row(info.head, info.sub, info.color, row => SelectEntry(captured, row), first);
                 if (!string.IsNullOrEmpty(info.icon)) pending.Add((icon, () => RouteIcons.Get(captured.icon), captured.color));
@@ -387,32 +447,47 @@ public class CompendiumPanel : MonoBehaviour
             }
             countText.text = tab == Tab.Items ? $"부품 {shown}개" : $"기믹 {shown}가지";
         }
-        if (shown == 0) { detailTitle.text = ""; detailBody.text = "스토리 에셋을 찾지 못했다."; detailArt.enabled = false; }
-        listScroll.verticalNormalizedPosition = 1f;
-        artJob = StartCoroutine(PaintIcons(pending));
-    }
+        if (shown == 0)
+        {
+            SetFightTarget(null);
+            SetArt(null, Color.clear);
+            detailTitle.text = "";
+            SetBody("");
+            Text none = UIBuilder.Label("None", listContent, "찾는 것이 없다", 20, UITheme.TextMuted, TextAnchor.MiddleCenter, false);
+            none.gameObject.AddComponent<LayoutElement>().preferredHeight = 120f;
+        }
 
-    /// <summary>그림은 몇 개씩 나눠서 그린다 (한 번에 다 그리면 창이 늦게 뜬다)</summary>
-    private IEnumerator PaintIcons(List<(Image icon, System.Func<Sprite> art, Color tint)> pending)
-    {
+        // 새로 그려야 하는 그림도 몇 개씩
         int n = 0;
         foreach (var p in pending)
         {
             if (p.icon == null) continue;
             Sprite s = null;
             try { s = p.art(); } catch { }
-            if (s != null)
-            {
-                p.icon.sprite = s;
-                p.icon.color = p.tint;
-                p.icon.rectTransform.sizeDelta = Fit(s, IconMaxW, IconH);   // 그림 비율 그대로
-            }
+            if (s != null) PutIcon(p.icon, s, p.tint);
             if (++n % 6 == 0) yield return null;
         }
         artJob = null;
     }
 
-    private const float IconH = 60f, IconMaxW = 80f, TextX = 108f;
+    private static void PutIcon(Image icon, Sprite s, Color tint)
+    {
+        icon.sprite = s;
+        icon.color = tint;
+        icon.rectTransform.sizeDelta = Fit(s, IconMaxW, IconH);   // 그림 비율 그대로
+    }
+
+    private static string Plain(string rich) { return System.Text.RegularExpressions.Regex.Replace(rich, "<[^>]*>", ""); }
+
+    /// <summary>목록의 소제목 (정렬 묶음이 바뀌는 자리)</summary>
+    private void GroupTitle(string text)
+    {
+        Text t = UIBuilder.Label("GroupTitle", listContent, text, 20, UITheme.Brass, TextAnchor.LowerLeft);
+        t.fontStyle = FontStyle.Bold;
+        t.gameObject.AddComponent<LayoutElement>().preferredHeight = 36f;
+    }
+
+    private const float IconH = 60f, IconMaxW = 80f, TextX = 108f, FiltersW = 432f, DetailW = 760f, KeywordPad = 20f;
 
     /// <summary>그림 비율을 지키면서 maxW × maxH 안에 들어가는 크기</summary>
     private static Vector2 Fit(Sprite s, float maxW, float maxH)
@@ -454,7 +529,7 @@ public class CompendiumPanel : MonoBehaviour
 
         Button b = bg.gameObject.AddComponent<Button>();
         b.targetGraphic = bg;
-        b.onClick.AddListener(() => { onClick(bg); Sfx.Play(SfxId.Click); });
+        b.onClick.AddListener(() => { ShowKeywords(false); onClick(bg); Sfx.Play(SfxId.Click); });
         if (selected) Highlight(bg);
         return icon;
     }
@@ -661,7 +736,7 @@ public class CompendiumPanel : MonoBehaviour
         {
             int idx = i;
             Button f = UIBuilder.Button("Filter" + i, filters, names[i], UITheme.InkSolid, 17);
-            UIBuilder.Place((RectTransform)f.transform, topLeft, topLeft, topLeft, new Vector2(i * 140f, 0f), new Vector2(132f, 40f));
+            UIBuilder.Place((RectTransform)f.transform, topLeft, topLeft, topLeft, new Vector2(i * 140f, 4f), new Vector2(132f, 48f));
             f.onClick.AddListener(() => { panel.filter = (CardFilter)idx; panel.ShowTab(Tab.Cards); });
             panel.filterButtons.Add(f);
         }
@@ -747,6 +822,20 @@ public class CompendiumPanel : MonoBehaviour
         panel.detailScroll.horizontal = false;
         panel.detailScroll.movementType = ScrollRect.MovementType.Clamped;
         panel.detailScroll.scrollSensitivity = 40f;
+
+        // 찾기: 왼쪽에 검색 칸, 오른쪽 자리에 키워드 판
+        panel.searchBox = SearchBox.Create(window.transform, s => { panel.searchText = s; panel.Rebuild(); });
+        panel.keywordButton = UIBuilder.Button("KeywordButton", window.transform, "키워드와 정렬", UITheme.InkSolid, 22);
+        UIBuilder.Place((RectTransform)panel.keywordButton.transform, topLeft, topLeft, topLeft, new Vector2(848f, -92f), new Vector2(232f, 48f));
+        panel.keywordButton.onClick.AddListener(() => { Sfx.Play(SfxId.Click); panel.ShowKeywords(!panel.keywordRoot.activeSelf); });
+        Image keywordBg = UIBuilder.Panel("KeywordPanel", window.transform, UITheme.Alpha(UITheme.Window, 1f));   // 뒤의 설명이 비치지 않게
+        UIBuilder.Place(keywordBg.rectTransform, topLeft, topLeft, topLeft, new Vector2(848f, -152f), new Vector2(DetailW, 700f));
+        keywordBg.raycastTarget = true;
+        panel.keywordRoot = keywordBg.gameObject;
+        RectTransform keywordIn = UIBuilder.Rect("Inner", keywordBg.transform);
+        UIBuilder.Stretch(keywordIn, KeywordPad);
+        panel.keywords = KeywordPanel.Create(keywordIn, panel.Rebuild);
+        panel.keywordRoot.SetActive(false);
 
         // 아래: 안내 + 닫기
         Vector2 bottom = new Vector2(0.5f, 0f);

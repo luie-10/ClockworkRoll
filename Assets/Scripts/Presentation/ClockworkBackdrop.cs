@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 무대 뒤 '태엽 장치' 배경 — 에셋 없이 전부 코드로 만든다.
+/// 무대 뒤 '태엽 장치' 배경 — 톱니 · 시계 · 기둥 · 배관은 sculta 소품(StageBackdrop.Model), 나머지는 코드로 만든다.
 ///
 ///   - 맞물려 도는 톱니바퀴 사슬 (좌/우), 시계 뒤 큰 톱니, 멀리 있는 흐릿한 톱니들
 ///   - 큰 시계(문자판 + 바늘), 흔들리는 추, 기둥, 파이프, 바닥, 뒷벽, 호박색 조명
@@ -59,7 +59,6 @@ public class ClockworkBackdrop : StageBackdrop
     private float pendulumTime;
 
     private Material brassMat, copperMat, ironMat;
-    private readonly Dictionary<string, Mesh> meshCache = new Dictionary<string, Mesh>();
 
     private const float Module = 0.25f;   // 톱니 크기 단위 (같은 값이어야 맞물림)
 
@@ -189,16 +188,11 @@ public class ClockworkBackdrop : StageBackdrop
 
         // 기둥 + 파이프
         for (int s = -1; s <= 1; s += 2)
-        {
-            Block("Pillar", new Vector3(13f * s, 6f, 8f), new Vector3(1.2f, 12f, 1.2f), ironMat);
-            Block("PillarCap", new Vector3(13f * s, 0.4f, 8f), new Vector3(1.8f, 0.8f, 1.8f), brassMat);
-        }
+            Model("TowerPillar", new Vector3(13f * s, 0f, 8f), Vector3.zero, Vector3.one, root, ("Iron", ironMat), ("Brass", brassMat));
         for (int i = 0; i < 3; i++)
         {
-            Transform pipe = Primitive(PrimitiveType.Cylinder, "Pipe", copperMat).transform;
-            pipe.localPosition = new Vector3(0f, 10.2f + i * 0.7f, 13.5f + i * 0.4f);
-            pipe.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            pipe.localScale = new Vector3(0.35f, 30f, 0.35f);
+            Vector3 c = new Vector3(0f, 10.2f + i * 0.7f, 13.5f + i * 0.4f);
+            PipeRun(c + Vector3.left * 24f, c + Vector3.right * 24f, 0.35f, 4f + i, copperMat, root);
         }
 
         // 호박색 조명 (임팩트 때 번쩍)
@@ -216,72 +210,25 @@ public class ClockworkBackdrop : StageBackdrop
 
     private void BuildClock(Vector3 center, float radius)
     {
-        Transform clock = new GameObject("Clock").transform;
-        clock.SetParent(root, false);
-        clock.localPosition = center;
-
-        Disc(clock, "Rim", Vector3.forward * 0.06f, radius * 2.15f, 0.1f, brassMat);
-        Disc(clock, "Face", Vector3.zero, radius * 2f, 0.06f, MakeMaterial(new Color(0.82f, 0.77f, 0.62f), 0.1f, 0.4f));
-
-        for (int i = 0; i < 12; i++)
-        {
-            Transform tick = Primitive(PrimitiveType.Cube, "Tick", ironMat).transform;
-            tick.SetParent(clock, false);
-            float a = i * 30f * Mathf.Deg2Rad;
-            tick.localPosition = new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0f) * radius * 0.86f + Vector3.back * 0.06f;
-            tick.localRotation = Quaternion.Euler(0f, 0f, -i * 30f);
-            tick.localScale = new Vector3(i % 3 == 0 ? 0.2f : 0.1f, i % 3 == 0 ? 0.6f : 0.35f, 0.04f);
-        }
-
-        hourHand = Hand(clock, "HourHand", radius * 0.5f, 0.2f, -0.1f);
-        minuteHand = Hand(clock, "MinuteHand", radius * 0.78f, 0.12f, -0.13f);
-        Disc(clock, "Cap", Vector3.back * 0.16f, 0.45f, 0.06f, brassMat);
+        Material ink = MakeMaterial(iron * 0.6f, 0.4f, 0.35f);
+        Transform clock = ClockFace(center, radius, brassMat, MakeMaterial(new Color(0.82f, 0.77f, 0.62f), 0.1f, 0.4f), ink, root);
+        hourHand = ClockHand(clock, "hour", radius * 0.5f, radius * 0.055f, ink);
+        minuteHand = ClockHand(clock, "minute", radius * 0.78f, radius * 0.075f, ink);
 
         // 시계 아래 추
-        pendulum = new GameObject("Pendulum").transform;
-        pendulum.SetParent(clock, false);
-        pendulum.localPosition = new Vector3(0f, -radius, 0.3f);
-        Transform rod = Primitive(PrimitiveType.Cube, "Rod", brassMat).transform;
-        rod.SetParent(pendulum, false);
-        rod.localPosition = new Vector3(0f, -1.1f, 0f);
-        rod.localScale = new Vector3(0.08f, 2.2f, 0.08f);
-        Transform bob = Primitive(PrimitiveType.Sphere, "Bob", brassMat).transform;
-        bob.SetParent(pendulum, false);
-        bob.localPosition = new Vector3(0f, -2.3f, 0f);
-        bob.localScale = new Vector3(0.7f, 0.7f, 0.25f);
-    }
-
-    private Transform Hand(Transform clock, string name, float length, float width, float z)
-    {
-        Transform pivot = new GameObject(name).transform;
-        pivot.SetParent(clock, false);
-        pivot.localPosition = new Vector3(0f, 0f, z);
-
-        Transform bar = Primitive(PrimitiveType.Cube, "Bar", ironMat).transform;
-        bar.SetParent(pivot, false);
-        bar.localPosition = new Vector3(0f, length * 0.45f, 0f);
-        bar.localScale = new Vector3(width, length, 0.04f);
-        return pivot;
+        pendulum = Model("Pendulum", new Vector3(0f, -radius, 0.3f), Vector3.zero, Vector3.one, clock, ("Brass", brassMat));
     }
 
     // ─────────────────────────── 톱니 ───────────────────────────
 
-    /// <summary>톱니 하나 생성. ratio = 주 회전각 대비 회전 비율.</summary>
+    /// <summary>톱니 하나 생성. ratio = 주 회전각 대비 회전 비율. 톱니 수는 Gears.sculta에 있는 것만 (10 12 14 16 24 30 36 40 44 48).</summary>
     private Gear AddGear(string name, Vector2 xy, float z, int teeth, float ratio, float thickness, Material mat, float phase = 0f)
     {
         GameObject go = new GameObject(name + " T" + teeth);
         go.transform.SetParent(root, false);
         go.transform.localPosition = new Vector3(xy.x, xy.y, z);
 
-        go.AddComponent<MeshFilter>().sharedMesh = GetGearMesh(teeth, thickness);
-        go.AddComponent<MeshRenderer>().sharedMaterial = mat;
-
-        // 가운데 축
-        Transform hub = Primitive(PrimitiveType.Cylinder, "Hub", ironMat).transform;
-        hub.SetParent(go.transform, false);
-        hub.localRotation = Quaternion.Euler(90f, 0f, 0f);
-        float hubSize = PitchRadius(teeth) * 0.5f;
-        hub.localScale = new Vector3(hubSize, thickness * 0.8f, hubSize);
+        Model("Gears/g" + teeth, Vector3.zero, Vector3.zero, new Vector3(1f, 1f, thickness / 0.35f), go.transform, ("Body", mat), ("Hub", ironMat));
 
         Gear gear = new Gear { transform = go.transform, phase = phase, ratio = ratio };
         gears.Add(gear);
@@ -329,110 +276,11 @@ public class ClockworkBackdrop : StageBackdrop
         return Module * teeth * 0.5f;
     }
 
-    private Mesh GetGearMesh(int teeth, float thickness)
-    {
-        string key = teeth + "_" + thickness;
-        if (!meshCache.TryGetValue(key, out Mesh mesh))
-        {
-            float pitch = PitchRadius(teeth);
-            mesh = BuildGearMesh(teeth, pitch + Module * 0.6f, pitch - Module * 0.6f, pitch * 0.18f, thickness);
-            meshCache[key] = mesh;
-        }
-        return mesh;
-    }
-
-    /// <summary>
-    /// 톱니바퀴 메시 (Z축이 회전축, -Z 면이 카메라 쪽).
-    /// 이 하나 = 골→이 올라감→이 끝→내려감 4점, 가운데에 축 구멍. 면마다 정점을 따로 둬서 각진 금속 느낌.
-    /// </summary>
-    private static Mesh BuildGearMesh(int teeth, float tipR, float rootR, float holeR, float thickness)
-    {
-        int n = teeth * 4;
-        Vector2[] outer = new Vector2[n];
-        Vector2[] inner = new Vector2[n];
-        float step = Mathf.PI * 2f / teeth;
-        float[] frac = { 0f, 0.15f, 0.45f, 0.6f };   // 이 하나 안에서의 각도 위치
-        float[] rad = { rootR, tipR, tipR, rootR };
-
-        for (int t = 0; t < teeth; t++)
-        {
-            for (int k = 0; k < 4; k++)
-            {
-                float a = (t + frac[k]) * step;
-                outer[t * 4 + k] = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * rad[k];
-                inner[t * 4 + k] = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * holeR;
-            }
-        }
-
-        List<Vector3> v = new List<Vector3>();
-        List<int> tri = new List<int>();
-        float zf = -thickness * 0.5f, zb = thickness * 0.5f;
-
-        // 앞면 / 뒷면 (바깥 윤곽과 구멍 사이를 띠로 채움)
-        for (int face = 0; face < 2; face++)
-        {
-            float z = face == 0 ? zf : zb;
-            int baseIdx = v.Count;
-            for (int i = 0; i < n; i++) v.Add(new Vector3(outer[i].x, outer[i].y, z));
-            for (int i = 0; i < n; i++) v.Add(new Vector3(inner[i].x, inner[i].y, z));
-
-            for (int i = 0; i < n; i++)
-            {
-                int j = (i + 1) % n;
-                int o0 = baseIdx + i, o1 = baseIdx + j, h0 = baseIdx + n + i, h1 = baseIdx + n + j;
-                if (face == 0) { tri.Add(o0); tri.Add(h0); tri.Add(o1); tri.Add(h0); tri.Add(h1); tri.Add(o1); }
-                else           { tri.Add(o0); tri.Add(o1); tri.Add(h0); tri.Add(h0); tri.Add(o1); tri.Add(h1); }
-            }
-        }
-
-        // 바깥 옆면 (바깥을 향함) / 구멍 안쪽 옆면 (안을 향함)
-        for (int i = 0; i < n; i++)
-        {
-            int j = (i + 1) % n;
-            AddQuad(v, tri,
-                new Vector3(outer[i].x, outer[i].y, zf), new Vector3(outer[j].x, outer[j].y, zf),
-                new Vector3(outer[j].x, outer[j].y, zb), new Vector3(outer[i].x, outer[i].y, zb));
-            AddQuad(v, tri,
-                new Vector3(inner[j].x, inner[j].y, zf), new Vector3(inner[i].x, inner[i].y, zf),
-                new Vector3(inner[i].x, inner[i].y, zb), new Vector3(inner[j].x, inner[j].y, zb));
-        }
-
-        Mesh mesh = new Mesh { name = "Gear" + teeth };
-        mesh.SetVertices(v);
-        mesh.SetTriangles(tri, 0);
-        mesh.RecalculateNormals();
-        mesh.RecalculateBounds();
-        return mesh;
-    }
-
-    // a→b→c→d 순서의 사각형 (바깥에서 봤을 때 시계 방향)
-    private static void AddQuad(List<Vector3> v, List<int> tri, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
-    {
-        int i = v.Count;
-        v.Add(a); v.Add(b); v.Add(c); v.Add(d);
-        tri.Add(i); tri.Add(i + 1); tri.Add(i + 2);
-        tri.Add(i); tri.Add(i + 2); tri.Add(i + 3);
-    }
-
     // ─────────────────────────── 기본 도형 유틸 ───────────────────────────
 
     // 부모를 root(content)로 고정한 짧은 버전
-    private GameObject Primitive(PrimitiveType type, string name, Material mat)
-    {
-        return Primitive(type, name, mat, root);
-    }
-
     private void Block(string name, Vector3 pos, Vector3 scale, Material mat)
     {
         Block(name, pos, scale, mat, root);
-    }
-
-    private void Disc(Transform parent, string name, Vector3 localPos, float diameter, float depth, Material mat)
-    {
-        Transform t = Primitive(PrimitiveType.Cylinder, name, mat).transform;
-        t.SetParent(parent, false);
-        t.localPosition = localPos;
-        t.localRotation = Quaternion.Euler(90f, 0f, 0f);   // 원기둥 축(Y)을 Z로 눕혀 카메라를 향하게
-        t.localScale = new Vector3(diameter, depth * 0.5f, diameter);
     }
 }

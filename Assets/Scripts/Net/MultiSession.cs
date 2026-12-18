@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 
 /// <summary>
 /// 시작된 멀티 판 하나의 정보 (모두가 같은 값을 갖는다): 모드 · 씨앗 · 자리마다 고른 것 · 내 자리.
 /// 대기실(MultiLobby)이 서버의 start를 받아 채우고, 판을 여는 쪽(모험 · 대전)이 Began을 듣는다.
+/// 판이 도는 동안 누가 끊기거나 돌아오면, 방장이 나가 방이 끝나면 남은 사람 모두에게 화면 위쪽 알림으로 알린다
+/// (대기실은 자기 목록에 따로 보여 준다).
 /// </summary>
 public static class MultiSession
 {
@@ -33,6 +36,7 @@ public static class MultiSession
         MySeat = mySeat;
         Picks = start.payload != null && start.payload.picks != null ? start.payload.picks : new NetPick[0];
         Array.Sort(Picks, (a, b) => a.seat.CompareTo(b.seat));
+        Watch(true);
         MultiBattle.Ensure();   // 전투의 라운드 맞추기 (Began보다 먼저 — 전투 번호를 0으로)
         UnityEngine.Debug.Log($"[멀티] 판 시작 — {NetModes.Label(Mode)} · {Picks.Length}명 · 내 자리 {mySeat} · 씨앗 {Seed}");
         CoopRun.Reset();        // 모험: 공용 난수 · 칸 순번을 처음부터
@@ -44,5 +48,59 @@ public static class MultiSession
     {
         Active = false;
         Picks = new NetPick[0];
+        Watch(false);
+    }
+
+    // ─────────────────────────── 끊김 알림 ───────────────────────────
+
+    private const float NoticeSeconds = 4f;
+    private static bool watching;
+    private static readonly Dictionary<string, bool> wasOnline = new Dictionary<string, bool>();
+
+    private static void Watch(bool on)
+    {
+        NetClient net = NetClient.Instance;
+        if (net == null || on == watching) return;
+        watching = on;
+        wasOnline.Clear();
+        if (on)
+        {
+            foreach (NetMember m in net.Members) if (m != null) wasOnline[m.id] = m.connected;
+            net.RosterChanged += OnRoster;
+            net.Failed += OnFailed;
+        }
+        else
+        {
+            net.RosterChanged -= OnRoster;
+            net.Failed -= OnFailed;
+        }
+    }
+
+    /// <summary>명단이 바뀌었다: 나 말고 누가 끊겼거나 돌아왔으면 알린다</summary>
+    private static void OnRoster()
+    {
+        NetClient net = NetClient.Instance;
+        if (!Active || net == null) return;
+        foreach (NetMember m in net.Members)
+        {
+            if (m == null) continue;
+            bool before = wasOnline.TryGetValue(m.id, out bool b) ? b : m.connected;
+            wasOnline[m.id] = m.connected;
+            if (m.seat == net.Seat || before == m.connected) continue;
+            Notice(m.connected ? $"{m.name}의 연결이 돌아왔다" : $"{m.name}의 연결이 끊겼다");
+        }
+    }
+
+    /// <summary>방이 끝났다 (방장이 나갔다 · 방장에게 닿지 못한다)</summary>
+    private static void OnFailed(string code)
+    {
+        if (!Active) return;
+        Notice(code == "host_left" ? "방장의 연결이 끊겼다. 방이 닫혔다" : "방장에게 닿지 못해 연결이 끊겼다");
+    }
+
+    private static void Notice(string text)
+    {
+        UnityEngine.Debug.Log("[멀티] " + text);
+        PauseMenu.Toast(text, NoticeSeconds);
     }
 }

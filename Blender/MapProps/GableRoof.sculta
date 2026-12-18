@@ -1,0 +1,7 @@
+# 박공 지붕. 집 반폭 1, 솟은 높이 1, 깊이(Y) 5.3. 기와가 층층이. 쓰는 쪽에서 폭과 높이를 늘인다
+c = sqrt(0.5)
+_course = box(0.25, 5.3, 0.05) | rot(0, -6, 0)
+_side = box(1.56, 5.3, 0.05, at=(0.78, 0, 0)) | add([_course | move(0.12 + i * 0.22, 0, 0.035) for i in range(7)]) | rot(0, 45, 0) | move(0, 0, 1.0)
+tile = _side | add(_side | rot(0, 0, 180)) | add(cyl(0.07, 5.4, segs=10, axis=y) | move(0, 0, 1.04))
+  | mat("Tile", color=(0.28, 0.27, 0.30), metallic=0.1, roughness=0.6)
+gable = extrude2d([(-0.99, -0.02), (0.99, -0.02), (0, 0.97)], -2.5, 2.5) | rot(90, 0, 0) | mat("Wall", color=(0.27, 0.25, 0.26), metallic=0, roughness=0.85)

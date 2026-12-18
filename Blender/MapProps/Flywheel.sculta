@@ -1,0 +1,8 @@
+# 플라이휠. 축 = Z, 반지름 2.5
+steel = revolve([(2.10, -0.16), (2.30, -0.22), (2.50, -0.22), (2.50, 0.22), (2.30, 0.22), (2.10, 0.16), (2.10, -0.16)], segs=72)
+  | add([box(0.14, 0.10, 0.50) | move(2.48, 0, 0) | rot(0, 0, i * 15) for i in range(24)])
+  | mat("Steel", color=(0.18, 0.18, 0.20), metallic=0.8, roughness=0.6)
+_spoke = extrude2d([(0.30, -0.22), (1.2, -0.11), (2.15, -0.17), (2.15, 0.17), (1.2, 0.11), (0.30, 0.22)], -0.09, 0.09) | cut(extrude2d([(0.62, -0.07), (1.2, -0.045), (1.85, -0.06), (1.85, 0.06), (1.2, 0.045), (0.62, 0.07)], -1, 1))
+spokes = [_spoke | rot(0, 0, i * 60) for i in range(6)] | add(cyl(0.42, 0.30, segs=32)) | mat("Soot", color=(0.12, 0.11, 0.11), metallic=0.5, roughness=0.6)
+brass = cyl(0.30, 0.62, segs=32) | bevel(outer_rim, 0.04) | add(cyl(0.12, 0.80, segs=6)) | add(cyl(0.035, 0.70, segs=6) | move(0.22, 0, 0) | radial(6, r=0))
+  | mat("Brass", color=(0.65, 0.48, 0.22), metallic=0.85, roughness=0.5)

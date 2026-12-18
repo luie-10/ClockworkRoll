@@ -1,0 +1,10 @@
+# 철망을 두른 벽 등. 벽 = Y 0, 정면 = -Y, 가운데가 원점
+_ribs = [arc_tube(center=(0, 0, 0), rx=0.17, rz=0.24, start=0, end=180, r=0.014) | rot(0, 0, a) for a in [0, 60, 120]]
+iron = box(0.34, 0.06, 0.62, at=(0, -0.03, 0)) | bevel(outer_rim, 0.02)
+  | add(tube([(0, -0.04, 0.20), (0, -0.22, 0.22)], r=0.05))
+  | add(cyl(0.16, 0.10, segs=20, at=(0, -0.24, 0.20)))
+  | add(_ribs | rot(180, 0, 0) | move(0, -0.24, 0.16))
+  | add(torus(0.165, 0.014, segs=20, at=(0, -0.24, 0.10)))
+  | add(torus(0.130, 0.014, segs=20, at=(0, -0.24, 0.01)))
+  | mat("Iron", color=(0.16, 0.15, 0.14), metallic=0.7, roughness=0.6)
+bulb = sphere(0.11, segs=16) | scale(1, 1, 1.5) | move(0, -0.24, 0.06) | mat("Bulb", color=(1, 0.8, 0.5), metallic=0, roughness=0.3)

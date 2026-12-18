@@ -1,0 +1,32 @@
+# 태엽탑의 톱니들. 이름의 숫자 = 톱니 수, 모듈 0.25 (맞물리는 거리 = (z1+z2)/8)
+# 축 = Y, 정면 = -Y. 첫 이의 가운데가 0.3칸에 온다 (ClockworkBackdrop.Chain의 계산과 같게)
+m = 0.25
+h = 0.35
+def stand(p, z) = p | rot(0, 0, 0.3 * 360 / z) | rot(90, 0, 0)
+# 살이 있는 큰 톱니: 테와 축 사이를 살 n개만 남기고 뚫는다
+def holes(r, n) = pipe(r * 0.74, r * 0.30, 1) | cut(extrude2d([(0, -r * 0.085), (r, -r * 0.055), (r, r * 0.055), (0, r * 0.085)], -1, 1) | radial(n, r=0))
+def big(z, n) = stand(gear(z, module=m, h=h, bore=0.1) | cut(holes(z * m / 2, n)) | add(pipe(z * m / 2 * 0.80, z * m / 2 * 0.74, h + 0.10)) | add(pipe(z * m / 2 * 0.36, 0.1, h + 0.06)), z) | mat("Body", color=(0.72, 0.55, 0.24), metallic=0.85, roughness=0.45)
+# 작은 톱니: 둥근 구멍 n개
+def small(z, n) = stand(gear(z, module=m, h=h, bore=0.1) | cut(cyl(z * m / 2 * 0.15, 1, segs=16) | move(z * m / 2 * 0.52, 0, 0) | radial(n, r=0)) | add(pipe(z * m / 2 * 0.30, 0.1, h + 0.06)), z) | mat("Body", color=(0.72, 0.55, 0.24), metallic=0.85, roughness=0.45)
+def hub(z) = (cyl(z * m / 2 * 0.22, h + 0.24, segs=32) | bevel(outer_rim, 0.03) | add(cyl(z * m / 2 * 0.10, h + 0.40, segs=6)) | rot(90, 0, 0)) | mat("Hub", color=(0.28, 0.28, 0.31), metallic=0.6, roughness=0.6)
+
+b10 = small(10, 4) | group("g10")
+c10 = hub(10) | group("g10")
+b12 = small(12, 5) | group("g12")
+c12 = hub(12) | group("g12")
+b14 = small(14, 5) | group("g14")
+c14 = hub(14) | group("g14")
+b16 = small(16, 6) | group("g16")
+c16 = hub(16) | group("g16")
+b24 = big(24, 5) | group("g24")
+c24 = hub(24) | group("g24")
+b30 = big(30, 6) | group("g30")
+c30 = hub(30) | group("g30")
+b36 = big(36, 6) | group("g36")
+c36 = hub(36) | group("g36")
+b40 = big(40, 8) | group("g40")
+c40 = hub(40) | group("g40")
+b44 = big(44, 8) | group("g44")
+c44 = hub(44) | group("g44")
+b48 = big(48, 8) | group("g48")
+c48 = hub(48) | group("g48")

@@ -170,13 +170,7 @@ public class RooftopsBackdrop : StageBackdrop
         }
 
         // 물탱크 (옥상 안쪽 왼편 뒤 — 난간 너머에 두면 아래 지붕들과 겹친다)
-        Transform tank = Cylinder("WaterTank", new Vector3(-4.2f, 2.6f, 5.4f), new Vector3(2.2f, 1.2f, 2.2f), Vector3.zero, MakeMaterial(new Color(0.3f, 0.22f, 0.15f), 0f, 0.3f), root);
-        Cylinder("TankCap", tank.localPosition + Vector3.up * 1.4f, new Vector3(2.4f, 0.15f, 2.4f), Vector3.zero, iron, root);
-        for (int i = 0; i < 4; i++)
-        {
-            float ang = i * 90f * Mathf.Deg2Rad + 0.78f;
-            Block("TankLeg", new Vector3(-4.2f + Mathf.Cos(ang) * 0.9f, 0.7f, 5.4f + Mathf.Sin(ang) * 0.9f), new Vector3(0.12f, 1.4f, 0.12f), iron, root);
-        }
+        Model("WaterTank", new Vector3(-4.2f, 0f, 5.4f), new Vector3(0f, 20f, 0f), Vector3.one, root, ("Wood", MakeMaterial(new Color(0.3f, 0.22f, 0.15f), 0f, 0.3f)), ("Iron", iron));
 
         BuildSkyline(root, tile, wall);
 
@@ -193,25 +187,20 @@ public class RooftopsBackdrop : StageBackdrop
         else rain = null;
 
         // 옥상 가장자리 작은 등 하나 (따뜻한 빛)
-        Block("LampPost", new Vector3(4f, 1.2f, 6.4f), new Vector3(0.1f, 2.4f, 0.1f), iron, root);
-        Block("LampHead", new Vector3(4f, 2.45f, 6.4f), new Vector3(0.3f, 0.3f, 0.3f), MakeEmissive(mood.window, 2f), root);
+        Model("LanternPost", new Vector3(4f, 0f, 6.3f), Vector3.zero, Vector3.one * 0.48f, root, ("Iron", iron), ("Bulb", MakeEmissive(mood.window, 2f)));
         AddLight("RoofLamp", new Vector3(4f, 2.3f, 6f), mood.window, 1.8f, 9f, root).shadows = LightShadows.Soft;
     }
 
     private void BuildChimney(Transform root, Vector3 at, float height, Material brick, Material iron, bool withVane)
     {
-        Block("Chimney", at + Vector3.up * height * 0.5f, new Vector3(1.1f, height, 1.1f), brick, root);
-        Block("ChimneyCap", at + Vector3.up * (height + 0.08f), new Vector3(1.3f, 0.16f, 1.3f), brick, root);
-        MakeMotes(root, "Smoke", at + Vector3.up * (height + 0.5f), new Vector3(0.4f, 0.2f, 0.4f), 5f, new Color(0.5f, 0.5f, 0.52f, 0.25f), 1.1f, -0.03f, 5f);
+        Model("Chimney", at + Vector3.up * (height - 2.4f), Vector3.zero, Vector3.one, root, ("Brick", brick));   // 낮은 굴뚝은 지붕 아래로 묻힌다
+        MakeMotes(root, "Smoke", at + Vector3.up * (height + 0.8f), new Vector3(0.4f, 0.2f, 0.4f), 5f, new Color(0.5f, 0.5f, 0.52f, 0.25f), 1.1f, -0.03f, 5f);
         if (!withVane) return;
 
-        Block("VaneRod", at + Vector3.up * (height + 0.8f), new Vector3(0.05f, 1.4f, 0.05f), iron, root);
-        vane = new GameObject("Vane").transform;
-        vane.SetParent(root, false);
-        vane.localPosition = at + Vector3.up * (height + 1.4f);
-        Block("Arrow", new Vector3(0f, 0f, 0f), new Vector3(1.1f, 0.06f, 0.06f), iron, vane);
-        Block("Tail", new Vector3(-0.5f, 0.12f, 0f), new Vector3(0.3f, 0.3f, 0.03f), iron, vane);
-        Block("Cog", new Vector3(0f, -0.25f, 0f), new Vector3(0.25f, 0.06f, 0.25f), MakeMaterial(new Color(0.7f, 0.55f, 0.25f), 0.85f, 0.5f), vane);
+        Vector3 top = at + Vector3.up * (height + 1.4f);
+        Model("Vane/stand", top, Vector3.zero, Vector3.one, root, ("Iron", iron));
+        vane = Model("Vane/arrow", top, Vector3.zero, Vector3.one, root, ("Iron", iron));
+        Model("Vane/cog", Vector3.zero, Vector3.zero, Vector3.one, vane);
     }
 
     /// <summary>난간 너머 지붕들: 줄마다 높이가 다른 건물 + 박공 지붕 + 굴뚝 + 창, 멀리 시계탑</summary>
@@ -232,17 +221,13 @@ public class RooftopsBackdrop : StageBackdrop
                 // 박공: 기울인 판 두 장
                 float pitch = 30f + (float)rng.NextDouble() * 15f;
                 float half = (w - 0.2f) * 0.5f;
-                float slab = half / Mathf.Cos(pitch * Mathf.Deg2Rad);
                 float rise = Mathf.Tan(pitch * Mathf.Deg2Rad) * half;
-                Transform l = Block("RoofL", new Vector3(cx - half * 0.5f, baseY + h + rise * 0.5f, z), new Vector3(slab + 0.2f, 0.18f, 5.3f), tile, root);
-                l.localRotation = Quaternion.Euler(0f, 0f, pitch);
-                Transform r = Block("RoofR", new Vector3(cx + half * 0.5f, baseY + h + rise * 0.5f, z), new Vector3(slab + 0.2f, 0.18f, 5.3f), tile, root);
-                r.localRotation = Quaternion.Euler(0f, 0f, -pitch);
+                Model("GableRoof", new Vector3(cx, baseY + h, z), Vector3.zero, new Vector3(half, rise, 1f), root, ("Tile", tile), ("Wall", wall));
 
                 if (rng.NextDouble() < 0.45)
                 {
                     float chx = cx + ((float)rng.NextDouble() - 0.5f) * w * 0.5f;
-                    Block("FarChimney", new Vector3(chx, baseY + h + rise * 0.6f, z + 0.8f), new Vector3(0.5f, rise + 0.8f, 0.5f), wall, root);
+                    Model("Chimney", new Vector3(chx, baseY + h + rise * 0.1f - 0.4f, z + 0.8f), Vector3.zero, new Vector3(0.45f, (rise + 0.8f) / 2.4f, 0.45f), root, ("Brick", wall), ("Clay", wall));
                 }
 
                 // 창: 앞면에 한두 줄
@@ -251,7 +236,8 @@ public class RooftopsBackdrop : StageBackdrop
                     {
                         bool lit = rng.NextDouble() < 0.3;
                         Material m = lit ? MakeEmissive(mood.window, 1.6f) : MakeMaterial(new Color(0.05f, 0.06f, 0.08f), 0.3f, 0.8f);
-                        Block("Window", new Vector3(wx, wy, z - 2.52f), new Vector3(0.5f, 0.7f, 0.05f), m, root);
+                        if (row < 2) Model("Window", new Vector3(wx, wy, z - 2.51f), Vector3.zero, new Vector3(0.5f, 0.7f, 0.7f), root, ("Frame", wall), ("Glass", m));
+                        else Block("Window", new Vector3(wx, wy, z - 2.52f), new Vector3(0.5f, 0.7f, 0.05f), m, root);   // 먼 집은 유리만
                         if (lit) windows.Add(m);
                     }
                 x += w;
@@ -260,9 +246,10 @@ public class RooftopsBackdrop : StageBackdrop
 
         // 멀리 시계탑
         Vector3 tw = new Vector3(9f, -2f, 44f);
-        Block("Tower", tw + Vector3.up * 8f, new Vector3(4f, 16f, 4f), wall, root);
-        Transform spire = Block("Spire", tw + Vector3.up * 17.5f, new Vector3(2.9f, 2.9f, 2.9f), tile, root);
-        spire.localRotation = Quaternion.Euler(45f, 45f, 0f);
-        Cylinder("TowerClock", tw + new Vector3(0f, 13.5f, -2.05f), new Vector3(3f, 0.05f, 3f), new Vector3(90f, 0f, 0f), MakeEmissive(new Color(1f, 0.9f, 0.65f), 1.3f), root);
+        Model("BellTower", tw, Vector3.zero, Vector3.one, root, ("Stone", wall), ("Tile", tile));
+        Material ink = MakeMaterial(new Color(0.08f, 0.07f, 0.06f), 0f, 0.2f);
+        Transform clock = ClockFace(tw + new Vector3(0f, 13.5f, -2.05f), 1.45f, wall, MakeEmissive(new Color(1f, 0.9f, 0.65f), 1.3f), ink, root);
+        ClockHand(clock, "hour", 0.8f, 0.08f, ink).localRotation = Quaternion.Euler(0f, 0f, 55f);
+        ClockHand(clock, "minute", 1.15f, 0.11f, ink).localRotation = Quaternion.Euler(0f, 0f, -62f);
     }
 }

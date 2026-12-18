@@ -31,6 +31,9 @@ public class IconPainter
     public const string Fight = "fight", Elite = "elite", Rest = "rest", Event = "event", Remove = "remove",
                         Treasure = "treasure", Boss = "boss", Start = "start", Gear = "gear", GearSmall = "gear-small", ClockFace = "clock";
 
+    // 시작 화면 메뉴 그림
+    public const string Book = "book", Wrench = "wrench", Trophy = "trophy";
+
     // 부품 (RunItems) 그림
     public const string ItemSpring = "item-spring", ItemBarrel = "item-barrel", ItemCog = "item-cog", ItemPlate = "item-plate",
                         ItemOilCan = "item-oilcan", ItemMedkit = "item-medkit", ItemWhetstone = "item-whetstone",
@@ -71,6 +74,9 @@ public class IconPainter
             case Gear:      p.GearWheel(12, 0.74f, 0.2f, true); break;
             case GearSmall: p.GearWheel(8, 0.68f, 0.24f, false); break;
             case ClockFace: p.Clock(); break;
+            case Book:      p.OpenBook(); break;
+            case Wrench:    p.Spanner(); break;
+            case Trophy:    p.Cup(); break;
 
             case ItemSpring:    p.Mainspring(); break;
             case ItemBarrel:    p.SpringBarrel(); break;
@@ -850,6 +856,46 @@ public class IconPainter
             Fill(Seg(-0.5f, y - 0.2f, 0f, y + 0.32f, 0.11f));
             Fill(Seg(0.5f, y - 0.2f, 0f, y + 0.32f, 0.11f));
         }
+    }
+
+    // ── 사전: 가운데가 내려앉은 펼친 책 + 글줄 + 아래로 보이는 표지 ──
+    private void OpenBook()
+    {
+        Fill(Poly(-0.9f, 0.5f, -0.06f, 0.34f, -0.06f, -0.6f, -0.9f, -0.46f));
+        Fill(Poly(0.9f, 0.5f, 0.06f, 0.34f, 0.06f, -0.6f, 0.9f, -0.46f));
+        for (int i = 0; i < 3; i++)
+        {
+            float y = 0.2f - i * 0.24f;
+            Cut(Seg(-0.72f, y + 0.02f, -0.24f, y - 0.06f, 0.04f));
+            Cut(Seg(0.72f, y + 0.02f, 0.24f, y - 0.06f, 0.04f));
+        }
+        Fill(Seg(-0.94f, -0.6f, 0f, -0.78f, 0.06f));
+        Fill(Seg(0.94f, -0.6f, 0f, -0.78f, 0.06f));
+    }
+
+    // ── 편집기: 비스듬한 스패너 (벌어진 턱 + 자루 끝 구멍) ──
+    private void Spanner()
+    {
+        Transform(0f, 0f, -45f);
+        Fill(Box(0f, -0.16f, 0.17f, 0.58f, 0.08f));
+        Fill(Circle(0f, 0.5f, 0.38f));
+        Cut(Box(0f, 0.74f, 0.15f, 0.26f, 0f));
+        Fill(Circle(0f, -0.74f, 0.24f));
+        Cut(Circle(0f, -0.74f, 0.09f));
+        Reset();
+    }
+
+    // ── 랭킹: 손잡이 달린 우승컵 + 목 + 두 단 받침 ──
+    private void Cup()
+    {
+        Fill(Poly(-0.5f, 0.74f, 0.5f, 0.74f, 0.34f, 0.08f, -0.34f, 0.08f));
+        Fill(Circle(0f, 0.14f, 0.36f));
+        Fill(Ring(-0.56f, 0.42f, 0.2f, 0.065f));
+        Fill(Ring(0.56f, 0.42f, 0.2f, 0.065f));
+        Fill(Box(0f, -0.36f, 0.09f, 0.16f, 0f));
+        Fill(Box(0f, -0.6f, 0.34f, 0.1f, 0.03f));
+        Fill(Box(0f, -0.8f, 0.48f, 0.09f, 0.03f));
+        Cut(Circle(0f, 0.34f, 0.12f));
     }
 
     // ── 톱니바퀴 (시작 화면 · 로딩) ──

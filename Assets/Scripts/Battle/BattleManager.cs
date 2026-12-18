@@ -3346,40 +3346,6 @@ public class BattleManager : MonoBehaviour
         if (!IsBusy) CheckBattleEnd();
     }
 
-    /// <summary>PV 모드: 보스의 하이라이트 기술 연출만 보여 준다 (피해 · 진행 없음). 하이라이트 기술이 없으면 false</summary>
-    public bool ShowcaseHighlight(Unit boss)
-    {
-        if (boss == null || !boss.IsAlive || boss.enemyData == null || IsBusy) return false;
-        List<CardData> list = boss.enemyData.highlightCards;
-        CardData card = list != null ? list.Find(c => c != null) : null;
-        if (card == null) return false;
-        StartCoroutine(ShowcaseHighlightRoutine(boss, card));
-        return true;
-    }
-
-    private IEnumerator ShowcaseHighlightRoutine(Unit boss, CardData card)
-    {
-        IsBusy = true;
-        yield return BossHighlightRoutine(boss, card);
-        if (BattleCamera.Instance != null) BattleCamera.Instance.Release();
-        IsBusy = false;
-    }
-
-    /// <summary>PV 모드: 역행 시작 연출만 다시 보여 준다 (역행 특성을 가진 적이 살아 있을 때)</summary>
-    public bool ShowcaseRewind()
-    {
-        if (IsBusy || !RewindActive()) return false;
-        StartCoroutine(ShowcaseRewindRoutine());
-        return true;
-    }
-
-    private IEnumerator ShowcaseRewindRoutine()
-    {
-        IsBusy = true;
-        yield return RewindIntroRoutine();
-        IsBusy = false;
-    }
-
     private bool CheckBattleEnd()
     {
         if (Phase == BattlePhase.End) return true;

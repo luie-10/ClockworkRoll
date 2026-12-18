@@ -191,7 +191,7 @@ public class SettingsPanel : MonoBehaviour
             () => HudLayout.IsDefault ? "편집하기" : "편집하기 (바뀜)", HudEditor.Open);
         p.Row(u, "UI 스타일", "판, 테두리, 시계판을 픽셀로 그릴지 매끈하게 그릴지 (F8)", ref y,
             () => PixelStyle.On ? "픽셀" : "기본", PixelStyle.Toggle);
-        p.Stepper(u, "UI 크기", "판과 글자를 함께 키운다 (Ctrl과 + 또는 -). 시작 화면은 그대로, 지도와 보상은 110%까지", ref y,
+        p.Stepper(u, "UI 크기", "판과 글자를 함께 키운다 (Ctrl과 + 또는 -). 지도처럼 꽉 찬 화면은 110%까지", ref y,
             () => Percent(UIScale.Value), d => UIScale.Value += d * UIScale.Step,
             d => d < 0 ? UIScale.Value > UIScale.Min + 0.01f : UIScale.Value < UIScale.Max - 0.01f);
         p.Stepper(u, "글자 크기", "카드, 설명창, 머리 위 이름표, 대사, 알림의 글자만 키운다", ref y,

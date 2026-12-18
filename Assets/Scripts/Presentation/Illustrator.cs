@@ -121,6 +121,19 @@ public static class Illustrator
     // ─────────────────────────── 태엽판 그림 ───────────────────────────
     // 그리기는 CardPainter가 한다 (붓으로 칠한 일러스트, 416x160 + 밉맵).
 
+    private static readonly Dictionary<DiceDetail, Sprite> dice = new Dictionary<DiceDetail, Sprite>();
+
+    /// <summary>주사위 하나의 둥근 그림 (카드 그림과 같은 붓 · 카드 면의 주사위 칸과 정보창)</summary>
+    public static Sprite DieArt(DiceDetail kind)
+    {
+        if (dice.TryGetValue(kind, out Sprite cached) && cached != null) return cached;
+        Texture2D tex = CardPainter.DrawDie(kind);
+        Sprite s = Sprite.Create(tex, new Rect(0, 0, CardPainter.DieSize, CardPainter.DieSize), new Vector2(0.5f, 0.5f), 64f);
+        s.name = tex.name;
+        dice[kind] = s;
+        return s;
+    }
+
     public static Sprite CardArt(CardData card)
     {
         if (card == null) return null;

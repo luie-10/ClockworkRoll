@@ -103,10 +103,7 @@ public class FoundryBackdrop : StageBackdrop
 
         // 철골 기둥 + 들보 + 천장 레일
         for (float x = -8f; x <= 8f; x += 8f)
-        {
-            Block("Column", new Vector3(x, Ceiling * 0.5f, 11f), new Vector3(0.5f, Ceiling, 0.5f), steel, root);
-            Block("ColumnFlange", new Vector3(x, Ceiling * 0.5f, 11f), new Vector3(0.9f, Ceiling, 0.12f), steel, root);
-        }
+            Model("SteelColumn", new Vector3(x, 0f, 11f), Vector3.zero, Vector3.one, root, ("Steel", steel));
         Block("Girder", new Vector3(0f, Ceiling - 1f, 11f), new Vector3(SideX * 2f, 0.6f, 0.4f), steel, root);
         Block("Rail", new Vector3(0f, Ceiling - 1.6f, 8.5f), new Vector3(SideX * 2f, 0.25f, 0.25f), steel, root);
 
@@ -124,15 +121,14 @@ public class FoundryBackdrop : StageBackdrop
 
         // 도가니: 레일에 매달려 기울어진 채 쇳물을 붓는다
         Vector3 cAt = new Vector3(-3.5f, 4.2f, 8.5f);   // 도랑(z 7.6~9.4) 바로 위
-        Block("Hanger", new Vector3(cAt.x, (Ceiling - 1.6f + cAt.y) * 0.5f, cAt.z), new Vector3(0.12f, Ceiling - 1.6f - cAt.y, 0.12f), steel, root);
+        ChainRun(new Vector3(cAt.x, Ceiling - 1.6f, cAt.z), Ceiling - 1.6f - cAt.y - 1.3f, steel, root);
+        Model("Crucible/hang", cAt, Vector3.zero, Vector3.one, root, ("Steel", steel));
         crucible = new GameObject("Crucible").transform;
         crucible.SetParent(root, false);
         crucible.localPosition = cAt;
-        Cylinder("Pot", new Vector3(0f, -0.6f, 0f), new Vector3(1.6f, 0.7f, 1.6f), Vector3.zero, soot, crucible);
-        Cylinder("PotRim", new Vector3(0f, 0.1f, 0f), new Vector3(1.75f, 0.06f, 1.75f), Vector3.zero, steel, crucible);
-        Cylinder("PotFill", new Vector3(0f, 0.18f, 0f), new Vector3(1.45f, 0.01f, 1.45f), Vector3.zero, moltenMat, crucible);
+        Model("Crucible/tilt", Vector3.zero, Vector3.zero, Vector3.one, crucible, ("Soot", soot), ("Steel", steel), ("Molten", moltenMat));
         // 기운 쪽 입술(-x 쪽으로 38° 기울어 가장 낮은 곳)에서 도랑 쇳물 위까지 곧게 떨어진다
-        Vector3 lip = cAt + new Vector3(-0.79f, -0.41f, 0f);
+        Vector3 lip = cAt + new Vector3(-0.82f, -0.54f, 0f);
         float pourLen = lip.y - 0.14f;
         Block("Pour", new Vector3(lip.x, 0.14f + pourLen * 0.5f, cAt.z), new Vector3(0.14f, pourLen, 0.14f), moltenMat, root);
         MakeMotes(root, "PourSpark", new Vector3(lip.x, 0.4f, cAt.z), new Vector3(0.5f, 0.1f, 0.5f), 18f, molten, 0.06f, -0.4f, 1.2f);
@@ -144,8 +140,8 @@ public class FoundryBackdrop : StageBackdrop
             pivot.SetParent(root, false);
             pivot.localPosition = new Vector3(2.5f + i * 2.6f, Ceiling - 1.6f, 8.5f);   // 레일에 매단다
             float len = 2f + (float)rng.NextDouble() * 1.5f;
-            Block("Chain", new Vector3(0f, -len * 0.5f, 0f), new Vector3(0.07f, len, 0.07f), steel, pivot);
-            Block("Hook", new Vector3(0.1f, -len - 0.15f, 0f), new Vector3(0.35f, 0.3f, 0.08f), soot, pivot);
+            ChainRun(Vector3.zero, len, steel, pivot);
+            Model("ChainHook/hook", new Vector3(0f, -len, 0f), Vector3.zero, Vector3.one * 1.2f, pivot, ("Soot", steel));
             hooks.Add(pivot);
         }
 
@@ -154,28 +150,22 @@ public class FoundryBackdrop : StageBackdrop
         flywheel.SetParent(root, false);
         flywheel.localPosition = new Vector3(5.5f, 4.6f, 12.9f);
         flywheel.localRotation = Quaternion.Euler(90f, 0f, 0f);   // 축이 카메라 쪽을 향한다
-        Cylinder("Rim", Vector3.zero, new Vector3(5f, 0.25f, 5f), Vector3.zero, steel, flywheel);
-        Cylinder("Hub", Vector3.zero, new Vector3(0.9f, 0.4f, 0.9f), Vector3.zero, brass, flywheel);
-        for (int i = 0; i < 6; i++)
-        {
-            Transform spoke = Block("Spoke", Vector3.zero, new Vector3(4.6f, 0.3f, 0.3f), soot, flywheel);
-            spoke.localRotation = Quaternion.Euler(0f, i * 30f, 0f);
-        }
+        Model("Flywheel", Vector3.zero, Vector3.zero, Vector3.one, flywheel, ("Steel", steel), ("Brass", brass));
         Block("Axle", new Vector3(5.5f, 4.6f, 13.5f), new Vector3(0.4f, 0.4f, 1.2f), steel, root);
 
         // 왼쪽: 거푸집 더미 + 기어 부품 상자
         for (int i = 0; i < 5; i++)
         {
             float x = -9.5f + (float)rng.NextDouble() * 2.5f, z = 2f + i * 1.2f;
-            Block("Mold", new Vector3(x, 0.3f, z), new Vector3(1.1f, 0.6f, 0.9f), soot, root);
+            Model("Mold", new Vector3(x, 0f, z), Vector3.zero, Vector3.one, root, ("Soot", soot));
             if (rng.NextDouble() < 0.6)
-                Cylinder("CastGear", new Vector3(x, 0.66f, z), new Vector3(0.7f, 0.05f, 0.7f), Vector3.zero, brass, root);
+                Model("Gears/g16", new Vector3(x, 0.61f, z), new Vector3(90f, 0f, 0f), Vector3.one * 0.16f, root, ("Body", brass), ("Hub", brass));
         }
 
         // 뒷벽 높은 창 (밖은 어둡다) + 굴뚝 배관
         for (float x = -6f; x <= 6f; x += 4f)
-            Block("HighWindow", new Vector3(x, Ceiling - 2.4f, BackZ - 0.32f), new Vector3(1.6f, 1.8f, 0.05f), MakeEmissive(new Color(0.2f, 0.25f, 0.35f), 0.5f), root);
-        Cylinder("Flue", new Vector3(-9.3f, Ceiling * 0.5f, BackZ - 1f), new Vector3(1f, Ceiling * 0.5f, 1f), Vector3.zero, soot, root);
+            Model("Window", new Vector3(x, Ceiling - 2.4f, BackZ - 0.28f), Vector3.zero, new Vector3(1.6f, 1.8f, 1f), root, ("Frame", steel), ("Glass", MakeEmissive(new Color(0.2f, 0.25f, 0.35f), 0.5f)));
+        PipeRun(new Vector3(-9.3f, 0f, BackZ - 1f), new Vector3(-9.3f, Ceiling, BackZ - 1f), 0.9f, 2.8f, soot, root);
 
         embers = MakeMotes(root, "Embers", new Vector3(0f, 0.8f, 6f), new Vector3(18f, 1f, 6f), 22f, Color.Lerp(molten, Color.white, 0.25f), 0.06f, -0.12f, 3.5f);
         MakeMotes(root, "Haze", new Vector3(0f, 4f, 6f), new Vector3(18f, 4f, 8f), 5f, new Color(0.3f, 0.25f, 0.22f, 0.12f), 2.2f, -0.005f, 7f);

@@ -13,6 +13,8 @@ using UnityEngine;
 public class MultiTestBot : MonoBehaviour
 {
     public static bool Auto, Fast;
+    /// <summary>시험 봇이 이 게임을 조종하고 있다</summary>
+    public static bool Running { get; private set; }
     private string joinCode, hostMode;
     private int startAt;
     private float timer;
@@ -31,6 +33,7 @@ public class MultiTestBot : MonoBehaviour
         DontDestroyOnLoad(go);
         MultiTestBot bot = go.AddComponent<MultiTestBot>();
         bot.joinCode = code;
+        Running = true;
         bot.hostMode = host;
         int n;
         bot.startAt = int.TryParse(Arg("-mpstart"), out n) ? n : 0;

@@ -1,0 +1,54 @@
+# 맞물린 톱니 한 쌍: 황동 큰 톱니(살 6개) + 강철 작은 톱니 + 녹슨 받침판
+# 정면 = -Y, 위 = +Z, 단위 = 미터. wheel과 pinion은 자기 축을 중심으로 돈다 (반대 방향, 24 : 10)
+m = 0.05
+z1 = 24
+z2 = 10
+h = 0.08
+cd = m * (z1 + z2) / 2
+ang = 35
+lift = 0.72
+px = cd * cos(ang * pi / 180)
+pz = lift + cd * sin(ang * pi / 180)
+
+def ring(n, r, off=0) = [(r * cos(2 * pi * (i + off) / n), r * sin(2 * pi * (i + off) / n), 0) for i in range(n)]
+# 눕혀서 만든 것을 맞물린 방향으로 돌리고, 앞(-Y)을 보게 세운다
+def stand(p) = p | rot(0, 0, ang) | rot(90, 0, 0) | move(0, 0, lift)
+
+# 큰 톱니: 살 사이를 둥글게 파고, 테와 축을 두껍게
+_window = cyl(0.125, 1, segs=24)
+_rim = pipe(0.50, 0.45, h + 0.03)
+_hub = cyl(0.15, h + 0.07, segs=32) | bevel(outer_rim, 0.015)
+_wheel = gear(z1, module=m, h=h, bore=0.05)
+  | cut(_window, at=ring(6, 0.30))
+  | add(_rim)
+  | add(_hub)
+  | cut(cyl(0.065, 1, segs=32))
+wheel = stand(_wheel)
+  | mat("Brass", color=(0.72, 0.52, 0.24), metallic=0.9, roughness=0.35)
+  | pivot((0, 0, lift))
+
+# 작은 톱니: 이 사이가 큰 톱니의 이와 맞도록 반 칸 돌린다
+_cap = cyl(0.12, h + 0.07, segs=24) | bevel(outer_rim, 0.012)
+_pinion = gear(z2, module=m, h=h, bore=0.04)
+  | add(_cap)
+  | cut(cyl(0.05, 1, segs=24))
+  | rot(0, 0, 180 / z2)
+  | move(cd, 0, 0)
+pinion = stand(_pinion)
+  | mat("Steel", color=(0.55, 0.58, 0.64), metallic=0.9, roughness=0.3)
+  | pivot((px, 0, pz))
+
+# 받침판과 두 축: 톱니 뒤(-Z)에
+_plate = cyl(0.27, 0.06, at=(0, 0, -0.15), segs=40)
+  | add(cyl(0.19, 0.06, at=(cd, 0, -0.15), segs=40))
+  | add(box(cd, 0.24, 0.06, at=(cd / 2, 0, -0.15)))
+_bolt = cyl(0.028, 0.03, segs=6, at=(0, 0, -0.11))
+_frame = _plate
+  | add(_bolt, at=[(0, 0.21, 0), (0, -0.21, 0), (-0.21, 0, 0), (cd + 0.14, 0, 0)])
+  | add(cyl(0.055, 0.28, at=(0, 0, -0.01), segs=32))
+  | add(cyl(0.042, 0.28, at=(cd, 0, -0.01), segs=24))
+frame = stand(_frame)
+  | mat("Rust", color=(0.36, 0.20, 0.13), metallic=0.5, roughness=0.75)
+clearance(wheel, pinion)
+clearance(wheel, frame)
+clearance(pinion, frame)
