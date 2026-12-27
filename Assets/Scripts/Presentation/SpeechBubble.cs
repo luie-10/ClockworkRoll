@@ -155,6 +155,18 @@ public static class EnemyBarks
         "…아파. 아직도 아프네.|…그래, 그게 나였지.",
         "…이제… 올라가…|…기억해 줘…");
 
+    private static readonly List<string>[] Gunslinger = Set(
+        "여섯 발이면 충분해.|바람이 없군. 좋아.|…화약 냄새가 그리웠지.",
+        "움직이지 마.|한 발!|마지막 한 발은 네 거다!",
+        "윽, 모자가…!|아직 두 발 남았어.",
+        "…탄이… 다 됐군…|…연기는… 하늘로 가지…");
+
+    private static readonly List<string>[] Shaman = Set(
+        "쉿. 방울이 먼저 들었어.|네 뒤에 하나 서 있네.|오늘은 누구를 달래 줄까.",
+        "울려라, 일곱 방울!|네 한을 네가 지고 가!|놀다 가자!",
+        "그 손, 저주받았어.|아야… 때린 건 너야.",
+        "…방울이… 멎었네…|…다음 굿은… 네가 해 줘…");
+
     private static readonly List<string>[] Stranger = Set(
         "……|여긴 지나갈 수 없다.|물이 차오른다…",
         "비켜라!|받아라!",
@@ -178,6 +190,8 @@ public static class EnemyBarks
         if (name.Contains("종")) return Bell;
         if (name.Contains("시계공")) return Clockmaker;
         if (name.Contains("이안")) return Hero;
+        if (name.Contains("초연")) return Gunslinger;
+        if (name.Contains("무령")) return Shaman;
         return Stranger;
     }
 }
@@ -232,10 +246,10 @@ public class SpeechBubble : MonoBehaviour
     {
         // 상자: 어두운 테두리 판 위에 종이색 판 (둥근 9-slice), 아래에 꼬리
         Vector2 guess = new Vector2(0.5f + LongestLine(line) * CharSize * 5.6f, 0.34f + (CountLines(line) - 1) * 0.3f);
-        edge = ProceduralSprites.WorldBox(transform, "Edge", guess + Vector2.one * 0.07f, Edge, 40);
-        box = ProceduralSprites.WorldBox(transform, "Box", guess, Paper, 41);
-        tailEdge = Tail("TailEdge", Edge, 40, 0.3f);
-        tail = Tail("Tail", Paper, 42, 0.22f);
+        edge = ProceduralSprites.WorldBox(transform, "Edge", guess + Vector2.one * 0.07f, Edge, 26);
+        box = ProceduralSprites.WorldBox(transform, "Box", guess, Paper, 27);
+        tailEdge = Tail("TailEdge", Edge, 26, 0.3f);
+        tail = Tail("Tail", Paper, 28, 0.22f);
 
         GameObject t = new GameObject("Text");
         t.transform.SetParent(transform, false);
@@ -255,7 +269,7 @@ public class SpeechBubble : MonoBehaviour
             text.font = font;
             textRenderer.sharedMaterial = font.material;
         }
-        textRenderer.sortingOrder = 43;
+        textRenderer.sortingOrder = 29;   // 이름표(25) 위, 맞물림 무대(31~) 아래
 
         Layout(guess);
         transform.localScale = Vector3.one * 0.6f;
@@ -306,9 +320,9 @@ public class SpeechBubble : MonoBehaviour
 
     void LateUpdate()
     {
-        // 이 유닛이 맞물리는 동안(머리 위에 주사위 판이 뜬 동안)은 말풍선을 잠깐 숨긴다.
-        // 그대로 두면 주사위 판의 태엽판 이름을 덮고, 판 위로 올리면 위쪽 "맞물림 승리" 띠를 덮었다. 그동안은 말할 시간도 흐르지 않는다
-        bool inClash = unit != null && ClashDiceDisplay.TryGetTop(unit, out _);
+        // 이 유닛이 맞물리는 동안(맞물림 무대에 태엽판이 선 동안)은 말풍선을 잠깐 숨긴다.
+        // 그대로 두면 위쪽의 무대와 "맞물림 승리" 띠를 덮는다. 그동안은 말할 시간도 흐르지 않는다
+        bool inClash = unit != null && ClashStage.Shows(unit);
         clashFade = Mathf.MoveTowards(clashFade, inClash ? 0f : 1f, Time.unscaledDeltaTime / 0.15f);
         if (!inClash) age += Time.deltaTime;
         bool inBattle = GameManager.Instance == null || GameManager.Instance.State == GameManager.GameState.Battle;

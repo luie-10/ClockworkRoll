@@ -5,13 +5,13 @@ using UnityEngine;
 /// 상태이상 아이콘 (에셋 없이 코드로 그린다). 주인공 그림(SpritePainter)과 같은 방식:
 /// PixelCanvas에 도형으로 그리고 → 덩어리 명암(Volume) → 색 있는 테두리(SoftOutline) → 어두운 판 위에 얹는다.
 ///   녹 = 녹슨 톱니 · 과열 = 불꽃 · 탄력 = 검 · 견고 = 방패 · 풀림 = 부러진 검
-///   균열 = 금 간 방패 · 정지 = 번개 · 철갑 = 리벳 박힌 쇠판
+///   균열 = 금 간 방패 · 정지 = 번개 · 철갑 = 리벳 박힌 쇠판 · 저주 = 못 박힌 짚인형
 /// 판의 테두리 색으로 종류를 구분한다: 이로운 상태 = 금색, 해로운 상태 = 보라, 녹/과열 = 주황, 철갑 = 쇠색.
 /// </summary>
 public static class StatusIcons
 {
-    /// <summary>아이콘 종류 (StatusType 6가지 + 녹 · 과열)</summary>
-    public enum Kind { Rust, Burn, Strength, Endurance, Feeble, Fragile, Paralysis, Plating }
+    /// <summary>아이콘 종류 (StatusType 6가지 + 녹 · 과열 · 저주)</summary>
+    public enum Kind { Rust, Burn, Strength, Endurance, Feeble, Fragile, Paralysis, Plating, Curse }
 
     public const int Size = 32;
 
@@ -28,7 +28,7 @@ public static class StatusIcons
         }
     }
 
-    /// <summary>녹 · 과열은 StatusType이 아니라 null</summary>
+    /// <summary>녹 · 과열 · 저주는 StatusType이 아니라 null</summary>
     public static StatusType? ToStatus(Kind k)
     {
         switch (k)
@@ -47,6 +47,7 @@ public static class StatusIcons
     {
         if (k == Kind.Rust) return "녹";
         if (k == Kind.Burn) return "과열";
+        if (k == Kind.Curse) return "저주";
         return DiceInfo.StatusName(ToStatus(k).Value);
     }
 
@@ -75,6 +76,7 @@ public static class StatusIcons
             case Kind.Paralysis: Bolt(glyph); break;
             case Kind.Burn:      Flame(glyph); break;
             case Kind.Plating:   Plate(glyph); break;
+            case Kind.Curse:     StrawDoll(glyph); break;
             default:             RustGear(glyph); break;
         }
 
@@ -94,6 +96,7 @@ public static class StatusIcons
             case Kind.Rust:      return new Color(0.85f, 0.5f, 0.25f);
             case Kind.Burn:      return new Color(1f, 0.5f, 0.2f);
             case Kind.Plating:   return new Color(0.62f, 0.77f, 0.88f);
+            case Kind.Curse:     return new Color(0.94f, 0.45f, 0.62f);
             default:             return new Color(0.75f, 0.55f, 1f);
         }
     }
@@ -263,6 +266,34 @@ public static class StatusIcons
             c.Ellipse(p.x - 0.4f, p.y + 0.4f, 1.1f, 1.1f, lit);
         }
         Finish(c);
+    }
+
+    /// <summary>저주 = 가슴에 못이 박힌 짚인형 (붉은 실로 묶었다)</summary>
+    private static void StrawDoll(PixelCanvas c)
+    {
+        Color straw = new Color(0.88f, 0.7f, 0.4f), lit = new Color(1f, 0.88f, 0.6f), dark = new Color(0.58f, 0.38f, 0.2f), red = new Color(0.85f, 0.16f, 0.3f);
+        c.Line(5f, 18f, 27f, 18f, 5f, straw);                     // 두 팔
+        c.Line(13f, 12f, 10f, 4f, 5f, straw);                     // 두 다리
+        c.Line(19f, 12f, 22f, 4f, 5f, straw);
+        c.Line(16f, 21f, 16f, 11f, 8f, straw);
+        c.Ellipse(16f, 25f, 5.2f, 4.8f, straw);
+        c.Clip = true;
+        c.Ellipse(14f, 26.5f, 2.4f, 2f, lit);
+        c.Line(5f, 16.4f, 12f, 16.4f, 1f, dark);                 // 짚 결
+        c.Line(20f, 16.4f, 27f, 16.4f, 1f, dark);
+        c.Line(14f, 20f, 13.5f, 11f, 1f, dark);
+        c.Line(12f, 11f, 9.5f, 4f, 1f, lit);
+        c.Line(20.5f, 11f, 22.5f, 4f, 1f, dark);
+        c.Rect(7, 15, 8, 21, red);                                   // 묶은 실
+        c.Rect(24, 15, 25, 21, red);
+        c.Rect(11, 20, 21, 21, red);
+        c.Rect(13, 25, 14, 26, SpritePainter.Ink);                   // 눈
+        c.Rect(18, 25, 19, 26, SpritePainter.Ink);
+        c.Clip = false;
+        Finish(c);
+        c.Line(16.5f, 15f, 22f, 20.5f, 1.8f, SpritePainter.SteelDark);   // 못
+        c.Ellipse(22.5f, 21f, 2.2f, 2.2f, SpritePainter.Steel);
+        c.Ellipse(16f, 14.5f, 1.8f, 1.8f, red);
     }
 
     /// <summary>녹 = 녹이 번진 톱니</summary>

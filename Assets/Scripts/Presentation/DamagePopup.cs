@@ -75,8 +75,8 @@ public class DamagePopup : MonoBehaviour
             shadow.font = font;
             shadowGO.GetComponent<MeshRenderer>().sharedMaterial = font.material;
         }
-        go.GetComponent<MeshRenderer>().sortingOrder = 31;
-        shadowGO.GetComponent<MeshRenderer>().sortingOrder = 30;
+        go.GetComponent<MeshRenderer>().sortingOrder = 39;   // 맞물림 무대(31~38)보다 위
+        shadowGO.GetComponent<MeshRenderer>().sortingOrder = 38;
 
         DamagePopup popup = go.AddComponent<DamagePopup>();
         popup.textMesh = tm;

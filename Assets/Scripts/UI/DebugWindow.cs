@@ -276,6 +276,7 @@ public class DebugWindow : MonoBehaviour
         StatusType? type = StatusIcons.ToStatus(kind);
         if (type.HasValue) u.AddStatus(type.Value, statusAmount, statusNextTurn);
         else if (kind == StatusIcons.Kind.Rust) u.AddRust(statusAmount, statusNextTurn);
+        else if (kind == StatusIcons.Kind.Curse) u.AddCurse(statusAmount);
         else u.AddBurn(statusAmount);   // 과열은 다음 턴 개념이 없다 (라운드마다 타고 식는다)
     }
 

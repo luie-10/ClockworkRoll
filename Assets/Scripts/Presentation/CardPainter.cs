@@ -131,6 +131,7 @@ public static class CardPainter
                 DiceDetail kind = i < dice.Count ? dice[i].diceDetail : DiceDetail.Guard;
                 Color col = DieColor(kind);
                 Glow(o, s * 1.55f, col, 0.2f);
+                if (Own(i < dice.Count ? dice[i] : null, card, o, s, rot, col)) continue;   // 총 · 방울 · 부적
                 switch (kind)
                 {
                     case DiceDetail.Slash:  Saber(o, s, rot, col); break;
@@ -144,6 +145,37 @@ public static class CardPainter
             EffectMotes(dice);
             Finish(rarity);
         }
+
+        /// <summary>효과가 고르는 물건: 탄을 쓰는 칸은 태엽총, 저주를 거는 칸은 방울이나 부적. 그렸으면 true</summary>
+        private bool Own(DiceData die, CardData card, Vector2 o, float s, float rot, Color col)
+        {
+            if (die == null)
+            {
+                if (card == null || !card.instant || card.instantEffects == null) return false;
+                bool gun = card.instantEffects.Exists(f => f != null && (f.effect == DiceEffectType.Reload || f.effect == DiceEffectType.Barrage));
+                bool rite = card.instantEffects.Exists(f => f != null && (f.effect == DiceEffectType.Curse || f.effect == DiceEffectType.CurseAll || f.effect == DiceEffectType.Ring));
+                if (gun) { Glow(o, s * 1.8f, GunGlow, 0.25f); Cylinder(o, s, rot, GunGlow); }
+                else if (rite) { Glow(o, s * 1.8f, CurseGlow, 0.25f); Talisman(o + Vector2.left * s * 1.15f, s * 0.72f, 14f + rot, CurseGlow); Talisman(o + Vector2.right * s * 1.15f, s * 0.72f, -14f + rot, CurseGlow); Bells(o, s, rot, CurseGlow); }
+                return gun || rite;
+            }
+            if (die.effects == null || die.diceType != DiceType.Attack) return false;
+            bool shot = false, butt = false, curse = false;
+            foreach (DiceEffect fx in die.effects)
+            {
+                if (fx == null) continue;
+                if (fx.effect == DiceEffectType.Shot) shot = true;
+                if (fx.effect == DiceEffectType.Empty) butt = true;
+                if (fx.effect == DiceEffectType.Curse || fx.effect == DiceEffectType.Grudge || fx.effect == DiceEffectType.Exorcise
+                    || fx.effect == DiceEffectType.Ring || fx.effect == DiceEffectType.Trance) curse = true;
+            }
+            if (shot || butt) { Rifle(o, s, rot, col, shot); return true; }
+            if (!curse || die.diceDetail == DiceDetail.Slash) return false;
+            if (die.diceDetail == DiceDetail.Blunt) Bells(o, s, rot, col);
+            else { Talisman(o + new Vector2(-s * 0.62f, -s * 0.12f), s * 0.8f, 20f + rot, col); Talisman(o + new Vector2(s * 0.3f, s * 0.05f), s, -12f + rot, col); }
+            return true;
+        }
+
+        private static readonly Color GunGlow = new Color(1f, 0.62f, 0.3f), CurseGlow = new Color(0.96f, 0.45f, 0.62f);
 
         /// <summary>주사위 하나 (DrawDie가 가운데 정사각형을 잘라 간다)</summary>
         public void PaintDie(DiceDetail kind)
@@ -467,6 +499,142 @@ public static class CardPainter
             }
         }
 
+        /// <summary>태엽총: 나무 개머리판 · 두 줄 총열 · 톱니 탄창. fire면 총구 불꽃, 아니면 거꾸로 쥐고 내리친다</summary>
+        private void Rifle(Vector2 o, float s, float rot, Color col, bool fire)
+        {
+            Vector2 d = Dir(fire ? 16f + rot : 232f + rot), up = new Vector2(-d.y, d.x);
+            if (up.y < 0f) up = -up;
+            float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+            Vector2 hub = o - d * s * 0.22f, muzzle = o + d * s * 1.18f;
+
+            // 개머리판
+            Vector2 heel = hub - d * s * 0.95f - up * s * 0.2f;
+            Sdf stock = Poly(new[] { hub + up * s * 0.12f, hub - up * s * 0.14f, heel - up * s * 0.22f, heel + up * s * 0.2f });
+            Shadow(stock, Mid(hub, heel), s * 0.8f, s);
+            Solid(stock, Mid(hub, heel), s * 0.8f, Wood, col * 0.5f, s * 0.08f, 0.35f);
+            Solid(Capsule(heel + up * s * 0.19f, heel - up * s * 0.21f, s * 0.045f), heel, s * 0.35f, Brass, col, s * 0.04f, 0.8f);
+
+            // 총열
+            Sdf lower = Capsule(hub - up * s * 0.06f, muzzle - d * s * 0.2f - up * s * 0.06f, s * 0.055f);
+            Sdf upper = Capsule(hub + up * s * 0.08f, muzzle + up * s * 0.08f, s * 0.075f);
+            Shadow(Union(lower, upper), Mid(hub, muzzle), s * 0.9f, s);
+            Solid(lower, Mid(hub, muzzle), s * 0.9f, BlueSteel * 0.75f, col, s * 0.05f, 0.7f);
+            Solid(upper, Mid(hub, muzzle), s * 0.9f, BlueSteel, col, s * 0.06f, 1f);
+            foreach (float k in new[] { 0.55f, 1f })
+            {
+                Vector2 b = Vector2.Lerp(hub, muzzle, k * 0.92f);
+                Solid(Box(b, new Vector2(s * 0.04f, s * 0.15f), ang, s * 0.02f), b, s * 0.22f, Brass, col, s * 0.03f, 0.8f);
+            }
+            Cylinder(hub + d * s * 0.08f, s * 0.42f, rot, col);
+
+            if (fire)
+            {
+                Vector2 f = muzzle + d * s * 0.2f + up * s * 0.08f;
+                Glow(f, s * 0.95f, new Color(1f, 0.6f, 0.25f), 0.55f);
+                for (int i = 0; i < 7; i++)
+                {
+                    Vector2 r = Rot(d, R(-52f, 52f));
+                    Stroke(new List<Vector2> { f, f + r * s * R(0.3f, 0.7f) }, s * 0.05f, s * 0.004f, new Color(1f, 0.82f, 0.45f), 0.9f, 0.05f, 1.4f, true);
+                }
+                Sparkle(f, s * 0.4f, new Color(1f, 0.95f, 0.8f), 0.95f);
+            }
+            else
+            {
+                Glow(heel - d * s * 0.12f, s * 0.6f, col, 0.35f);
+                for (int i = 0; i < 6; i++)
+                {
+                    Vector2 r = Rot(-d, R(-70f, 70f)), a = heel + r * s * R(0.12f, 0.22f);
+                    Stroke(new List<Vector2> { a, a + r * s * R(0.2f, 0.42f) }, s * 0.03f, s * 0.004f, Color.Lerp(col, Color.white, 0.4f), 0.85f, 0.1f, 1.2f, true);
+                }
+            }
+        }
+
+        /// <summary>여섯 발 톱니 탄창 (앞에서 본 모습)</summary>
+        private void Cylinder(Vector2 o, float s, float rot, Color col)
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                Vector2 t = o + Dir(rot + 30f + i * 60f) * s * 0.88f;
+                Solid(Box(t, new Vector2(s * 0.14f, s * 0.13f), rot + 30f + i * 60f, s * 0.04f), t, s * 0.25f, Brass * 0.8f, col, s * 0.05f, 0.8f);
+            }
+            Sdf body = Circle(o, s * 0.82f);
+            Shadow(body, o, s, s);
+            Solid(body, o, s * 0.9f, Brass, col, s * 0.16f, 0.9f);
+            for (int i = 0; i < 6; i++)
+            {
+                Vector2 c = o + Dir(rot + i * 60f + 90f) * s * 0.5f;
+                Solid(Circle(c, s * 0.19f), c, s * 0.24f, Ink * 1.6f, col * 0.4f, s * 0.04f, 0.2f);
+                Solid(Circle(c, s * 0.145f), c, s * 0.2f, new Color(0.95f, 0.78f, 0.45f), col, s * 0.05f, 1f);
+                Solid(Circle(c, s * 0.055f), c, s * 0.08f, new Color(0.62f, 0.32f, 0.2f), col, s * 0.03f, 0.6f);
+            }
+            Solid(Circle(o, s * 0.15f), o, s * 0.2f, BlueSteel, col, s * 0.08f, 1f);
+        }
+
+        /// <summary>일곱 방울: 놋방울 송이 · 자루 · 늘어진 오색 천 · 퍼지는 소리</summary>
+        private void Bells(Vector2 o, float s, float rot, Color col)
+        {
+            Vector2 d = Dir(62f + rot), side = new Vector2(-d.y, d.x), hub = o + d * s * 0.3f, foot = o - d * s * 0.78f;
+            for (int i = 0; i < 3; i++) Soft(Ring(hub, s * (0.92f + i * 0.24f), s * 0.018f), hub, s * 1.6f, col, 0.32f - i * 0.09f, s * 0.04f, true);
+
+            Color[] silk = { new Color(0.8f, 0.2f, 0.22f), new Color(0.93f, 0.74f, 0.28f), new Color(0.2f, 0.52f, 0.5f), new Color(0.95f, 0.92f, 0.85f), new Color(0.24f, 0.32f, 0.6f) };
+            for (int i = 0; i < silk.Length; i++)
+            {
+                List<Vector2> r = new List<Vector2>();
+                float lean = (i - 2) * 0.2f;
+                for (int k = 0; k <= 10; k++)
+                {
+                    float t = k / 10f;
+                    r.Add(foot + new Vector2((lean * t + Mathf.Sin(t * 5f + i) * 0.07f * t) * s - t * s * 0.15f, -t * s * (0.62f + (i % 2) * 0.12f)));
+                }
+                Stroke(r, s * 0.055f, s * 0.035f, silk[i], 0.95f, 0.85f, 1f, false);
+            }
+            Sdf stick = Capsule(foot, hub, s * 0.065f);
+            Shadow(stick, o, s, s);
+            Solid(stick, o, s, Brass * 0.75f, col, s * 0.05f, 0.7f);
+            Solid(Circle(foot, s * 0.1f), foot, s * 0.15f, Brass, col, s * 0.07f, 0.9f);
+            for (int i = 0; i < 7; i++)
+            {
+                Vector2 c = i == 6 ? hub : hub + Rot(d, i * 60f + 30f) * s * 0.4f;
+                Sdf bell = Circle(c, s * 0.225f);
+                Shadow(bell, c, s * 0.3f, s);
+                Solid(bell, c, s * 0.3f, Brass, col, s * 0.2f, 1f);
+                Soft(Capsule(c - side * s * 0.09f - Vector2.up * s * 0.09f, c + side * s * 0.02f - Vector2.up * s * 0.11f, s * 0.02f), c, s * 0.2f, Ink, 0.85f, 0.8f, false);
+            }
+            Sparkle(hub + d * s * 0.42f, s * 0.24f, Color.Lerp(Color.white, col, 0.3f), 0.8f);
+        }
+
+        /// <summary>부적: 누런 종이에 붉은 글씨, 아래 끝이 타들어 간다</summary>
+        private void Talisman(Vector2 o, float s, float tilt, Color col)
+        {
+            Color paper = new Color(0.93f, 0.78f, 0.4f), seal = new Color(0.72f, 0.1f, 0.13f);
+            Sdf sheet = Box(o, new Vector2(s * 0.42f, s * 0.88f), tilt, s * 0.03f);
+            Glow(L(o, s, tilt, 0f, -0.9f), s * 0.75f, col, 0.5f);
+            Shadow(sheet, o, s * 1.1f, s);
+            Solid(sheet, o, s * 1.1f, paper, col, s * 0.05f, 0.2f);
+            void Ink1(float x0, float y0, float x1, float y1, float w)
+            {
+                Vector2 a = L(o, s, tilt, x0, y0), b = L(o, s, tilt, x1, y1);
+                Soft(Capsule(a, b, s * w), Mid(a, b), (a - b).magnitude * 0.5f + s * 0.1f, seal, 0.9f, 1f, false);
+            }
+            Ink1(-0.26f, 0.68f, 0.26f, 0.68f, 0.03f);
+            Ink1(0f, 0.68f, 0f, -0.52f, 0.032f);
+            Ink1(-0.24f, 0.42f, 0.24f, 0.42f, 0.026f);
+            Ink1(-0.24f, 0.42f, -0.24f, 0.12f, 0.022f);
+            Ink1(0.24f, 0.42f, 0.24f, 0.12f, 0.022f);
+            Ink1(-0.24f, 0.12f, 0.24f, 0.12f, 0.026f);
+            Ink1(-0.27f, -0.12f, 0.27f, -0.12f, 0.028f);
+            Ink1(0f, -0.14f, -0.26f, -0.5f, 0.024f);
+            Ink1(0f, -0.14f, 0.26f, -0.5f, 0.024f);
+            // 타들어 가는 아래 끝
+            Vector2 e0 = L(o, s, tilt, -0.42f, -0.86f), e1 = L(o, s, tilt, 0.42f, -0.86f);
+            Soft(Capsule(e0, e1, s * 0.05f), Mid(e0, e1), s * 0.6f, Ink, 0.75f, s * 0.05f, false);
+            for (int i = 0; i < 5; i++)
+            {
+                Vector2 p = Vector2.Lerp(e0, e1, (i + 0.5f) / 5f);
+                Stroke(new List<Vector2> { p, p + new Vector2(R(-0.08f, 0.08f), R(0.2f, 0.42f)) * s }, s * 0.06f, s * 0.006f, Color.Lerp(col, Color.white, 0.35f), 0.8f, 0.05f, 1.4f, true);
+            }
+        }
+
         // ── 효과의 빛 ──
 
         private enum MoteKind { Fleck, Spark, Ring, Bolt, Ember }
@@ -535,6 +703,16 @@ public static class CardPainter
                 case DiceEffectType.DestroyNextDie: c = new Color(1f, 0.38f, 0.38f); kind = MoteKind.Spark; return;
                 case DiceEffectType.Overwind:
                 case DiceEffectType.Burn:           c = new Color(1f, 0.45f, 0.2f); kind = MoteKind.Ember; return;
+                case DiceEffectType.Shot:
+                case DiceEffectType.Empty:
+                case DiceEffectType.Reload:
+                case DiceEffectType.Barrage:        c = new Color(1f, 0.66f, 0.34f); kind = MoteKind.Ember; return;
+                case DiceEffectType.Curse:
+                case DiceEffectType.CurseAll:
+                case DiceEffectType.Grudge:
+                case DiceEffectType.Ring:
+                case DiceEffectType.Trance:
+                case DiceEffectType.Exorcise:       c = new Color(0.97f, 0.45f, 0.64f); kind = MoteKind.Ember; return;
                 case DiceEffectType.Resonance:      c = new Color(1f, 0.82f, 0.35f); kind = MoteKind.Ring; return;
                 case DiceEffectType.Strength:
                 case DiceEffectType.PowerNextDie:

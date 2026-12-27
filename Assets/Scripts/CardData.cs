@@ -103,7 +103,19 @@ public enum DiceEffectType
     // ── 물 (수유) ──
     Water,          // 물 긷기: 물 +n (플레이어만 — 물은 기력이 모자랄 때 대신 낼 수 있다)
     Torrent,        // 물살: [사용시] 물을 최대 n까지 쏟아 물 1당 이 태엽판 모든 칸 위력 +1 (플레이어만)
-    Tide            // 밀물: 굴릴 때 고인 물 2당 위력 +1, 최대 +n (물은 줄지 않는다)
+    Tide,           // 밀물: 굴릴 때 고인 물 2당 위력 +1, 최대 +n (물은 줄지 않는다)
+    // ── 탄 (초연) ──
+    Shot,           // 발사: 굴릴 때 탄 1발을 쓰고 위력 +n. 탄창의 마지막 탄이면 +2n, 탄이 없으면 그대로 (굴릴 때 적용)
+    Reload,         // 장전: 탄 +n (플레이어만)
+    Barrage,        // 난사: 남은 탄을 모두 쏴서 한 발에 피해 n
+    Empty,          // 빈 총: 탄이 없으면 위력 +n (굴릴 때 적용)
+    // ── 저주 (무령) ──
+    Curse,          // 저주: 상대에게 저주 n. 사라지지 않고, 5마다 모든 칸 위력 -1 (최대 -3). 쓰러지면 다른 적에게 옮겨 간다
+    CurseAll,       // 모든 적에게 저주 n
+    Grudge,         // 원념: 상대의 저주 3마다 위력 +1, 최대 +n (굴릴 때 적용)
+    Exorcise,       // 살풀이: 상대의 저주를 모두 거두고, 거둔 저주 x n 만큼 피해
+    Ring,           // 방울: 무령의 방울이 n개 울린다 (일곱이면 신내림)
+    Trance          // 신내림: 신내림 중이면 위력 +n (굴릴 때 적용)
 }
 
 [Serializable]
@@ -163,6 +175,16 @@ public class DiceEffect
             case DiceEffectType.Jackpot:        return $"[대박] 최댓값이면 위력 +{amount}";
             case DiceEffectType.DoubleOrNothing:return "[모 아니면 도] 두 배 또는 0";
             case DiceEffectType.Tide:           return $"[밀물] 위력 최대 +{amount}";
+            case DiceEffectType.Shot:           return $"[발사] 위력 +{amount}";
+            case DiceEffectType.Empty:          return $"[빈 총] 위력 +{amount}";
+            case DiceEffectType.Grudge:         return $"[원념] 위력 최대 +{amount}";
+            case DiceEffectType.Trance:         return $"[신내림] 위력 +{amount}";
+            case DiceEffectType.Reload:         what = $"장전 {amount}"; break;
+            case DiceEffectType.Barrage:        what = $"난사 (한 발에 피해 {amount})"; break;
+            case DiceEffectType.Curse:          what = $"저주 {amount}"; break;
+            case DiceEffectType.CurseAll:       what = $"모든 적에게 저주 {amount}"; break;
+            case DiceEffectType.Exorcise:       what = $"살풀이 x{amount}"; break;
+            case DiceEffectType.Ring:           what = $"방울 {amount}"; break;
             case DiceEffectType.Water:          what = $"물 +{amount}"; break;
             case DiceEffectType.Torrent:        what = $"물살 {amount}"; break;
             case DiceEffectType.CoinFlip:       what = $"동전 던지기 {amount}"; break;
@@ -186,7 +208,9 @@ public class DiceEffect
             || type == DiceEffectType.Combo || type == DiceEffectType.Unopposed
             || type == DiceEffectType.Dawn || type == DiceEffectType.Dusk
             || type == DiceEffectType.Gamble || type == DiceEffectType.Jackpot || type == DiceEffectType.DoubleOrNothing
-            || type == DiceEffectType.Tide;
+            || type == DiceEffectType.Tide
+            || type == DiceEffectType.Shot || type == DiceEffectType.Empty || type == DiceEffectType.Grudge
+            || type == DiceEffectType.Trance;
     }
 
     /// <summary>턴 단위로 남는 상태이상인가 (nextTurn 체크가 의미 있는 효과)</summary>

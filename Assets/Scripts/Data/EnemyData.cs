@@ -110,7 +110,7 @@ public enum EnemyTrait
     Nocturnal,  // 야행: 7~12시(밤) 칸에서 굴리면 위력 +n
     Martyr,     // 순교: 쓰러질 때 살아 있는 동료 모두 탄력 n
     Ambush,     // 매복: 맞서는 칸이 없으면(일방 공격) 위력 +n
-    Hex,        // 저주: 라운드 시작 시 상대에게 풀림 n
+    Hex,        // 액운: 라운드 시작 시 상대에게 풀림 n
     Glutton,    // 포식: 태엽판을 쓸 때마다 삼킨 태엽을 가시로 뱉어 피해 n. 쓴 태엽판은 사라지고, 다 뱉으면 홀쭉해져 굶는다
     Rewind      // 역행: 살아 있는 동안 시계가 거꾸로 돈다 (12시 → 1시). 여러 칸 태엽판은 마지막 칸부터
 }
@@ -170,7 +170,7 @@ public static class EnemyTypeInfo
             case EnemyTrait.Nocturnal:return "야행";
             case EnemyTrait.Martyr:   return "순교";
             case EnemyTrait.Ambush:   return "매복";
-            case EnemyTrait.Hex:      return "저주";
+            case EnemyTrait.Hex:      return "액운";   // 무령의 [저주]와 다른 것
             case EnemyTrait.Glutton:  return "포식";
             case EnemyTrait.Rewind:   return "역행";
             default:                  return "";

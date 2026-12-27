@@ -14,7 +14,9 @@ public enum SfxId
     // 효과
     Heal, Buff, Debuff, Rust, Overwind, Break, Corrupt, Death,
     // 결과
-    Victory, Defeat
+    Victory, Defeat,
+    // 캐릭터 (초연의 총 · 무령의 방울)
+    Gunshot, Reload, Bells
 }
 
 /// <summary>
@@ -393,6 +395,37 @@ public static class Sfx
                 w.Bell(t + 0.02f, Wave.Note(78) * w.Rand(0.996f, 1.004f), 0.22f, 0.8f);
                 w.Knock(0f, 2200f, 0.2f, 0.005f, 8f);
                 return w.Room(0.35f, 1.6f).Hall(0.5f, 1.4f).Compress(0.35f, 2.5f).Normalize(0.7f).Trim(0.4f);
+
+            // ── 캐릭터 ──
+            case SfxId.Gunshot:   // 태엽총: 공이가 때리고 → 화약이 터지고 → 골목이 되받아친다
+                w = new Wave(1.3f, seed);
+                w.Knock(0f, w.Jit(2600f, 0.06f), 0.4f, 0.004f, 10f);
+                w.Noise(0.006f, 0.02f, 7000f, 4200f, 0.7f, 1f, 0.006f, 0.0002f, Wave.HighPass);
+                w.Noise(0.006f, 0.26f, w.Jit(2600f, 0.1f), 260f, 0.7f, 1f, 0.05f, 0.0005f, Wave.LowPass);
+                w.Thump(0.006f, w.Jit(150f, 0.06f), 38f, 1.1f, 0.1f, 0.02f);
+                w.Noise(0.05f, 0.7f, 900f, 180f, 0.8f, 0.22f, 0.25f, 0.02f, Wave.LowPass);   // 멀어지는 메아리
+                return w.Saturate(3f).Room(0.35f, 1.3f).Hall(0.35f, 1.3f).Compress(0.28f, 3.5f).Normalize(0.88f).Trim(0.12f);
+
+            case SfxId.Reload:   // 장전: 탄이 미끄러져 들어가고 톱니 탄창이 한 칸 돌아 걸린다
+                w = new Wave(0.5f, seed);
+                w.Noise(0f, 0.06f, 1800f, 3600f, 3f, 0.35f, 0.03f, 0.005f);
+                w.Metal(0.06f, w.Jit(1500f, 0.06f), 0.35f, 0.06f, 1f);
+                w.Ratchet(0.11f, 4, 0.032f, 0.026f, w.Jit(2100f, 0.06f), 0.45f, 0.2f);
+                w.Knock(0.25f, w.Jit(620f, 0.06f), 0.9f, 0.018f, 7f);
+                w.Metal(0.251f, w.Jit(980f, 0.05f), 0.4f, 0.09f, 0.9f);
+                return w.Saturate(1.6f).Room(0.25f).Compress(0.32f, 2.5f).Normalize(0.6f).Trim();
+
+            case SfxId.Bells:   // 일곱 방울: 작은 놋방울이 우수수, 손목을 두 번 턴다
+                w = new Wave(1.2f, seed);
+                for (int shake = 0; shake < 2; shake++)
+                    for (int i = 0; i < 9; i++)
+                    {
+                        float at = shake * w.Jit(0.17f, 0.08f) + w.Rand(0f, 0.09f);
+                        w.Metal(at, w.Rand(2500f, 4300f), w.Rand(0.12f, 0.3f), w.Rand(0.06f, 0.14f), 1f);
+                        w.Knock(at, w.Rand(3000f, 5200f), 0.12f, 0.004f, 14f);
+                    }
+                w.Bell(0.02f, Wave.Note(76) * w.Rand(0.985f, 1.015f), 0.16f, 0.35f);   // 뒤에 깔리는 낮은 울림
+                return w.Room(0.3f, 1.2f).Hall(0.35f, 1.2f).Compress(0.32f, 2.5f).Normalize(0.52f).Trim(0.12f);
 
             default:   // Defeat — 패배: 낮은 종 하나가 멀리서 두 번, 그 사이 시계가 느려지다 멈춘다
                 w = new Wave(3.4f, seed);

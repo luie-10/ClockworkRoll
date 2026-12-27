@@ -54,6 +54,18 @@ public class ClockDial : MonoBehaviour
     /// <summary>시계가 진행 중이라 왼쪽 위로 올라가 있는가</summary>
     public static bool IsRunning { get { return instance != null && instance.running; } }
 
+    private static readonly Vector3[] corners = new Vector3[4];
+
+    /// <summary>시계가 돌며 왼쪽 위에 서 있을 때 화면에서 차지하는 자리 (0~1). 아직 옮겨 가는 중이면 false</summary>
+    public static bool TryGetRunRect(out Rect view)
+    {
+        view = default;
+        if (instance == null || instance.corner < 1f || Screen.width <= 0) return false;
+        ((RectTransform)instance.transform).GetWorldCorners(corners);   // 화면에 바로 그리는 캔버스라 픽셀 단위
+        view = Rect.MinMaxRect(corners[0].x / Screen.width, corners[0].y / Screen.height, corners[2].x / Screen.width, corners[2].y / Screen.height);
+        return true;
+    }
+
     private bool open, running, bodyHovered;
     private float focus;   // 0 = 카드 뒤, 1 = 화면 가운데
     private float corner;  // 0 = 카드 뒤, 1 = 왼쪽 위 (시계가 진행될 때)

@@ -48,6 +48,8 @@ public class KiGauge : MonoBehaviour
         instance.row.offsetMin = new Vector2(UITheme.S3, 0f);
         instance.row.offsetMax = new Vector2(-UITheme.S3, 0f);
 
+        AmmoGauge.Create(root);   // 탄창 (탄을 쓰는 캐릭터만 보인다)
+
         kiText.enabled = false;   // 숫자는 감춘다 (BattleManager는 계속 써 넣지만 보이지 않는다)
 
         // 글자 이름 대신: 패널에 마우스를 올리면 설명이 뜬다
@@ -64,6 +66,12 @@ public class KiGauge : MonoBehaviour
                $"<color={UITheme.HexKi}>●</color> 쓸 수 있음   <color={UITheme.HexMuted}>○</color> 이번 라운드에 씀   <color={UITheme.HexKi}>흐린 구슬</color> 다음 라운드에 더 받음" +
                (bm != null && bm.UsesWater
                    ? $"\n\n<b><color=#7fc8f0>물</color></b>  <color=#7fc8f0>{bm.Water} / {bm.MaxWater}</color>"
+                   : "") +
+               (bm != null && bm.UsesBullets
+                   ? $"\n\n<b><color=#ffb066>탄창</color></b>  <color=#ffb066>{bm.Bullets} / {bm.MaxBullets}</color>\n마지막 한 발은 [발사] 위력이 두 배. 빈 탄창으로 라운드를 맞으면 다시 가득 찬다."
+                   : "") +
+               (bm != null && bm.UsesBells
+                   ? $"\n\n<b><color=#f08fb0>일곱 방울</color></b>  <color=#f08fb0>{(bm.InTrance ? "신내림 중" : bm.TrancePending ? "다음 라운드 신내림" : $"{bm.Bells} / {bm.MaxBells}")}</color>\n저주를 걸 때마다 하나씩 울린다. 일곱이 다 울리면 한 라운드 동안 신내림: 모든 칸 위력 +1, 거는 저주 +2."
                    : "");
     }
 
@@ -83,6 +91,8 @@ public class KiGauge : MonoBehaviour
         int count = solid + pend + water;
         while (pips.Count < count) pips.Add(NewPip(pips.Count));
         for (int i = 0; i < pips.Count; i++) pips[i].rt.gameObject.SetActive(i < count);
+
+        row.offsetMax = new Vector2(-UITheme.S3 - AmmoGauge.Width(bm), 0f);
 
         // 크기: 칸이 많으면 줄인다
         float width = row.rect.width > 1f ? row.rect.width : 150f;

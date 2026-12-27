@@ -396,3 +396,6 @@ crashlytics-build.properties
 # Unity가 비정상 종료 때 만드는 씬 복구 사본
 /[Aa]ssets/_Recovery/
 /[Aa]ssets/_Recovery.meta
+
+# Gemini로 뽑은 삽화 원본 (게임에는 다듬은 것만 Assets/Resources/Illustrations로)
+ArtSource/

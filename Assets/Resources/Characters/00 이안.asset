@@ -30,6 +30,21 @@ MonoBehaviour:
     thrust: 0
     blunt: 0
   startingDeck: []
-  rewardCards: []
+  rewardCards:
+  - {fileID: 11400000, guid: d43918529a0a61c42aab9588bcce1e56, type: 2}
+  - {fileID: 11400000, guid: 6c277f785708d4242bb8fbf2cd97319d, type: 2}
+  - {fileID: 11400000, guid: a3e3be3b96f13ed41b745ec5b1332a27, type: 2}
+  - {fileID: 11400000, guid: 0f6dad352cd9f6044bd2897c1cabd61b, type: 2}
+  - {fileID: 11400000, guid: 95a3bdc0363b3b74bb225a50605ace74, type: 2}
+  - {fileID: 11400000, guid: e50489e7dfecc8e4b9ee0c7653555cb9, type: 2}
+  - {fileID: 11400000, guid: 2146eb89759d8644d98e5264b9479b55, type: 2}
+  - {fileID: 11400000, guid: b858c79966fcaf944a1e85360aae2ce9, type: 2}
+  - {fileID: 11400000, guid: 7f3e9489b25c81e4ba166ee6a435f2b4, type: 2}
+  exclusivePool: 0
   usesWater: 0
   maxWater: 6
+  usesBullets: 0
+  maxBullets: 6
+  usesBells: 0
+  maxBells: 7
+  curseOnHit: 0

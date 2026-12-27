@@ -456,7 +456,7 @@ public class MultiLobby : MonoBehaviour
         {
             CharacterData ch = all[i];
             if (ch == null) continue;
-            string label = string.IsNullOrEmpty(ch.epithet) ? ch.characterName : ch.characterName + $"\n<size=15>{ch.epithet}</size>";
+            string label = string.IsNullOrEmpty(ch.epithet) || w < 190f ? ch.characterName : ch.characterName + $"\n<size=15>{ch.epithet}</size>";
             Button b = UIBuilder.Button("Char " + ch.characterName, characterRow, label, UITheme.InkSolid, 21);
             Text t = b.GetComponentInChildren<Text>(true);
             if (t != null)

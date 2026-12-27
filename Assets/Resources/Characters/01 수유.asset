@@ -20,9 +20,9 @@ MonoBehaviour:
     \uBB3C\uC744 \uAE38\uC5B4 \uB450\uACE0, \uBD88 \xB7 \uBC14\uB78C \xB7 \uC5BC\uC74C
     \xB7 \uBC88\uAC1C \xB7 \uB545\uC758 \uC815\uB839\uC5D0\uAC8C \uD798\uC744 \uBE4C\uB824
     \uC2F8\uC6B4\uB2E4."
-  mechanic: "\uBB3C: \uB77C\uC6B4\uB4DC\uAC00 \uB05D\uB0A0 \uB54C \uC4F0\uC9C0
-    \uC54A\uC740 \uAE30\uB825\uC774 \uBB3C\uB85C \uACE0\uC778\uB2E4 (\uCD5C\uB300
-    6, \uC804\uD22C \uB3D9\uC548 \uB0A8\uB294\uB2E4).\n\uAE30\uB825\uC774 \uBAA8\uC790\uB77C\uBA74
+  mechanic: "\uBB3C: \uB77C\uC6B4\uB4DC\uAC00 \uB05D\uB0A0 \uB54C \uC4F0\uC9C0 \uC54A\uC740
+    \uAE30\uB825\uC774 \uBB3C\uB85C \uACE0\uC778\uB2E4 (\uCD5C\uB300 6, \uC804\uD22C
+    \uB3D9\uC548 \uB0A8\uB294\uB2E4).\n\uAE30\uB825\uC774 \uBAA8\uC790\uB77C\uBA74
     \uBAA8\uC790\uB780 \uB9CC\uD07C \uBB3C\uB85C \uB0B8\uB2E4.\n\uD0DC\uC5FD \uD0DC\uC5FD\uD310
     \uB300\uC2E0 \uC815\uB839 \uD0DC\uC5FD\uD310\uC744 \uC5BB\uB294\uB2E4 (\uD76C\uADC0\uB3C4\uC640
     \uC7A5\uC218\uB294 \uAC19\uB2E4)."
@@ -172,6 +172,20 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4a5b4331a0a00bf489587afdbfaffaf3, type: 2}
   - {fileID: 11400000, guid: 12f6030d85ee0cf419f20771dad667e4, type: 2}
   - {fileID: 11400000, guid: 056921471bb9456449a6c37404588087, type: 2}
+  - {fileID: 11400000, guid: 3f6b87f636defc44991d1bb9dec26800, type: 2}
+  - {fileID: 11400000, guid: e7e9c035c500bbb44a9e4021f63a547e, type: 2}
+  - {fileID: 11400000, guid: 0599c30dae00655419e9d009ef1490e4, type: 2}
+  - {fileID: 11400000, guid: 21ead0199596e18408f6d763a794d5f1, type: 2}
+  - {fileID: 11400000, guid: 481919ea7f423a3488edbf48cfa39f64, type: 2}
+  - {fileID: 11400000, guid: 0725384f1d0829444b8ff9dac7575902, type: 2}
+  - {fileID: 11400000, guid: 600740b5665ee93468b08c1e5c18ec0d, type: 2}
+  - {fileID: 11400000, guid: a721420574794644cbd93a8b710b86f4, type: 2}
+  - {fileID: 11400000, guid: 12aac40ce8724fa48adf673f0a2b60d2, type: 2}
   exclusivePool: 1
   usesWater: 1
   maxWater: 6
+  usesBullets: 0
+  maxBullets: 6
+  usesBells: 0
+  maxBells: 7
+  curseOnHit: 0

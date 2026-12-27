@@ -42,6 +42,16 @@ public class CharacterData : ScriptableObject
     public bool usesWater;
     [Tooltip("고일 수 있는 물의 최대치")]
     [Min(0)] public int maxWater = 6;
+    [Tooltip("탄창: 가득 찬 채로 싸움을 시작한다. [발사] 칸을 굴릴 때 한 발씩 쓰고, 빈 채로 라운드가 시작되면 다시 가득 찬다")]
+    public bool usesBullets;
+    [Tooltip("탄창에 들어가는 탄 수")]
+    [Min(1)] public int maxBullets = 6;
+    [Tooltip("일곱 방울: 저주를 걸 때마다 방울이 하나 울리고, 모두 울리면 한 라운드 동안 신내림")]
+    public bool usesBells;
+    [Tooltip("방울 수")]
+    [Min(1)] public int maxBells = 7;
+    [Tooltip("저주받은 몸: 이 캐릭터를 때린 상대에게 저주 n (0 = 없음)")]
+    [Min(0)] public int curseOnHit;
 
     // ─────────────────────────── 목록 ───────────────────────────
 

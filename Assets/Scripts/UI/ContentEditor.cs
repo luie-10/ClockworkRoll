@@ -482,7 +482,7 @@ public class ContentEditor : MonoBehaviour
         string[] names = chars.ConvertAll(c => c.characterName).ToArray();
         int at = Mathf.Max(0, chars.IndexOf(DeckCharacter(d)));
         Cycle(Row("캐릭터"), names, at, i => { d.character = names[i]; BuildList(); });
-        Note("캐릭터의 체력, 내성, 물(수유) 같은 성질을 씁니다. 대전에서는 두 사람의 체력이 같습니다.");
+        Note("캐릭터의 체력, 내성, 고유 규칙(물, 탄창, 저주)을 씁니다. 대전에서는 두 사람의 체력이 같습니다.");
 
         Section($"태엽판 ({d.cards.Count}/{DuelDeck.MaxCards}장)");
         if (d.cards.Count > 1)

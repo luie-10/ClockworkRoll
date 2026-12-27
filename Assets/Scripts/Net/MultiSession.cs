@@ -55,6 +55,7 @@ public static class MultiSession
 
     private const float NoticeSeconds = 4f;
     private static bool watching;
+    private static NetClient.Link lastLink;
     private static readonly Dictionary<string, bool> wasOnline = new Dictionary<string, bool>();
 
     private static void Watch(bool on)
@@ -66,12 +67,15 @@ public static class MultiSession
         if (on)
         {
             foreach (NetMember m in net.Members) if (m != null) wasOnline[m.id] = m.connected;
+            lastLink = net.Status;
             net.RosterChanged += OnRoster;
+            net.StatusChanged += OnStatus;
             net.Failed += OnFailed;
         }
         else
         {
             net.RosterChanged -= OnRoster;
+            net.StatusChanged -= OnStatus;
             net.Failed -= OnFailed;
         }
     }
@@ -89,6 +93,18 @@ public static class MultiSession
             if (m.seat == net.Seat || before == m.connected) continue;
             Notice(m.connected ? $"{m.name}의 연결이 돌아왔다" : $"{m.name}의 연결이 끊겼다");
         }
+    }
+
+    /// <summary>내 연결: 방장에게서 끊겨 다시 잇는 중 · 다시 이어짐 (방장 자신은 끊기지 않는다)</summary>
+    private static void OnStatus()
+    {
+        NetClient net = NetClient.Instance;
+        if (!Active || net == null) return;
+        NetClient.Link now = net.Status;
+        if (now == lastLink) return;
+        if (now == NetClient.Link.Reconnecting) Notice("방장과의 연결이 끊겼다. 다시 잇는 중");
+        else if (now == NetClient.Link.Online && lastLink == NetClient.Link.Reconnecting) Notice("방장과 다시 이어졌다");
+        lastLink = now;
     }
 
     /// <summary>방이 끝났다 (방장이 나갔다 · 방장에게 닿지 못한다)</summary>

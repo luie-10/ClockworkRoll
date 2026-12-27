@@ -167,6 +167,8 @@ public static class DiceInfo
             list.Add(new StatusEntry { kind = StatusIcons.Kind.Rust, name = "녹", hex = "#d98040", now = u.Rust, next = u.PendingRust });
         if (u.Burn > 0)
             list.Add(new StatusEntry { kind = StatusIcons.Kind.Burn, name = "과열", hex = "#ff8033", now = u.Burn });
+        if (u.Curse > 0)
+            list.Add(new StatusEntry { kind = StatusIcons.Kind.Curse, name = "저주", hex = "#f08fb0", now = u.Curse });
 
         foreach (StatusType t in (StatusType[])System.Enum.GetValues(typeof(StatusType)))
         {
@@ -215,6 +217,16 @@ public static class DiceInfo
             case DiceEffectType.Water:          return "<color=#7fc8f0>물</color>: 수유만의 자원 (최대 6, 전투 동안 남는다). 쓰지 않은 기력이 라운드 끝에 물로 고이고, 기력이 모자라면 물로 대신 낸다";
             case DiceEffectType.Torrent:        return "<color=#7fc8f0>물살</color>: 쓸 때 고인 물을 n까지 쏟아, 물 1당 이 태엽판의 모든 칸 위력 +1";
             case DiceEffectType.Tide:           return "<color=#7fc8f0>밀물</color>: 굴릴 때 고인 물 2당 이 칸 위력 +1 (최대 +n). 물은 줄지 않는다";
+            case DiceEffectType.Shot:           return "<color=#ffb066>발사</color>: 굴릴 때 탄 1발을 쓰고 위력 +n. 탄창의 마지막 한 발이면 두 배, 탄이 없으면 그대로 굴린다";
+            case DiceEffectType.Reload:         return "<color=#ffb066>장전</color>: 탄 +n (최대 6발). 빈 탄창으로 라운드를 맞으면 저절로 가득 찬다";
+            case DiceEffectType.Barrage:        return "<color=#ffb066>난사</color>: 남은 탄을 모두 쏴서 한 발에 피해 n";
+            case DiceEffectType.Empty:          return "<color=#ffb066>빈 총</color>: 탄이 한 발도 없으면 이 칸 위력 +n";
+            case DiceEffectType.Curse:          return "<color=#f08fb0>저주</color>: 사라지지 않고 쌓인다. 저주 5마다 모든 칸 위력 -1 (최대 -3). 저주받은 채 쓰러지면 다른 적에게 옮겨 간다";
+            case DiceEffectType.CurseAll:       return "<color=#f08fb0>저주</color>: 사라지지 않고 쌓인다. 저주 5마다 모든 칸 위력 -1 (최대 -3). 저주받은 채 쓰러지면 다른 적에게 옮겨 간다";
+            case DiceEffectType.Grudge:         return "<color=#f08fb0>원념</color>: 상대의 저주 3마다 이 칸 위력 +1 (최대 +n)";
+            case DiceEffectType.Exorcise:       return "<color=#f08fb0>살풀이</color>: 상대의 저주를 모두 거두고, 거둔 저주 x n 만큼 피해";
+            case DiceEffectType.Ring:           return "<color=#f08fb0>방울</color>: 무령의 방울이 n개 울린다. 저주를 걸 때도 하나씩 울리고, 일곱이 다 울리면 신내림";
+            case DiceEffectType.Trance:         return "<color=#f08fb0>신내림</color>: 신내림 중이면 이 칸 위력 +n. 신내림은 한 라운드 동안 무령의 모든 칸 위력 +1, 거는 저주 +2";
             default:                            return null;
         }
     }

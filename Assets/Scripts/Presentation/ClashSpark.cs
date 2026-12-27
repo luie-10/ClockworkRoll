@@ -12,7 +12,7 @@ public static class ClashSpark
     private static Material sparkMaterial;
 
     /// <summary>position에서 color 색 불꽃을 count개 터뜨린다.</summary>
-    public static void Burst(Vector3 position, Color color, int count = 18, float speed = 4f)
+    public static void Burst(Vector3 position, Color color, int count = 18, float speed = 4f, int order = 21)
     {
         count = Mathf.Max(3, Mathf.RoundToInt(count * GraphicsOptions.EffectScale));   // 설정의 '충격 이펙트' 양
         GameObject go = new GameObject("ClashSpark");
@@ -63,7 +63,7 @@ public static class ClashSpark
         psr.renderMode = ParticleSystemRenderMode.Stretch;   // 날아가는 방향으로 늘어난 불티
         psr.velocityScale = 0.07f;
         psr.lengthScale = 1.6f;
-        psr.sortingOrder = 21;
+        psr.sortingOrder = order;
         psr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         psr.sharedMaterial = GetMaterial();
 
@@ -71,7 +71,7 @@ public static class ClashSpark
 
         // 터지는 자리의 짧은 빛 번짐
         float glow = Mathf.Clamp(count / 18f, 0.5f, 1.6f);
-        FxQuad.Spawn(ImpactFX.GlowTexture(), position, color, 0.18f, Vector2.one * 1.3f * glow, Vector2.one * 0.4f * glow);
+        FxQuad.Spawn(ImpactFX.GlowTexture(), position, color, 0.18f, Vector2.one * 1.3f * glow, Vector2.one * 0.4f * glow).Order = order - 1;
     }
 
     private static Material GetMaterial()

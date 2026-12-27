@@ -22,6 +22,10 @@ public class BattleSeat
     public int battleMaxKi;        // 이번 전투 동안만 늘어난 최대 기력
     public int baseMaxKi = 3;      // 부품으로 늘어난 최대 기력 (내 자리는 GameManager 값을 쓴다)
     public int water;              // 고인 물 (수유)
+    public int bullets;            // 탄창에 남은 탄 (초연)
+    public int bells;              // 울린 방울 (무령)
+    public bool trance;            // 신내림 중 (이번 라운드)
+    public bool trancePending;     // 방울이 다 울렸다: 다음 라운드에 신내림
 
     // 동료 자리를 세울 때 넘기는 것 (내 자리는 GameManager의 것을 쓴다)
     public List<DeckEntry> deck = new List<DeckEntry>();
@@ -36,6 +40,13 @@ public class BattleSeat
     public bool Alive { get { return unit != null && unit.IsAlive; } }
     public bool UsesWater { get { return character != null && character.usesWater; } }
     public int MaxWater { get { return UsesWater ? Mathf.Max(1, character.maxWater) : 0; } }
+
+    public bool UsesBullets { get { return character != null && character.usesBullets; } }
+    public int MaxBullets { get { return UsesBullets ? Mathf.Max(1, character.maxBullets) : 0; } }
+    public bool UsesBells { get { return character != null && character.usesBells; } }
+    public int MaxBells { get { return UsesBells ? Mathf.Max(1, character.maxBells) : 0; } }
+    /// <summary>나를 때린 상대에게 거는 저주 (무령)</summary>
+    public int CurseOnHit { get { return character != null ? Mathf.Max(0, character.curseOnHit) : 0; } }
 
     public int MaxKi
     {

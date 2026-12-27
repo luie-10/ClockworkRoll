@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64319ab3dd94be547b66c1346fc27ddd, type: 3}
+  m_Name: "\uC800\uC2B9\uAE38"
+  m_EditorClassIdentifier: Assembly-CSharp::CardData
+  cardName: "\uC800\uC2B9\uAE38"
+  cardArt: {fileID: 21300000, guid: 17f15e24ff8e47da93e28dcbf51d2df7, type: 3}
+  rarity: 4
+  cost: 4
+  requireTension: 2
+  exhaust: 1
+  innate: 0
+  instant: 0
+  instantEffects: []
+  cardDescription: 
+  diceList:
+  - diceName: 
+    diceType: 0
+    diceDetail: 0
+    minRoll: 6
+    maxRoll: 10
+    diceEffectDescription: "[\uC2E0\uB0B4\uB9BC] \uC704\uB825\_+4\n[\uC801\uC911\uC2DC]
+      \uC800\uC8FC\_8"
+    effects:
+    - trigger: 0
+      effect: 46
+      amount: 4
+      nextTurn: 0
+    - trigger: 0
+      effect: 41
+      amount: 8
+      nextTurn: 0
+  - diceName: 
+    diceType: 0
+    diceDetail: 1
+    minRoll: 6
+    maxRoll: 10
+    diceEffectDescription: "[\uC6D0\uB150] \uC704\uB825 \uCD5C\uB300\_+8"
+    effects:
+    - trigger: 0
+      effect: 43
+      amount: 8
+      nextTurn: 0
+  - diceName: 
+    diceType: 0
+    diceDetail: 2
+    minRoll: 6
+    maxRoll: 10
+    diceEffectDescription: "[\uC801\uC911\uC2DC] \uC0B4\uD480\uC774 x2"
+    effects:
+    - trigger: 0
+      effect: 44
+      amount: 2
+      nextTurn: 0

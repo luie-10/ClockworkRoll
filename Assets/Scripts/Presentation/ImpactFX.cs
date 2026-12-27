@@ -75,6 +75,19 @@ public static class ImpactFX
         Dust(Ground(pos), side, big ? 12 : 6);
     }
 
+    /// <summary>총구 불꽃과 날아가는 탄의 빛줄기. big = 탄창의 마지막 한 발</summary>
+    public static void Gunshot(Vector3 chest, Vector3 target, Color color, bool big)
+    {
+        float side = ScreenSide(target, chest), k = GraphicsOptions.FlashScale, power = big ? 1.5f : 1f;
+        Vector3 muzzle = chest + CameraRight() * (0.75f * side);
+        FxQuad.Spawn(StarTexture(), muzzle, Dim(HotWhite, k), 0.12f, new Vector2(1.5f, 1.1f) * power, new Vector2(0.5f, 0.3f), Random.Range(-12f, 12f));
+        FxQuad.Spawn(GlowTexture(), muzzle, Dim(color, k), 0.2f, Vector2.one * 1.5f * power, Vector2.one * 0.6f);
+        float reach = Mathf.Max(1.6f, Vector3.Distance(muzzle, target) * 2f);
+        FxQuad.Spawn(StreakTexture(), Vector3.Lerp(muzzle, target, 0.5f), color, 0.16f, new Vector2(0.8f, 0.22f) * power, new Vector2(reach, 0.06f));
+        if (big) FxQuad.Spawn(RingTexture(), muzzle, color, 0.3f, Vector2.one * 0.3f, Vector2.one * 2.4f);
+        FxLight.Spawn(muzzle, color, 3f * k * power, 7f, 0.12f);
+    }
+
     /// <summary>막음 / 회피 (지켜낸 쪽 앞에 뜨는 고리)</summary>
     public static void Guard(Vector3 pos, Color color)
     {
@@ -315,6 +328,9 @@ public class FxQuad : MonoBehaviour
     private float life, age, roll, rollSpeed;
     private bool flat;
 
+    /// <summary>그리는 순서 (기본 20)</summary>
+    public int Order { set { meshRenderer.sortingOrder = value; } }
+
     /// <summary>
     /// roll = 화면 안에서 돌린 각도(도), rollSpeed = 초당 회전(도).
     /// flat = true면 카메라를 보지 않고 바닥에 눕는다 (바닥을 타고 퍼지는 충격파).
@@ -331,7 +347,7 @@ public class FxQuad : MonoBehaviour
         fx.meshRenderer.sharedMaterial = ImpactFX.AdditiveMaterial();
         fx.meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         fx.meshRenderer.receiveShadows = false;
-        fx.meshRenderer.sortingOrder = 20;   // 캐릭터 위, 숫자 팝업(30) 아래
+        fx.meshRenderer.sortingOrder = 20;   // 캐릭터 위, 숫자 팝업(38) 아래
 
         fx.texture = tex;
         fx.color = color;

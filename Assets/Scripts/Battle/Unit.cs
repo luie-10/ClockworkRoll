@@ -215,6 +215,27 @@ public class Unit : MonoBehaviour
         Burn /= 2;
     }
 
+    /// <summary>
+    /// 저주 — 라운드가 지나도 사라지지 않는다. CurseStep마다 모든 칸 위력 -1 (최대 -MaxCursePenalty).
+    /// 저주를 안고 쓰러지면 같은 편의 다른 하나에게 옮겨 간다 (BattleManager.PassCurse).
+    /// </summary>
+    public int Curse { get; private set; }
+    public const int CurseStep = 5, MaxCursePenalty = 3;
+    public int CursePenalty { get { return Mathf.Min(MaxCursePenalty, Curse / CurseStep); } }
+
+    public void AddCurse(int amount)
+    {
+        if (IsAlive && amount > 0) Curse += amount;
+    }
+
+    /// <summary>저주를 모두 거둔다. 거둔 양을 돌려준다</summary>
+    public int TakeCurse()
+    {
+        int had = Curse;
+        Curse = 0;
+        return had;
+    }
+
     /// <summary>녹이 반영된 주사위 최댓값</summary>
     public int RustedMax(DiceData die)
     {
@@ -245,6 +266,7 @@ public class Unit : MonoBehaviour
         Rust = 0;
         PendingRust = 0;
         Burn = 0;
+        Curse = 0;
         Array.Clear(status, 0, status.Length);
         Array.Clear(pendingStatus, 0, pendingStatus.Length);
     }

@@ -4,10 +4,11 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 캐릭터 선택 — 모드 고르기(ModeSelect)의 [무한 모드]를 누르면, 고를 캐릭터가 둘 이상일 때 뜬다.
-///   캐릭터마다 한 판: 서 있는 그림 · 이름 · 한 줄 · 소개 · 고유 규칙 · 체력과 시작 덱.
-///   판을 누르면 고르고, [이 캐릭터로 시작] (또는 Enter)으로 들어간다. Esc · [뒤로] = 모드 고르기.
+/// 캐릭터 선택: 모드 고르기의 [무한 모드]를 누르면, 고를 캐릭터가 둘 이상일 때 뜬다.
+///   오른쪽에 큰 삽화, 왼쪽에 이름 · 한 줄 · 숫자 · 소개 · 고유 규칙, 아래 가운데에 얼굴 버튼 줄.
+///   얼굴을 누르면 고르고, 고른 얼굴을 다시 누르거나 [시작] (Enter)으로 들어간다. Esc · [뒤로] = 모드 고르기.
 ///   ← → (A D) 로도 고른다. 지난번에 고른 캐릭터를 기억한다.
+///   삽화는 Resources/Illustrations/(이름).png. 없으면 전투 그림을 크게 띄운다.
 /// </summary>
 public class CharacterSelect : MonoBehaviour
 {
@@ -15,14 +16,30 @@ public class CharacterSelect : MonoBehaviour
     public static bool IsOpen { get { return instance != null && instance.gameObject.activeSelf; } }
 
     private const string LastKey = "endless.character";
+    private const float SwapTime = 0.24f;
 
     private readonly List<CharacterData> roster = new List<CharacterData>();
-    private readonly List<Image> frames = new List<Image>();
-    private readonly List<Image> plates = new List<Image>();
+    private readonly List<Image> faceFrames = new List<Image>();
+    private readonly List<Image> faces = new List<Image>();
+    private readonly List<Sprite> arts = new List<Sprite>();         // 삽화 원본 (얼굴 버튼에 쓴다)
+    private readonly List<Sprite> backdrops = new List<Sprite>();    // 흐리게 만든 오른쪽 배경
+    private readonly List<Illustrator.CharacterArt> bodies = new List<Illustrator.CharacterArt>();
+    private static readonly Illustrator.Pose[] ShowPoses = { Illustrator.Pose.Slash, Illustrator.Pose.Thrust, Illustrator.Pose.Blunt, Illustrator.Pose.Guard, Illustrator.Pose.Evade };
+    private Image body;
+    private RectTransform bodyRect;
+    private Vector2 bodyHome;
+    private float poseAt = -10f;
+    private int poseIndex;
+    private Illustrator.Pose pose = Illustrator.Pose.Idle;
+    private const float BodyScale = 6f;
     private Action<CharacterData> onPick;
-    private Text startLabel;
-    private int selected;
-    private float openedAt;
+    private Image art, ruleBar, rule;
+    private RectTransform artRect, infoRect;
+    private CanvasGroup infoGroup;
+    private Text nameText, epithetText, statsText, descText, ruleText, startLabel;
+    private Vector2 artHome, infoHome;
+    private int selected = -1;
+    private float openedAt, swapAt = -10f;
 
     /// <summary>parent(시작 화면 바탕) 위에 띄운다. 고르면 onPick(캐릭터)</summary>
     public static void Open(Transform parent, Action<CharacterData> onPick)
@@ -32,6 +49,7 @@ public class CharacterSelect : MonoBehaviour
         instance.openedAt = Time.unscaledTime;
         string last = PlayerPrefs.GetString(LastKey, "");
         int found = instance.roster.FindIndex(c => c.characterName == last);
+        instance.selected = -1;
         instance.Select(found >= 0 ? found : 0);
         instance.gameObject.SetActive(true);
         instance.transform.SetAsLastSibling();
@@ -44,6 +62,18 @@ public class CharacterSelect : MonoBehaviour
 
     void Update()
     {
+        // 바꿀 때: 삽화는 오른쪽에서 밀려 들어오고, 글은 살짝 아래에서 떠오른다
+        float t = Mathf.Clamp01((Time.unscaledTime - swapAt) / SwapTime);
+        float e = 1f - (1f - t) * (1f - t) * (1f - t);
+        if (artRect != null)
+        {
+            artRect.anchoredPosition = artHome + new Vector2((1f - e) * 90f, 0f);
+            art.color = new Color(1f, 1f, 1f, e);
+            infoRect.anchoredPosition = infoHome + new Vector2(0f, -(1f - e) * 14f);
+            infoGroup.alpha = Mathf.Clamp01(t * 1.6f);
+            AnimateBody(e);
+        }
+
         if (Time.unscaledTime - openedAt < 0.2f) return;   // 무한 모드를 누른 Enter가 바로 넘기지 않게
         if (Input.GetKeyDown(KeyCode.Escape)) { Close(); return; }
         if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A)) Select((selected + roster.Count - 1) % roster.Count);
@@ -54,22 +84,48 @@ public class CharacterSelect : MonoBehaviour
     private void Select(int index)
     {
         if (roster.Count == 0) return;
-        if (index != selected && gameObject.activeSelf) Sfx.Play(SfxId.CardHover);
-        selected = Mathf.Clamp(index, 0, roster.Count - 1);
+        index = Mathf.Clamp(index, 0, roster.Count - 1);
+        if (index == selected) return;
+        if (selected >= 0 && gameObject.activeSelf) Sfx.Play(SfxId.CardHover);
+        selected = index;
+        swapAt = Time.unscaledTime;
+
+        CharacterData ch = roster[index];
+        Color theme = ch.themeColor;
         for (int i = 0; i < roster.Count; i++)
         {
-            bool on = i == selected;
-            Color theme = roster[i].themeColor;
-            frames[i].color = on ? theme : UITheme.Alpha(theme, 0.25f);
-            plates[i].color = on ? Color.Lerp(UITheme.InkSolid, theme, 0.1f) : UITheme.InkSolid;
-            frames[i].transform.localScale = Vector3.one * (on ? 1f : 0.96f);
+            bool on = i == index;
+            faceFrames[i].color = on ? roster[i].themeColor : UITheme.Line;
+            faces[i].color = on ? Color.white : new Color(0.55f, 0.55f, 0.6f, 1f);
+            RectTransform fr = faceFrames[i].rectTransform;
+            fr.localScale = Vector3.one * (on ? 1.08f : 1f);
+            fr.anchoredPosition = new Vector2(fr.anchoredPosition.x, on ? 56f : 48f);
         }
-        if (startLabel != null) startLabel.text = $"{roster[selected].characterName}{Euro(roster[selected].characterName)} 시작";
+
+        art.sprite = backdrops[index];
+        poseIndex = 0;
+        poseAt = Time.unscaledTime + 0.3f;   // 고르고 잠시 뒤 한 번 휘두른다
+        nameText.text = ch.characterName;
+        nameText.color = theme;
+        epithetText.text = ch.epithet;
+        int deckCount = ch.startingDeck != null && ch.startingDeck.Count > 0 ? ch.startingDeck.Count
+                      : GameManager.Instance != null && GameManager.Instance.story != null ? GameManager.Instance.story.startingDeck.Count : 0;
+        string m = UITheme.HexMuted;
+        statsText.text = $"<color={m}>체력</color>  {ch.maxHp}      <color={m}>시작 태엽판</color>  {deckCount}장      <color={m}>내성</color>  {Resist(ch.resistance)}";
+        descText.text = ch.description;
+        ruleBar.color = theme;
+        ruleText.text = $"<b><color={UITheme.Hex(theme)}>고유 규칙</color></b>\n{ch.mechanic}";
+        // 소개 길이에 맞춰 규칙 판을 바로 아래에 붙이고, 판 높이는 글에 맞춘다
+        float descH = Mathf.Min(descText.preferredHeight, 220f);
+        Vector2 dp = descText.rectTransform.anchoredPosition;
+        rule.rectTransform.anchoredPosition = new Vector2(0f, dp.y - descH - 32f);
+        rule.rectTransform.sizeDelta = new Vector2(640f, ruleText.preferredHeight + 36f);
+        if (startLabel != null) startLabel.text = $"{ch.characterName}{Euro(ch.characterName)} 시작";
     }
 
     private void Confirm()
     {
-        if (roster.Count == 0) return;
+        if (roster.Count == 0 || selected < 0) return;
         CharacterData pick = roster[selected];
         try { PlayerPrefs.SetString(LastKey, pick.characterName); PlayerPrefs.Save(); } catch { }
         Sfx.Play(SfxId.Click);
@@ -88,100 +144,289 @@ public class CharacterSelect : MonoBehaviour
 
         CharacterSelect cs = scrim.gameObject.AddComponent<CharacterSelect>();
         cs.roster.AddRange(CharacterData.All);
+        foreach (CharacterData ch in cs.roster)
+        {
+            Sprite full = LoadArt(ch);
+            cs.arts.Add(full);
+            cs.backdrops.Add(Backdrop(full, ch.themeColor));
+            cs.bodies.Add(Illustrator.Character(ch.characterName, Color.white));
+        }
+        Transform root = scrim.transform;
+        Vector2 br = new Vector2(1f, 0f);
 
-        Vector2 top = new Vector2(0.5f, 1f);
-        Text head = UIBuilder.Label("Heading", scrim.transform, "무한 모드 캐릭터 선택", 46, UITheme.Brass, TextAnchor.MiddleCenter);
-        head.fontStyle = FontStyle.Bold;
-        UIBuilder.Place(head.rectTransform, top, top, top, new Vector2(0f, -56f), new Vector2(1200f, 64f));
-        Text sub = UIBuilder.Label("Sub", scrim.transform, "", 22, UITheme.TextMuted, TextAnchor.MiddleCenter);
-        UIBuilder.Place(sub.rectTransform, top, top, top, new Vector2(0f, -112f), new Vector2(1200f, 32f));
+        // 오른쪽: 삽화를 흐리게, 왼쪽 끝은 대각선으로 자른 배경
+        cs.artRect = UIBuilder.Rect("Art", root);
+        cs.artRect.anchorMin = new Vector2(0.3f, 0f);
+        cs.artRect.anchorMax = new Vector2(1f, 1f);
+        cs.artRect.pivot = new Vector2(1f, 0.5f);
+        cs.artRect.sizeDelta = Vector2.zero;
+        cs.artHome = Vector2.zero;
+        cs.art = cs.artRect.gameObject.AddComponent<Image>();
+        cs.art.raycastTarget = false;
 
-        const float cardW = 560f, cardH = 720f, gap = 48f;
+        // 가운데: 실제 전투 모습 (발밑 그림자 + 크게 키운 캐릭터)
+        Vector2 bc = new Vector2(0.5f, 0f);
+        Image shadow = UIBuilder.Rect("FloorShadow", root).gameObject.AddComponent<Image>();
+        shadow.sprite = Blob();
+        shadow.color = new Color(0f, 0f, 0f, 0.55f);
+        shadow.raycastTarget = false;
+        UIBuilder.Place(shadow.rectTransform, bc, bc, new Vector2(0.5f, 0.5f), new Vector2(190f, 196f), new Vector2(340f, 48f));
+        cs.bodyRect = UIBuilder.Rect("Body", root);
+        cs.bodyHome = new Vector2(190f, 186f);
+        UIBuilder.Place(cs.bodyRect, bc, bc, bc, cs.bodyHome, new Vector2(96f * BodyScale, 128f * BodyScale));
+        cs.body = cs.bodyRect.gameObject.AddComponent<Image>();
+        cs.body.raycastTarget = true;
+        Button bodyButton = cs.body.gameObject.AddComponent<Button>();
+        bodyButton.transition = Selectable.Transition.None;
+        bodyButton.onClick.AddListener(() => { cs.poseIndex++; cs.poseAt = Time.unscaledTime; Sfx.Play(SfxId.CardHover); });
+
+        // 아래 띠: 버튼과 얼굴 줄이 그림 위에서도 읽히게
+        Image band = UIBuilder.Panel("Band", root, UITheme.Alpha(UITheme.Backdrop, 0.88f), false);
+        band.sprite = null;
+        UIBuilder.Place(band.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 176f));
+        band.raycastTarget = false;
+        Image bandLine = UIBuilder.Panel("BandLine", band.transform, UITheme.Line, false);
+        bandLine.sprite = null;
+        UIBuilder.Place(bandLine.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 2f));
+
+        // 왼쪽 글 묶음
+        Vector2 tl = new Vector2(0f, 1f);
+        cs.infoRect = UIBuilder.Rect("Info", root);
+        cs.infoHome = new Vector2(120f, -150f);
+        UIBuilder.Place(cs.infoRect, tl, tl, tl, cs.infoHome, new Vector2(700f, 720f));
+        cs.infoGroup = cs.infoRect.gameObject.AddComponent<CanvasGroup>();
+        cs.infoGroup.blocksRaycasts = false;
+        Transform info = cs.infoRect;
+
+        cs.nameText = UIBuilder.Label("Name", info, "", 80, Color.white, TextAnchor.UpperLeft);
+        cs.nameText.fontStyle = FontStyle.Bold;
+        UIPrefs.BindText(cs.nameText, 80);
+        UIBuilder.Place(cs.nameText.rectTransform, tl, tl, tl, Vector2.zero, new Vector2(700f, 96f));
+
+        cs.epithetText = UIBuilder.Label("Epithet", info, "", 26, UITheme.TextMuted, TextAnchor.UpperLeft);
+        UIPrefs.BindText(cs.epithetText, 26);
+        UIBuilder.Place(cs.epithetText.rectTransform, tl, tl, tl, new Vector2(4f, -100f), new Vector2(700f, 40f));
+
+        cs.statsText = UIBuilder.Label("Stats", info, "", 22, UITheme.TextMain, TextAnchor.UpperLeft);
+        UIPrefs.BindText(cs.statsText, 22);
+        UIBuilder.Place(cs.statsText.rectTransform, tl, tl, tl, new Vector2(4f, -156f), new Vector2(700f, 36f));
+
+        cs.descText = UIBuilder.Label("Desc", info, "", 22, UITheme.TextMain, TextAnchor.UpperLeft);
+        cs.descText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        cs.descText.lineSpacing = 1.2f;
+        UIPrefs.BindText(cs.descText, 22);
+        UIBuilder.Place(cs.descText.rectTransform, tl, tl, tl, new Vector2(4f, -216f), new Vector2(620f, 220f));
+
+        Image rule = cs.rule = UIBuilder.Panel("Rule", info, UITheme.Alpha(UITheme.Raised, 0.9f), false);
+        UIBuilder.Place(rule.rectTransform, tl, tl, tl, new Vector2(0f, -392f), new Vector2(640f, 230f));
+        cs.ruleBar = UIBuilder.Panel("Bar", rule.transform, Color.white, false);
+        cs.ruleBar.sprite = null;
+        UIBuilder.Place(cs.ruleBar.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(4f, 0f));
+        cs.ruleText = UIBuilder.Label("RuleText", rule.transform, "", 21, UITheme.TextMain, TextAnchor.UpperLeft);
+        cs.ruleText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        cs.ruleText.lineSpacing = 1.2f;
+        UIPrefs.BindText(cs.ruleText, 21);
+        UIBuilder.Stretch(cs.ruleText.rectTransform, 16f);
+        cs.ruleText.rectTransform.offsetMin = new Vector2(24f, 16f);
+        cs.ruleText.rectTransform.offsetMax = new Vector2(-16f, -18f);
+
+        // 아래 가운데: 얼굴 버튼 줄
+        const float face = 112f, gap = 20f;
         int n = cs.roster.Count;
-        float x0 = -(n * cardW + (n - 1) * gap) * 0.5f + cardW * 0.5f;
-        Vector2 mid = new Vector2(0.5f, 0.5f);
+        float x0 = -(n * face + (n - 1) * gap) * 0.5f + face * 0.5f;
+        Vector2 bottom = new Vector2(0.5f, 0f);
         for (int i = 0; i < n; i++)
         {
             int index = i;
-            CharacterData ch = cs.roster[i];
-
-            // 판 바깥의 색 테 (고르면 진해진다) + 판
-            Image frame = UIBuilder.Panel("Frame" + i, scrim.transform, ch.themeColor, false);
-            UIBuilder.Place(frame.rectTransform, mid, mid, mid, new Vector2(x0 + i * (cardW + gap), 10f), new Vector2(cardW + 8f, cardH + 8f));
-            Image plate = UIBuilder.Panel("Plate" + i, frame.transform, UITheme.InkSolid, false);
-            UIBuilder.Stretch(plate.rectTransform, 4f);
-            plate.raycastTarget = true;
-            Button pickButton = plate.gameObject.AddComponent<Button>();
-            pickButton.transition = Selectable.Transition.None;
-            pickButton.onClick.AddListener(() => { if (cs.selected == index) cs.Confirm(); else cs.Select(index); });
-            cs.frames.Add(frame);
-            cs.plates.Add(plate);
-            Transform p = plate.transform;
-
-            // 서 있는 그림 (왼쪽) — 바닥에 옅은 그림자
-            Image well = UIBuilder.Panel("Well", p, UITheme.Inset, false);
-            UIBuilder.Place(well.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20f, -20f), new Vector2(236f, 316f));
-            Sprite body = Illustrator.Character(ch.characterName, Color.white).idle;
-            RectTransform art = UIBuilder.Rect("Art", well.transform);
-            UIBuilder.Place(art, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(224f, 296f));
-            Image artImg = art.gameObject.AddComponent<Image>();
-            artImg.sprite = body;
-            artImg.preserveAspect = true;
-            artImg.raycastTarget = false;
-
-            // 이름 · 한 줄 · 숫자 (오른쪽)
-            Vector2 tl = new Vector2(0f, 1f);
-            Text name = UIBuilder.Label("Name", p, ch.characterName, 48, ch.themeColor, TextAnchor.UpperLeft);
-            name.fontStyle = FontStyle.Bold;
-            UIBuilder.Place(name.rectTransform, tl, tl, tl, new Vector2(280f, -28f), new Vector2(260f, 60f));
-            Text epithet = UIBuilder.Label("Epithet", p, ch.epithet, 22, UITheme.TextMuted, TextAnchor.UpperLeft);
-            epithet.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UIBuilder.Place(epithet.rectTransform, tl, tl, tl, new Vector2(280f, -92f), new Vector2(260f, 60f));
-
-            int deckCount = ch.startingDeck != null && ch.startingDeck.Count > 0 ? ch.startingDeck.Count
-                          : GameManager.Instance != null && GameManager.Instance.story != null ? GameManager.Instance.story.startingDeck.Count : 0;
-            Text stats = UIBuilder.Label("Stats", p,
-                $"<color={UITheme.HexMuted}>체력</color>  {ch.maxHp}\n<color={UITheme.HexMuted}>시작 태엽판</color>  {deckCount}장\n<color={UITheme.HexMuted}>내성</color>  {Resist(ch.resistance)}",
-                22, UITheme.TextMain, TextAnchor.UpperLeft);
-            stats.lineSpacing = 1.25f;
-            UIBuilder.Place(stats.rectTransform, tl, tl, tl, new Vector2(280f, -172f), new Vector2(260f, 132f));
-
-            // 소개 + 고유 규칙 (아래)
-            Text desc = UIBuilder.Label("Desc", p, ch.description, 21, UITheme.TextMain, TextAnchor.UpperLeft);
-            desc.horizontalOverflow = HorizontalWrapMode.Wrap;
-            desc.lineSpacing = 1.15f;
-            UIBuilder.Place(desc.rectTransform, tl, tl, tl, new Vector2(24f, -356f), new Vector2(cardW - 48f, 120f));
-
-            Image rule = UIBuilder.Panel("Rule", p, UITheme.Raised, false);
-            UIBuilder.Place(rule.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 20f), new Vector2(-40f, 220f));
-            Image bar = UIBuilder.Panel("Bar", rule.transform, ch.themeColor, false);
-            UIBuilder.Place(bar.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(4f, 0f));
-            Text ruleText = UIBuilder.Label("RuleText", rule.transform,
-                $"<b><color={UITheme.Hex(ch.themeColor)}>고유 규칙</color></b>\n{ch.mechanic}", 20, UITheme.TextMain, TextAnchor.UpperLeft);
-            ruleText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            ruleText.lineSpacing = 1.15f;
-            UIBuilder.Stretch(ruleText.rectTransform, 16f);
-            ruleText.rectTransform.offsetMin = new Vector2(20f, 12f);
+            Image frame = UIBuilder.Panel("Face" + i, root, UITheme.Line, false);
+            UIBuilder.Place(frame.rectTransform, bottom, bottom, bottom, new Vector2(x0 + i * (face + gap), 48f), new Vector2(face, face));
+            frame.raycastTarget = true;
+            Image well = UIBuilder.Panel("Well", frame.transform, UITheme.InkSolid, false);
+            UIBuilder.Stretch(well.rectTransform, 3f);
+            well.raycastTarget = false;
+            Image img = UIBuilder.Rect("Portrait", well.transform).gameObject.AddComponent<Image>();
+            UIBuilder.Stretch(img.rectTransform, 2f);
+            img.sprite = Portrait(cs.arts[i]);
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            Button b = frame.gameObject.AddComponent<Button>();
+            b.transition = Selectable.Transition.None;
+            b.onClick.AddListener(() => { if (cs.selected == index) cs.Confirm(); else cs.Select(index); });
+            cs.faceFrames.Add(frame);
+            cs.faces.Add(img);
         }
 
-        // 아래: [뒤로]  [○○(으)로 시작]
-        Vector2 bottom = new Vector2(0.5f, 0f);
-        Button back = UIBuilder.Button("Back", scrim.transform, "뒤로", UITheme.InkSolid, 24);
+        // 왼쪽 아래 [뒤로], 오른쪽 아래 [○○(으)로 시작]
+        Vector2 bl = new Vector2(0f, 0f);
+        Button back = UIBuilder.Button("Back", root, "뒤로", UITheme.InkSolid, 24);
         UITheme.StyleButton(back, false, 24);
-        UIBuilder.Place((RectTransform)back.transform, bottom, bottom, bottom, new Vector2(-232f, 48f), new Vector2(220f, 60f));
+        UIBuilder.Place((RectTransform)back.transform, bl, bl, bl, new Vector2(48f, 56f), new Vector2(220f, 64f));
         back.onClick.AddListener(Close);
 
-        Button go = UIBuilder.Button("Start", scrim.transform, "시작", UITheme.BrassFill, 28);
+        Button go = UIBuilder.Button("Start", root, "시작", UITheme.BrassFill, 28);
         UITheme.StyleButton(go, true, 28);
-        UIBuilder.Place((RectTransform)go.transform, bottom, bottom, bottom, new Vector2(112f, 48f), new Vector2(400f, 60f));
+        UIBuilder.Place((RectTransform)go.transform, br, br, br, new Vector2(-48f, 56f), new Vector2(360f, 64f));
         go.onClick.AddListener(() => cs.Confirm());
         cs.startLabel = go.GetComponentInChildren<Text>();
 
-        Text keys = UIBuilder.Label("Keys", scrim.transform, "", 18, UITheme.TextDim, TextAnchor.MiddleCenter);
-        UIBuilder.Place(keys.rectTransform, bottom, bottom, bottom, new Vector2(0f, 16f), new Vector2(800f, 28f));
-
         scrim.gameObject.SetActive(false);
         return cs;
+    }
+
+    /// <summary>삽화 그림. 없으면 전투 그림(96x128)을 대신 쓴다</summary>
+    private static Sprite LoadArt(CharacterData ch)
+    {
+        Texture2D tex = Resources.Load<Texture2D>("Illustrations/" + ch.characterName);
+        if (tex == null) return Illustrator.Character(ch.characterName, Color.white).idle;
+        if (tex.width <= 512) tex.filterMode = FilterMode.Point;   // 작은 도트 그림은 또렷하게 키운다
+        return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0f), 100f);
+    }
+
+    // ─────────────────────────── 가운데 캐릭터 ───────────────────────────
+
+    /// <summary>숨쉬기, 그리고 고른 직후 · 누를 때 자세 하나를 잠깐 보여 준다</summary>
+    private void AnimateBody(float appear)
+    {
+        if (body == null || selected < 0) return;
+        Illustrator.CharacterArt b = bodies[selected];
+        float since = Time.unscaledTime - poseAt;
+        bool acting = since >= 0f && since < 0.55f;
+        Illustrator.Pose want = acting ? ShowPoses[poseIndex % ShowPoses.Length] : Illustrator.Pose.Idle;
+        if (want != pose || body.sprite == null)
+        {
+            pose = want;
+            body.sprite = PoseSprite(b, pose);
+        }
+        // 숨: 한 픽셀(키운 배율만큼)씩 오르내린다. 자세를 취하면 앞으로 반 걸음
+        float breathe = Mathf.Round((Mathf.Sin(Time.unscaledTime * 2.2f) * 0.5f + 0.5f)) * BodyScale;
+        float lunge = acting ? Mathf.Sin(Mathf.Clamp01(since / 0.55f) * Mathf.PI) * 6f * BodyScale : 0f;
+        bodyRect.anchoredPosition = bodyHome + new Vector2(Mathf.Round(lunge / BodyScale) * BodyScale, breathe);
+        float s = 0.94f + 0.06f * appear;
+        bodyRect.localScale = new Vector3(s, s, 1f);
+        body.color = new Color(1f, 1f, 1f, appear);
+    }
+
+    private static Sprite PoseSprite(Illustrator.CharacterArt b, Illustrator.Pose p)
+    {
+        if (b.poses == null) return b.idle;
+        switch (p)
+        {
+            case Illustrator.Pose.Slash: return b.poses.slash ?? b.idle;
+            case Illustrator.Pose.Thrust: return b.poses.thrust ?? b.idle;
+            case Illustrator.Pose.Blunt: return b.poses.blunt ?? b.idle;
+            case Illustrator.Pose.Guard: return b.poses.guard ?? b.idle;
+            case Illustrator.Pose.Evade: return b.poses.evade ?? b.idle;
+            default: return b.idle;
+        }
+    }
+
+    // ─────────────────────────── 오른쪽 배경 ───────────────────────────
+
+    private const int BgW = 168, BgH = 135;   // 화면 오른쪽 70% (1344x1080)를 8배로 덮는다. 부드럽게 늘어나며 흐려진다
+
+    /// <summary>삽화를 캐릭터 색 바탕 위에 얹고, 흐리고 어둡게 해서, 왼쪽 끝을 대각선으로 자른 그림 한 장</summary>
+    private static Sprite Backdrop(Sprite art, Color theme)
+    {
+        Color[] px = new Color[BgW * BgH];
+        Color deep = Color.Lerp(UITheme.Backdrop, theme, 0.28f);
+        Color far = Color.Lerp(UITheme.Backdrop, theme, 0.1f);
+        for (int y = 0; y < BgH; y++)
+            for (int x = 0; x < BgW; x++)
+                px[y * BgW + x] = Color.Lerp(far, deep, (float)x / BgW * 0.7f + (float)y / BgH * 0.3f);
+
+        // 삽화: 높이를 바탕의 1.1배로, 오른쪽에 치우쳐 얹는다 (읽을 수 있을 때만)
+        Texture2D src = art != null ? art.texture : null;
+        if (src != null && src.isReadable)
+        {
+            Rect r = art.rect;
+            float h = BgH * 1.1f, w = h * r.width / r.height;
+            float left = BgW * 0.66f - w * 0.5f, bottom = -BgH * 0.04f;
+            for (int y = 0; y < BgH; y++)
+                for (int x = 0; x < BgW; x++)
+                {
+                    float u = (x + 0.5f - left) / w, v = (y + 0.5f - bottom) / h;
+                    if (u < 0f || u > 1f || v < 0f || v > 1f) continue;
+                    Color c = src.GetPixelBilinear((r.x + u * r.width) / src.width, (r.y + v * r.height) / src.height);
+                    int i = y * BgW + x;
+                    px[i] = Color.Lerp(px[i], Color.Lerp(c, deep, 0.35f), c.a * 0.8f);
+                }
+            px = Blur(Blur(px));
+        }
+
+        // 왼쪽 끝: 아래에서 위로 오른쪽으로 기우는 대각선. 경계에 캐릭터 색 실선 하나
+        for (int y = 0; y < BgH; y++)
+        {
+            float edge = Mathf.Lerp(BgW * 0.12f, BgW * 0.34f, (float)y / (BgH - 1));
+            for (int x = 0; x < BgW; x++)
+            {
+                int i = y * BgW + x;
+                float d = x + 0.5f - edge;
+                float a = Mathf.Clamp01(d / 2.5f);
+                Color c = px[i];
+                if (d > 0f && d < 1.2f) c = Color.Lerp(c, theme, 0.55f);
+                c.a = a;
+                px[i] = c;
+            }
+        }
+
+        Texture2D t = new Texture2D(BgW, BgH, TextureFormat.RGBA32, false);
+        t.wrapMode = TextureWrapMode.Clamp;
+        t.filterMode = FilterMode.Bilinear;
+        t.SetPixels(px);
+        t.Apply(false, true);
+        return Sprite.Create(t, new Rect(0, 0, BgW, BgH), new Vector2(0.5f, 0.5f), 100f);
+    }
+
+    /// <summary>가로세로 3칸 상자 흐림 한 번</summary>
+    private static Color[] Blur(Color[] a)
+    {
+        Color[] b = new Color[a.Length];
+        for (int y = 0; y < BgH; y++)
+            for (int x = 0; x < BgW; x++)
+            {
+                Color s = Color.clear; int n = 0;
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        int xx = x + dx, yy = y + dy;
+                        if (xx < 0 || yy < 0 || xx >= BgW || yy >= BgH) continue;
+                        s += a[yy * BgW + xx]; n++;
+                    }
+                b[y * BgW + x] = s / n;
+            }
+        return b;
+    }
+
+    private static Sprite blob;
+    /// <summary>발밑 그림자: 가운데가 진하고 가장자리로 사라지는 타원</summary>
+    private static Sprite Blob()
+    {
+        if (blob != null) return blob;
+        const int w = 64, h = 16;
+        Texture2D t = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        t.wrapMode = TextureWrapMode.Clamp;
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float u = (x + 0.5f) / w * 2f - 1f, v = (y + 0.5f) / h * 2f - 1f;
+                float d = Mathf.Sqrt(u * u + v * v);
+                t.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(1f - d) * Mathf.Clamp01(1f - d)));
+            }
+        t.Apply(false, true);
+        blob = Sprite.Create(t, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+        return blob;
+    }
+
+    /// <summary>얼굴 버튼용: 그림 위쪽 가운데(얼굴 자리)를 정사각형으로 잘라 낸다</summary>
+    private static Sprite Portrait(Sprite full)
+    {
+        if (full == null) return null;
+        Rect r = full.rect;
+        float side = r.width * 0.36f;
+        float cx = r.x + r.width * 0.5f, cy = r.y + r.height * 0.76f;
+        Rect crop = new Rect(Mathf.Round(cx - side * 0.5f), Mathf.Round(cy - side * 0.5f), Mathf.Round(side), Mathf.Round(side));
+        crop.yMax = Mathf.Min(crop.yMax, r.yMax);
+        return Sprite.Create(full.texture, crop, new Vector2(0.5f, 0.5f), 100f);
     }
 
     private static string Resist(ResistanceSet r)
@@ -189,13 +434,13 @@ public class CharacterSelect : MonoBehaviour
         if (r == null) return "보통";
         List<string> parts = new List<string>();
         void Add(string label, Resistance v) { if (v != Resistance.Normal) parts.Add($"{label} {ResistName(v)}"); }
-        Add("참격", r.slash);
-        Add("관통", r.thrust);
-        Add("타격", r.blunt);
+        Add("절단", r.slash);
+        Add("천공", r.thrust);
+        Add("충격", r.blunt);
         return parts.Count > 0 ? string.Join(", ", parts) : "모두 보통";
     }
 
-    /// <summary>'으로' / '로' — 받침이 없거나 ㄹ 받침이면 '로'</summary>
+    /// <summary>'으로' / '로': 받침이 없거나 ㄹ 받침이면 '로'</summary>
     private static string Euro(string word)
     {
         if (string.IsNullOrEmpty(word)) return "로";

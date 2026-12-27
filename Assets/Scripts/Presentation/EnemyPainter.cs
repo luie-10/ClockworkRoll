@@ -22,6 +22,16 @@ public static class EnemyPainter
             c = SuyuPainter.Draw(pose);
             if (name != "수유") Wash(c, tint, 0.4f);
         }
+        else if (name.Contains("초연"))   // 태엽총잡이
+        {
+            c = ChoyeonPainter.Draw(pose);
+            if (name != "초연") Wash(c, tint, 0.4f);
+        }
+        else if (name.Contains("무령"))   // 방울 무당
+        {
+            c = MuryeongPainter.Draw(pose);
+            if (name != "무령") Wash(c, tint, 0.4f);
+        }
         else if (name.Contains("삼킴이"))   // 포식 보스 — 이름 끝의 ·반 / ·홀쭉이 배 모양 (BellyName)
             c = Glutton(tint, pose, name.EndsWith("·홀쭉") ? 0f : name.EndsWith("·반") ? 0.5f : 1f);
         else if (name.Contains("파수꾼")) c = SunMoonWarden(tint, pose, name.EndsWith("·밤"));   // 해와 달의 파수꾼 (낮밤형)

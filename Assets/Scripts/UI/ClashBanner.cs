@@ -58,6 +58,7 @@ public class ClashBanner : MonoBehaviour
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 0.5f;
+        UIScale.Limit(scaler, 1f);   // 더 크면 바로 아래 맞물림 무대의 주사위를 덮는다
 
         RectTransform root = UIBuilder.Rect("Root", go.transform);
         UIBuilder.Stretch(root);
@@ -68,11 +69,11 @@ public class ClashBanner : MonoBehaviour
         b.group.blocksRaycasts = false;
         b.group.interactable = false;
 
-        // 단계 글자(위 -92) 바로 아래
+        // 화면 맨 위 가운데: 바로 아래에 맞물림 무대(ClashStage)가 서므로 그 주사위와 판을 덮지 않게
         b.back = UIBuilder.Panel("Banner", root, Color.black, false);
         b.back.raycastTarget = false;
         b.panel = b.back.rectTransform;
-        UIBuilder.Place(b.panel, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -146f), new Vector2(720f, 92f));
+        UIBuilder.Place(b.panel, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(720f, 88f));
 
         b.edge = UIBuilder.Panel("Edge", b.panel, Color.white, false);
         b.edge.raycastTarget = false;

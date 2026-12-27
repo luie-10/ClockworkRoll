@@ -86,6 +86,8 @@ public static class UITheme
         public static readonly Color Tension = new Color(1f, 0.6f, 0.3f);
         public static readonly Color Burn = new Color(1f, 0.5f, 0.2f);
         public static readonly Color Water = new Color(0.5f, 0.8f, 1f);
+        public static readonly Color Bullet = new Color(1f, 0.69f, 0.4f);                 // 탄 (초연)
+        public static readonly Color Curse = new Color(0.97f, 0.55f, 0.7f);               // 저주 (무령)
         public static readonly Color Rewind = new Color(0.55f, 0.9f, 1f);
         public static readonly Color Glutton = new Color(1f, 0.78f, 0.38f);
         public static readonly Color Instant = new Color(1f, 0.88f, 0.5f);               // 즉발 태엽판
@@ -99,7 +101,7 @@ public static class UITheme
         public static readonly Color HitThrust = new Color(0.55f, 0.85f, 1f);            // 천공 자국 (차갑게)
         public static readonly Color HitBlunt = new Color(1f, 0.7f, 0.3f);               // 충격 자국 (뜨겁게)
 
-        // 머리 위 주사위 (종류 색 · 보정)
+        // 맞물림 무대의 주사위 (종류 색 · 보정)
         public static readonly Color DieSlash = new Color(1f, 0.38f, 0.32f);
         public static readonly Color DieThrust = new Color(1f, 0.62f, 0.25f);
         public static readonly Color DieBlunt = new Color(1f, 0.86f, 0.32f);
