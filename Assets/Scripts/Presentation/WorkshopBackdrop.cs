@@ -139,7 +139,7 @@ public class WorkshopBackdrop : StageBackdrop
         // 오른쪽 위 둥근 창 — 바깥은 비 오는 밤 (변형 1이면 밝은 달빛이 쏟아진다)
         Vector3 c = new Vector3(5.2f, 4.6f, BackZ - 0.22f);
         Color outside = Variant == 1 ? new Color(0.55f, 0.7f, 1f) : Variant == 2 ? new Color(0.35f, 0.15f, 0.1f) : new Color(0.15f, 0.22f, 0.35f);
-        Model("RoundWindow", c, Vector3.zero, Vector3.one, root, ("Frame", frame), ("Glass", MakeEmissive(outside, Variant == 1 ? 1.6f : 0.8f)));
+        Model("RoundWindow", c, Vector3.zero, Vector3.one, root, ("Frame", frame), ("Glass", MakeEmissive(outside, 0.8f)));
 
         if (Variant == 1)
         {

@@ -215,7 +215,10 @@ public abstract class StageBackdrop : MonoBehaviour
     {
         Material m = MakeMaterial(color * 0.3f, 0f, 0.2f);
         m.EnableKeyword("_EMISSION");
-        m.SetColor("_EmissionColor", color * intensity);
+        Color glow = color * intensity;
+        // 화면 효과를 끄면 1을 넘는 밝기가 그대로 잘려 새하얘진다. 색이 남게 전체를 줄인다
+        if (!GraphicsOptions.PostFX && glow.maxColorComponent > 0.9f) glow *= 0.9f / glow.maxColorComponent;
+        m.SetColor("_EmissionColor", glow);
         return m;
     }
 

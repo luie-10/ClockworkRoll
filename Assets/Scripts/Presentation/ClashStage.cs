@@ -173,8 +173,8 @@ public class ClashStage : MonoBehaviour
 
     void OnDestroy() { if (instance == this) instance = null; }
 
-    /// <summary>머리 위에서 떠오르는 글자가 무대의 태엽판을 덮을 자리면, 판의 안쪽 옆으로 비켜 준다</summary>
-    public static Vector3 Beside(Vector3 world)
+    /// <summary>머리 위에서 떠오르는 글자(half = 그 반너비)가 무대의 태엽판을 덮을 자리면, 판의 안쪽 옆으로 비켜 준다</summary>
+    public static Vector3 Beside(Vector3 world, float half = 0f)
     {
         Camera cam = Camera.main;
         if (instance == null || cam == null) return world;
@@ -184,7 +184,9 @@ public class ClashStage : MonoBehaviour
         foreach (Side s in new[] { instance.left, instance.right })
         {
             if (Mathf.Abs(at.x - s.dir * PlateX) > PlateX - DieX || at.y < -460f || at.y > 100f) continue;
-            float move = (s.dir * DieX - at.x) * instance.transform.lossyScale.x * view.z / Depth;   // 그 글자가 뜨는 거리에서의 길이
+            float unit = instance.transform.lossyScale.x * view.z / Depth;   // 무대의 1px이 그 글자가 뜨는 거리에서 갖는 길이
+            float x = Mathf.Min(DieX, PlateX - SkillPlate.Width * 0.5f - 12f - half / unit);   // 긴 글은 끝이 판에 닿지 않을 만큼 더 안으로
+            float move = (s.dir * x - at.x) * unit;
             return world + cam.transform.right * move;
         }
         return world;

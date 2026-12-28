@@ -267,7 +267,7 @@ public class SettingsPanel : MonoBehaviour
     {
         switch (page)
         {
-            case 0: GraphicsOptions.SetPreset(GraphicsOptions.Preset.High); break;
+            case 0: GraphicsOptions.SetPreset(GraphicsOptions.Recommended); break;
             case 1:
                 GraphicsOptions.SetFrameCap(60);
                 GraphicsOptions.SetVSync(true);

@@ -52,6 +52,11 @@ public static class GraphicsOptions
     private static void Boot()
     {
         Load();
+#if DEVELOPMENT_BUILD
+        string[] args = Environment.GetCommandLineArgs();   // 점검용 빌드: -gfx 0~2 로 품질 단계를 정해 잰다 (저장하지 않는다)
+        int at = Array.IndexOf(args, "-gfx"), level;
+        if (at >= 0 && at + 1 < args.Length && int.TryParse(args[at + 1], out level)) SetPresetSilently((Preset)Mathf.Clamp(level, 0, 2));
+#endif
         Apply();
         ApplyScreen();
     }
@@ -61,13 +66,7 @@ public static class GraphicsOptions
     public static void SetPreset(Preset p)
     {
         if (p == Preset.Custom) return;
-        Quality = p;
-        switch (p)
-        {
-            case Preset.Low:    PostFX = false; Shadows = 0; LightCount = 1; Effects = 0; AntiAliasing = 0; break;
-            case Preset.Medium: PostFX = true;  Shadows = 1; LightCount = 2; Effects = 1; AntiAliasing = 0; break;
-            default:            PostFX = true;  Shadows = 2; LightCount = 4; Effects = 2; AntiAliasing = 2; break;
-        }
+        SetPresetSilently(p);
         Commit();
     }
 
@@ -170,7 +169,7 @@ public static class GraphicsOptions
     {
         try
         {
-            if (!PlayerPrefs.HasKey(Key + "quality")) { SetPresetSilently(Preset.High); return; }
+            if (!PlayerPrefs.HasKey(Key + "quality")) { SetPresetSilently(Recommended); return; }
             Quality = (Preset)PlayerPrefs.GetInt(Key + "quality", (int)Preset.High);
             PostFX = PlayerPrefs.GetInt(Key + "postfx", 1) == 1;
             Shadows = PlayerPrefs.GetInt(Key + "shadows", 2);
@@ -187,7 +186,7 @@ public static class GraphicsOptions
             ShowFps = PlayerPrefs.GetInt(Key + "showfps", 0) == 1;
             ReduceFlash = PlayerPrefs.GetInt(Key + "lessflash", 0) == 1;
         }
-        catch { SetPresetSilently(Preset.High); }
+        catch { SetPresetSilently(Recommended); }
     }
 
     /// <summary>예전 저장값(해상도 목록 번호)을 너비와 높이로 옮긴다</summary>
@@ -206,10 +205,31 @@ public static class GraphicsOptions
         PlayerPrefs.DeleteKey(Key + "res");
     }
 
+    /// <summary>
+    /// 이 컴퓨터에 맞는 품질 단계 (처음 켤 때와 [처음으로]). CPU에 든 내장 그래픽은 '낮음'으로 시작한다:
+    /// 재 보니 인텔 UHD에서는 '낮음'의 1280x720이 47fps였다 (AutoPlayBench)
+    /// </summary>
+    public static Preset Recommended
+    {
+        get
+        {
+            string gpu = SystemInfo.graphicsDeviceName ?? "";
+            bool intel = gpu.Contains("Intel") && !gpu.Contains("Arc");
+            bool radeon = gpu.Contains("Radeon") && gpu.Contains("Graphics") && !gpu.Contains("RX");   // 라이젠에 든 것: "AMD Radeon(TM) Graphics"
+            if (intel || radeon) return Preset.Low;
+            return SystemInfo.graphicsMemorySize < 3000 ? Preset.Medium : Preset.High;
+        }
+    }
+
     private static void SetPresetSilently(Preset p)
     {
         Quality = p;
-        PostFX = true; Shadows = 2; LightCount = 4; Effects = 2; AntiAliasing = 2;
+        switch (p)
+        {
+            case Preset.Low:    PostFX = false; Shadows = 0; LightCount = 1; Effects = 0; AntiAliasing = 0; break;
+            case Preset.Medium: PostFX = true;  Shadows = 1; LightCount = 2; Effects = 1; AntiAliasing = 0; break;
+            default:            PostFX = true;  Shadows = 2; LightCount = 4; Effects = 2; AntiAliasing = 2; break;
+        }
     }
 
     private static void Save()

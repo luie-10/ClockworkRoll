@@ -21,10 +21,13 @@ public class MultiLobby : MonoBehaviour
     private Text codeCaption;
     private Button viaLan, viaNet;
 
+    /// <summary>이 빌드가 인터넷 방을 열 수 있는가 (Unity 클라우드 프로젝트에 연결돼 있을 때만). 아니면 고르는 버튼을 두지 않는다</summary>
+    private static bool HasInternet { get { return !string.IsNullOrEmpty(Application.cloudProjectId); } }
+
     /// <summary>방을 만들 때 쓸 연결: true = 같은 와이파이, false = 인터넷 서버 (마지막 고른 것을 기억)</summary>
     private static bool ViaLan
     {
-        get { return PlayerPrefs.GetInt("mp.via.lan", 1) == 1; }
+        get { return !HasInternet || PlayerPrefs.GetInt("mp.via.lan", 1) == 1; }
         set { PlayerPrefs.SetInt("mp.via.lan", value ? 1 : 0); PlayerPrefs.Save(); }
     }
     private Text chooseStatus;
@@ -543,22 +546,25 @@ public class MultiLobby : MonoBehaviour
         ModeRow(lobby, choose, 1, NetModes.Adventure, "모험", "최대 3명이 함께 무한 모드처럼 갈래길을 오른다.\n인원이 많을수록 적이 강해진다.", 264f);
 
         // ── 방을 만들 때 쓸 연결: 같은 와이파이 / 인터넷 서버 ──
-        Caption(choose, "ViaLabel", "방을 열 연결", Pad, 384f, LeftW);
-        float half = (LeftW - UITheme.S4) * 0.5f;
-        lobby.viaLan = UIBuilder.Button("ViaLan", choose, "같은 와이파이", UITheme.InkSolid, 22);
-        TL((RectTransform)lobby.viaLan.transform, Pad, 416f, half, 52f);
-        lobby.viaLan.onClick.AddListener(() => lobby.SetVia(true));
-        lobby.viaNet = UIBuilder.Button("ViaNet", choose, "인터넷 서버", UITheme.InkSolid, 22);
-        TL((RectTransform)lobby.viaNet.transform, Pad + half + UITheme.S4, 416f, half, 52f);
-        lobby.viaNet.onClick.AddListener(() => lobby.SetVia(false));
-        lobby.SetVia(ViaLan);
+        Caption(choose, "ViaLabel", HasInternet ? "방을 열 연결" : "같은 와이파이에 있는 사람과 할 수 있다", Pad, 384f, LeftW);
+        if (HasInternet)
+        {
+            float half = (LeftW - UITheme.S4) * 0.5f;
+            lobby.viaLan = UIBuilder.Button("ViaLan", choose, "같은 와이파이", UITheme.InkSolid, 22);
+            TL((RectTransform)lobby.viaLan.transform, Pad, 416f, half, 52f);
+            lobby.viaLan.onClick.AddListener(() => lobby.SetVia(true));
+            lobby.viaNet = UIBuilder.Button("ViaNet", choose, "인터넷 서버", UITheme.InkSolid, 22);
+            TL((RectTransform)lobby.viaNet.transform, Pad + half + UITheme.S4, 416f, half, 52f);
+            lobby.viaNet.onClick.AddListener(() => lobby.SetVia(false));
+            lobby.SetVia(ViaLan);
+        }
 
         Caption(choose, "NameLabel", "내 이름", RightX, 152f, RightW);
         lobby.nameInput = Field(choose, RightX, 184f, RightW, 52f, "이름 (16자까지)", 16);
         lobby.nameInput.onEndEdit.AddListener(_ => lobby.SaveName());
 
-        Caption(choose, "CodeLabel", "받은 주소나 코드로 들어가기", RightX, 268f, RightW);
-        lobby.codeInput = Field(choose, RightX, 300f, 208f, 52f, "주소나 코드", 15);   // 주소는 255.255.255.255 까지 15자
+        Caption(choose, "CodeLabel", HasInternet ? "받은 주소나 코드로 들어가기" : "받은 주소로 들어가기", RightX, 268f, RightW);
+        lobby.codeInput = Field(choose, RightX, 300f, 208f, 52f, HasInternet ? "주소나 코드" : "주소", 15);   // 주소는 255.255.255.255 까지 15자
         lobby.codeInput.textComponent.fontSize = 22;
         lobby.codeInput.onValidateInput = (text, index, ch) =>
         {

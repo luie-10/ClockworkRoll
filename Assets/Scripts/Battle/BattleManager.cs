@@ -1485,6 +1485,7 @@ public class BattleManager : MonoBehaviour
         ClockReversed = RewindActive();
         if (ClockReversed && clashFx) yield return StartCoroutine(RewindIntroRoutine());
 
+        int idle = 0;   // 이어진 빈 시각 수
         for (int step = 0; step < ClockHours; step++)
         {
             int h = ClockReversed ? ClockHours - step : step + 1;
@@ -1497,7 +1498,9 @@ public class BattleManager : MonoBehaviour
             foreach (TimedAction a in AllActions()) if (a.Covers(h)) { busy = true; break; }
             Sfx.Play(busy ? SfxId.Tock : SfxId.Tick, busy ? 0.9f : 0.6f, 0.02f);   // 초침 소리 (행동이 있는 시각은 묵직하게)
             if (h % 3 == 0) Sfx.Play(SfxId.Chime, 0.45f, 0f);                       // 정각의 종
-            yield return new WaitForSeconds(Mathf.Max(hourTickTime, busy ? busyHourTime : emptyHourTime));
+            // 빈 시각이 이어지면 점점 빨리 넘어간다 (아무 일도 없는 동안 기다리게 하지 않는다)
+            idle = busy ? 0 : idle + 1;
+            yield return new WaitForSeconds(busy ? Mathf.Max(hourTickTime, busyHourTime) : idle <= 1 ? emptyHourTime : emptyHourTime * 0.4f);
 
             // 1) 이 시각에 시작하는 행동: [사용시] 효과 + 맞물림 무대에 태엽판 세우기 (내 흡수 태엽판은 뒤틀림 판정)
             List<TimedAction> starting = enemyActions.FindAll(a => StartsAt(a, h));
@@ -2343,13 +2346,18 @@ public class BattleManager : MonoBehaviour
     }
 
     /// <summary>
-    /// 태엽판을 hour시에 aim을 노리고 놓을 때의 값어치 (피해 1 = 2점. 정수로만 셈해서 어느 컴퓨터에서나 같다).
-    /// 주는 피해 + 막는 피해. 막을 것이 없는 수비 칸은 0이라, 다른 적이 치러 올 때 그쪽으로 간다
+    /// 태엽판을 hour시에 aim을 노리고 놓을 때의 값어치 (체력 1 = 100점. 정수로만 셈해서 어느 컴퓨터에서나 같다).
+    /// 맞물리면 이긴 쪽만 제 효과를 낸다: 모든 눈을 견주어 (주는 피해 + 안 맞게 된 피해)의 평균을 낸다.
+    /// 막을 것이 없는 수비 칸은 0이라, 공격이 오는 쪽으로 간다. 다친 적을 먼저 치면 앞으로 받을 피해가 준다
     /// </summary>
     private int PlacementValue(BattleSeat seat, CardData card, int hour, Unit aim)
     {
-        int value = 2;   // 쓸모가 없어도 손패를 돌리는 값
-        if (card.diceList == null) return value;
+        if (card.diceList == null) return 0;
+        int value = 0, bullets = seat.bullets;
+        foreach (TimedAction a in seat.actions)
+            if (a.hour < hour)
+                foreach (DiceData d in a.card.data.diceList) if (d != null && HasEffect(d, DiceEffectType.Shot)) bullets--;
+
         for (int i = 0; i < card.diceList.Count; i++)
         {
             DiceData die = card.diceList[i];
@@ -2363,32 +2371,88 @@ public class BattleManager : MonoBehaviour
             }
             if (met != null && MetByOther(seat, met.owner, t)) met = null;   // 동료가 이미 막는 칸
 
+            DiceData other = met != null ? met.DieAt(t) : null;
+            Unit foe = met != null ? met.owner : aim;
             bool attack = die.diceType == DiceType.Attack;
-            int mine = die.minRoll + die.maxRoll;   // 평균의 두 배
-            Unit struck = met != null ? met.owner : aim;
-            if (met == null) { if (attack) value += mine; }
+            int mine = RoughBonus(seat.unit, die, other, t, foe, seat.UsesBullets, bullets);
+            if (seat.UsesBullets && HasEffect(die, DiceEffectType.Shot)) bullets--;
+            RangeOf(seat.unit, die, 0, out int a0, out int a1);
+            int won = 100;   // 이길 확률 (%)
+            int dealt = 0;   // 주는 피해 (체력 1 = 100)
+
+            if (other == null)
+            {
+                if (!attack) continue;
+                dealt = Mathf.Max(0, (a0 + a1) * 50 + mine * 100);
+            }
             else
             {
-                DiceData other = met.DieAt(t);
-                int theirs = other.minRoll + other.maxRoll;
-                int win = mine * 100 / Mathf.Max(1, mine + theirs);
-                if (attack) value += mine * win / 100;
-                if (other.diceType == DiceType.Attack)
-                    value += die.diceDetail == DiceDetail.Guard ? Mathf.Min(mine, theirs) * 110 / 100 : theirs * win * 13 / 1000;
+                bool threat = other.diceType == DiceType.Attack;
+                if (!attack && !threat) continue;
+                int theirs = RoughBonus(foe, other, die, t, seat.unit, false, 0);
+                RangeOf(foe, other, 0, out int b0, out int b1);
+                int count = 0, wins = 0, give = 0, spared = 0;
+                for (int x = a0; x <= a1; x++)
+                    for (int y = b0; y <= b1; y++)
+                    {
+                        int m = Mathf.Max(0, x + mine), f = Mathf.Max(0, y + theirs);
+                        count++;
+                        if (m > f) { wins++; give += m; }
+                        if (m >= f) spared += f;   // 비겨도 맞지 않는다
+                    }
+                if (count == 0) continue;
+                won = wins * 100 / count;
+                if (attack) dealt = give * 100 / count;
+                if (threat) value += spared * 100 / count * (seat.unit.Hp * 2 <= seat.unit.MaxHp ? 14 : 11) / 10;
             }
-            if (attack && struck != null && struck.Hp * 2 <= mine) value += 8;   // 쓰러뜨릴 수 있다
+            if (attack && foe != null)
+            {
+                int hp = Mathf.Max(1, foe.Hp);
+                dealt = Mathf.Min(dealt, hp * 100);
+                value += dealt + dealt * 8 / hp;   // 쓰러뜨리는 데 가까워지는 값
+            }
 
             if (die.effects == null) continue;
             foreach (DiceEffect fx in die.effects)
             {
-                if (fx == null) continue;
-                if (fx.effect == DiceEffectType.Dawn) value += IsNightHour(t) ? 0 : 3;
-                else if (fx.effect == DiceEffectType.Dusk) value += IsNightHour(t) ? 3 : 0;
-                else if (fx.effect == DiceEffectType.Unopposed) value += met == null ? 3 : 0;
-                else value += 1;
+                if (fx == null || fx.amount <= 0) continue;
+                if (fx.trigger == DiceTrigger.OnUse) value += 80;
+                else if (fx.trigger == DiceTrigger.OnHit || fx.trigger == DiceTrigger.OnClashWin) value += won * 8 / 10;
             }
         }
         return value;
+    }
+
+    /// <summary>자동 배치용 어림 보정: 굴려 보지 않아도 아는 것 가운데 자리와 상태에 달린 것만 (PreviewBonus의 간추린 꼴)</summary>
+    private int RoughBonus(Unit self, DiceData mine, DiceData theirs, int hour, Unit foe, bool usesBullets, int bullets)
+    {
+        if (self == null) return 0;
+        int bonus = self.powerBonus - self.CursePenalty;
+        bonus += mine.diceType == DiceType.Attack ? self.GetStatus(StatusType.Strength) - self.GetStatus(StatusType.Feeble)
+                                                  : self.GetStatus(StatusType.Endurance);
+        if (mine.diceDetail == DiceDetail.Evade && theirs != null && theirs.diceType == DiceType.Attack) bonus += typeAdvantageBonus;
+        if (hour % 3 == 0) bonus += self.TraitN(EnemyTrait.Punctual);
+        if (IsNightHour(hour)) bonus += self.TraitN(EnemyTrait.Nocturnal);
+        if (self.Hp * 2 <= self.MaxHp) bonus += self.TraitN(EnemyTrait.Enrage);
+        if (theirs == null) bonus += self.TraitN(EnemyTrait.Ambush);
+        if (mine.effects == null) return bonus;
+        foreach (DiceEffect fx in mine.effects)
+        {
+            if (fx == null) continue;
+            switch (fx.effect)
+            {
+                case DiceEffectType.OnTheHour: if (hour % 3 == 0) bonus += fx.amount; break;
+                case DiceEffectType.Execute: if (foe != null && foe.Hp * 2 <= foe.MaxHp) bonus += fx.amount; break;
+                case DiceEffectType.LastStand: if (self.Hp * 2 <= self.MaxHp) bonus += fx.amount; break;
+                case DiceEffectType.Unopposed: if (theirs == null) bonus += fx.amount; break;
+                case DiceEffectType.Dawn: if (!IsNightHour(hour)) bonus += fx.amount; break;
+                case DiceEffectType.Dusk: if (IsNightHour(hour)) bonus += fx.amount; break;
+                case DiceEffectType.Shot: if (SeatOf(self) == null) bonus += fx.amount; else if (usesBullets) bonus += ShotPower(fx.amount, bullets); break;
+                case DiceEffectType.Empty: if (!usesBullets || bullets <= 0) bonus += fx.amount; break;
+                case DiceEffectType.Grudge: if (foe != null) bonus += Mathf.Min(fx.amount, foe.Curse / 3); break;
+            }
+        }
+        return bonus;
     }
 
     /// <summary>한 자리의 자동 배치 (동료 · 끊긴 사람 자리에도 쓴다 — 같은 상태면 어느 컴퓨터에서나 같은 결과)</summary>
@@ -2419,7 +2483,8 @@ public class BattleManager : MonoBehaviour
                     for (int h = free ? 1 : only; h <= (free ? ClockHours - length + 1 : only); h++)
                     {
                         if (!CanPlace(seat, h, length)) continue;
-                        int score = PlacementValue(seat, card.data, h, foe) * 100 / (card.data.cost * 10 + 6) * 2 + (foe == seatFocus ? 1 : 0);
+                        // 100 = 묵은 태엽판을 비우고 새 태엽판을 받는 값
+                        int score = (PlacementValue(seat, card.data, h, foe) + 100) * 20 / (card.data.cost * 20 + 7) * 2 + (foe == seatFocus ? 1 : 0);
                         if (score <= bestScore) continue;
                         bestScore = score;
                         best = card;
@@ -3637,7 +3702,7 @@ public class BattleManager : MonoBehaviour
 
     private void StatusPopup(Unit unit, string text, Color color)
     {
-        DamagePopup.Spawn(ClashStage.Beside(HeadPosition(unit) + Vector3.up * 0.8f), text, color, 0.8f);
+        DamagePopup.Spawn(ClashStage.Beside(HeadPosition(unit) + Vector3.up * 0.8f, DamagePopup.HalfWidth(text, 0.8f)), text, color, 0.8f);
     }
 
     // ─────────────────────────── 맞물림 연출 (Clash FX) ───────────────────────────

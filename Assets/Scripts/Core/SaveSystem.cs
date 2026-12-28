@@ -199,6 +199,10 @@ public static class SafeFile
 #if UNITY_EDITOR
             string test = UnityEditor.SessionState.GetString("save.root", "");
             if (!string.IsNullOrEmpty(test)) return test;
+#elif DEVELOPMENT_BUILD
+            string[] args = Environment.GetCommandLineArgs();   // 점검용 빌드: -saveroot 폴더 (AutoPlayBench)
+            int i = Array.IndexOf(args, "-saveroot");
+            if (i >= 0 && i + 1 < args.Length) return args[i + 1];
 #endif
             return Application.persistentDataPath;
         }

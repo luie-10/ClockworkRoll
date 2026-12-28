@@ -18,6 +18,14 @@ public class DamagePopup : MonoBehaviour
 
     private static Font builtinFont;
 
+    /// <summary>띄울 글자의 반너비 어림값 (한글은 한 칸, 숫자와 기호는 반 칸쯤)</summary>
+    public static float HalfWidth(string text, float size)
+    {
+        float em = 0f;
+        foreach (char c in text) em += c > 0x1100 ? 0.95f : c == ' ' ? 0.3f : 0.55f;
+        return em * 0.5f * 6.4f * 0.06f * size;   // 글자 한 칸 = fontSize 64 x characterSize / 10
+    }
+
     /// <summary>position 위치에 text를 띄운다. size는 글자 크기 배율.</summary>
     public static DamagePopup Spawn(Vector3 position, string text, Color color, float size = 1f)
     {

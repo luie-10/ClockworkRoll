@@ -1378,6 +1378,9 @@ MonoBehaviour:
   swayAngle: 0.8
   punchFov: 3.5
   punchRecover: 9
+  titleOffset: {x: -3.6, y: 1.6, z: -5}
+  titleAngles: {x: -2, y: 27, z: 0}
+  titleFov: 54
 --- !u!1 &657761270
 GameObject:
   m_ObjectHideFlags: 0
@@ -1485,6 +1488,7 @@ MonoBehaviour:
   startingMaxKi: 3
   routeRows: 6
   chapterClearHealRatio: 0.5
+  bossMaxHpGain: 8
   showTitleScreen: 1
   showLoadingScreen: 1
   gameTitle: CLOCKWORK ROLL
@@ -1493,6 +1497,7 @@ MonoBehaviour:
     \uC885\uD0D1\uC73C\uB85C \uC62C\uB77C\uAC00\uC790"
   corruptionBaseChance: 0.2
   corruptionChancePerPoint: 0.05
+  endlessBaseHp: 0.7
   endlessHpPerLoop: 0.2
   endlessPowerEvery: 2
   endlessBossHpBonus: 0.1
@@ -3233,8 +3238,8 @@ MonoBehaviour:
   maxLogLines: 80
   tensionPerStage: 3
   hourTickTime: 0.35
-  busyHourTime: 0.8
-  emptyHourTime: 0.4
+  busyHourTime: 0.55
+  emptyHourTime: 0.35
   typeAdvantageBonus: 2
   corruptionBaseDamage: 2
   spriteMode: 1

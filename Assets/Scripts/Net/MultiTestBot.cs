@@ -14,7 +14,7 @@ public class MultiTestBot : MonoBehaviour
 {
     public static bool Auto, Fast;
     /// <summary>시험 봇이 이 게임을 조종하고 있다</summary>
-    public static bool Running { get; private set; }
+    public static bool Running { get; set; }
     private string joinCode, hostMode;
     private int startAt;
     private float timer;
