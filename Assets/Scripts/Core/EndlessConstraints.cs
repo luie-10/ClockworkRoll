@@ -8,6 +8,8 @@ using UnityEngine;
 /// </summary>
 public class EndlessConstraint
 {
+    /// <summary>저장에 적는 이름. 화면에 보이는 name을 고쳐도 저장이 깨지지 않게 따로 둔다 (한 번 정하면 바꾸지 않는다)</summary>
+    public string id;
     public string name;
     /// <summary>그림 — IconPainter의 문양 이름</summary>
     public string icon;
@@ -39,31 +41,33 @@ public static class EndlessConstraints
 {
     public static readonly List<EndlessConstraint> All = Build();
 
+    public static EndlessConstraint Find(string id) { return All.Find(c => c.id == id); }
+
     private static List<EndlessConstraint> Build()
     {
         List<EndlessConstraint> list = new List<EndlessConstraint>
         {
             new EndlessConstraint
             {
-                name = "두꺼운 외피", icon = IconPainter.ItemPlate, color = new Color(0.4f, 0.86f, 0.5f), maxStacks = 3,
+                id = "thick_hide", name = "두꺼운 외피", icon = IconPainter.ItemPlate, color = new Color(0.4f, 0.86f, 0.5f), maxStacks = 3,
                 hpPerStack = 0.15f,
                 describe = n => $"모든 적 체력 +{15 * n}%",
             },
             new EndlessConstraint
             {
-                name = "날 선 톱니", icon = IconPainter.ItemWhetstone, color = new Color(1f, 0.45f, 0.36f), maxStacks = 2,
+                id = "sharp_teeth", name = "날 선 톱니", icon = IconPainter.ItemWhetstone, color = new Color(1f, 0.45f, 0.36f), maxStacks = 2,
                 powerPerStack = 1,
                 describe = n => $"모든 적의 모든 칸 위력 +{n}",
             },
             new EndlessConstraint
             {
-                name = "금 간 몸", icon = IconPainter.ItemCrackedLens, color = new Color(1f, 0.38f, 0.32f), maxStacks = 3,
+                id = "cracked_body", name = "금 간 몸", icon = IconPainter.ItemCrackedLens, color = new Color(1f, 0.38f, 0.32f), maxStacks = 3,
                 onPick = gm => { if (gm.playerUnit != null) gm.playerUnit.ChangeMaxHp(-8); },
                 describe = n => $"내 최대 체력 -{8 * n} (고르는 즉시)",
             },
             new EndlessConstraint
             {
-                name = "마른 기름", icon = IconPainter.ItemOilCan, color = new Color(0.52f, 0.84f, 1f), maxStacks = 2,
+                id = "dry_oil", name = "마른 기름", icon = IconPainter.ItemOilCan, color = new Color(0.52f, 0.84f, 1f), maxStacks = 2,
                 healCutPerStack = 0.5f,
                 describe = n => n >= 2 ? "보스를 넘겨도 회복하지 않는다" : "보스를 넘긴 뒤 회복량 절반",
             },
@@ -74,9 +78,9 @@ public static class EndlessConstraints
             EnemyTrait trait = t;
             list.Add(new EndlessConstraint
             {
-                name = $"특성: {EnemyTypeInfo.Name(trait)}", icon = IconPainter.Gear, color = new Color(1f, 0.82f, 0.35f), maxStacks = 3,
+                id = "trait_" + trait, name = $"특성: {EnemyTypeInfo.Name(trait)}", icon = IconPainter.Gear, color = new Color(1f, 0.82f, 0.35f), maxStacks = 3,
                 trait = trait,
-                describe = n => $"모든 적이 [{EnemyTypeInfo.Name(trait)} {n}]을(를) 가진다\n{EnemyTypeInfo.Describe(trait, n)}",
+                describe = n => $"모든 적이 {Josa.Eul($"[{EnemyTypeInfo.Name(trait)} {n}]")} 가진다\n{EnemyTypeInfo.Describe(trait, n)}",
             });
         }
         return list;

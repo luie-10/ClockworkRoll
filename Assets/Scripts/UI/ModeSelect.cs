@@ -59,8 +59,8 @@ public class ModeSelect : MonoBehaviour
         if (artFront.color.a < 1f)
             artFront.color = new Color(1f, 1f, 1f, Mathf.MoveTowards(artFront.color.a, 1f, Time.unscaledDeltaTime / FadeTime));
 
-        // 캐릭터 선택 · 대기실이 위에 떠 있으면 키를 받지 않는다 (그쪽을 닫은 Esc가 이 창까지 닫지 않게 한 프레임 더 쉰다)
-        bool covered = CharacterSelect.IsOpen || MultiLobby.IsOpen;
+        // 캐릭터 선택 · 대기실 · 확인 창이 위에 떠 있으면 키를 받지 않는다 (그쪽을 닫은 Esc가 이 창까지 닫지 않게 한 프레임 더 쉰다)
+        bool covered = CharacterSelect.IsOpen || MultiLobby.IsOpen || ConfirmBox.IsOpen;
         bool skip = covered || wasCovered;
         wasCovered = covered;
         if (skip || Time.unscaledTime - openedAt < 0.2f) return;

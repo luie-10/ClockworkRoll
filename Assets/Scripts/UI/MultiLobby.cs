@@ -196,8 +196,9 @@ public class MultiLobby : MonoBehaviour
         myReady = false;
         lastMemberCount = 0;
         if (string.IsNullOrEmpty(myCharacter) && CharacterData.Default != null) myCharacter = CharacterData.Default.characterName;
-        NetClient.Ensure().Join(code);
-        ShowRoom();
+        NetClient.Ensure();
+        ShowRoom();   // 접속이 바로 실패해도 그 안내가 빈 방 화면에 덮이지 않게 방을 먼저 연다
+        NetClient.Instance.Join(code);
     }
 
     // ─────────────────────────── 방 화면 ───────────────────────────
@@ -239,7 +240,7 @@ public class MultiLobby : MonoBehaviour
             case "gone":
             case "no_room": why = "그런 방이 없다. 코드를 다시 확인하자"; break;
             case "host_left": why = "방장이 나갔다"; break;
-            case "no_service": why = "Unity 서비스에 연결되지 않았다 (프로젝트 설정 > Services)"; break;
+            case "no_service": why = "온라인 연결 서버에 닿지 못했다. 인터넷 연결을 확인하고 잠시 뒤 다시 해 보자"; break;
             default: why = "방장에게 닿지 못했다. 인터넷 연결을 확인하자"; break;
         }
         ShowChoose(Bad(why));
@@ -299,7 +300,7 @@ public class MultiLobby : MonoBehaviour
     {
         if (d == null) return "";
         string ch = d.Character != null ? d.Character.characterName : "?";
-        return d.starter ? $"{ch} 시작 덱" : $"★ {d.name}  <size=17><color={UITheme.HexMuted}>{ch} · {d.cards.Count}장</color></size>";
+        return d.starter ? $"{ch} 시작 덱" : $"★ {d.name}  <size={UIPrefs.Size(18)}><color={UITheme.HexMuted}>{ch} · {d.cards.Count}장</color></size>";
     }
 
     private void Pick(string character)
@@ -346,8 +347,8 @@ public class MultiLobby : MonoBehaviour
         if (net.Mode == NetModes.Duel && n < 2) { why = "상대가 들어오기를 기다린다"; return false; }
         foreach (NetMember m in net.Members)
         {
-            if (!m.connected) { why = m.name + " 의 연결이 끊겼다"; return false; }
-            if (m.seat != net.Seat && !m.ready) { why = m.name + " 이(가) 아직 준비하지 않았다"; return false; }
+            if (!m.connected) { why = m.name + "의 연결이 끊겼다"; return false; }
+            if (m.seat != net.Seat && !m.ready) { why = Josa.I(m.name) + " 아직 준비하지 않았다"; return false; }
         }
         why = net.Mode == NetModes.Adventure && n == 1 ? "혼자서도 떠날 수 있다 · 친구에게 코드를 알려 주자" : "모두 준비됐다";
         return true;
@@ -398,9 +399,9 @@ public class MultiLobby : MonoBehaviour
                 character = mine ? (deckOptions.Count > 0 ? DeckLine(deckOptions[deckIndex]) : character)
                                  : picks.TryGetValue(m.seat, out NetPick dp) && DuelDeck.Parse(dp.deck) != null ? DeckLine(DuelDeck.Parse(dp.deck)) : character;
             rowName[i].text = $"<color={(mine ? UITheme.HexPlayer : UITheme.HexText)}>{m.name}</color>"
-                + (host ? $"  <color={UITheme.HexBrass}><size=16>방장</size></color>" : "")
-                + (mine ? $"  <color={UITheme.HexDim}><size=16>나</size></color>" : "")
-                + (string.IsNullOrEmpty(character) ? "" : $"\n<size=17><color={UITheme.HexMuted}>{character}</color></size>");
+                + (host ? $"  <color={UITheme.HexBrass}><size={UIPrefs.Size(18)}>방장</size></color>" : "")
+                + (mine ? $"  <color={UITheme.HexDim}><size={UIPrefs.Size(18)}>나</size></color>" : "")
+                + (string.IsNullOrEmpty(character) ? "" : $"\n<size={UIPrefs.Size(18)}><color={UITheme.HexMuted}>{character}</color></size>");
             rowState[i].text = !m.connected ? $"<color={UITheme.HexBad}>연결 끊김</color>"
                 : host ? $"<color={UITheme.HexBrass}>방장</color>"
                 : m.ready ? $"<color={UITheme.HexGood}>준비 완료</color>"
@@ -418,7 +419,7 @@ public class MultiLobby : MonoBehaviour
         bool duel = net.Mode == NetModes.Duel;
         characterRow.gameObject.SetActive(!duel);
         deckRow.SetActive(duel);
-        charCaption.text = duel ? "들고 갈 덱  <size=16>(편집기 [덱] 탭에서 만든다)</size>" : "내 캐릭터";
+        charCaption.text = duel ? "들고 갈 덱  <size=18>(편집기 [덱] 탭에서 만든다)</size>" : "내 캐릭터";
         if (duel && deckOptions.Count > 0)
         {
             deckLabel.text = DeckLine(deckOptions[deckIndex]);
@@ -456,7 +457,7 @@ public class MultiLobby : MonoBehaviour
         {
             CharacterData ch = all[i];
             if (ch == null) continue;
-            string label = string.IsNullOrEmpty(ch.epithet) || w < 190f ? ch.characterName : ch.characterName + $"\n<size=15>{ch.epithet}</size>";
+            string label = string.IsNullOrEmpty(ch.epithet) || w < 190f ? ch.characterName : ch.characterName + $"\n<size=18>{ch.epithet}</size>";
             Button b = UIBuilder.Button("Char " + ch.characterName, characterRow, label, UITheme.InkSolid, 21);
             Text t = b.GetComponentInChildren<Text>(true);
             if (t != null)
@@ -510,7 +511,7 @@ public class MultiLobby : MonoBehaviour
         CanvasScaler scaler = go.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         go.AddComponent<GraphicRaycaster>();
         MultiLobby lobby = go.AddComponent<MultiLobby>();
 
@@ -522,7 +523,8 @@ public class MultiLobby : MonoBehaviour
         UIBuilder.Stretch(dim.rectTransform);
         dim.raycastTarget = true;
 
-        Image window = UIBuilder.Panel("Window", dim.transform, UITheme.Window);
+        RectTransform fit = UIFit.Wrap(dim.transform, new Vector2(WinW, WinH));   // UI를 키운 좁은 화면에서도 잘리지 않게
+        Image window = UIBuilder.Panel("Window", fit, UITheme.Window);
         UIBuilder.Place(window.rectTransform, center, center, center, Vector2.zero, new Vector2(WinW, WinH));
         UITheme.Elevate(window, 0.7f);
         UIPop.Ensure(window.gameObject, 0.95f, 0.16f);
@@ -674,6 +676,10 @@ public class MultiLobby : MonoBehaviour
         lobby.startButton.onClick.AddListener(lobby.StartGame);
 
         room.gameObject.SetActive(false);
+        // 읽는 글은 글자 크기 설정을 따른다 (버튼 · 입력칸 · 길이에 따라 크기를 바꾸는 방 코드는 그대로)
+        foreach (Text t in window.GetComponentsInChildren<Text>(true))
+            if (t != lobby.codeText && t.GetComponentInParent<Button>(true) == null && t.GetComponentInParent<InputField>(true) == null)
+                UIPrefs.BindText(t, t.fontSize);
         go.SetActive(false);
         return lobby;
     }

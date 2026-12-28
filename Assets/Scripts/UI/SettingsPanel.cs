@@ -4,11 +4,12 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 설정 창 — 탭 넷: 그래픽 · 화면 · UI · 소리. 시작 화면의 [설정]과 일시정지 메뉴의 [설정]에서 연다.
+/// 설정 창 — 탭 다섯: 그래픽 · 화면 · UI · 소리 · 조작. 시작 화면의 [설정]과 일시정지 메뉴의 [설정]에서 연다.
 ///   그래픽 : 품질 단계 · 화면 효과 · 그림자 · 조명 수 · 충격 이펙트 · 계단 현상 제거
 ///   화면   : 화면 모드 · 해상도 · 프레임 제한 · 수직 동기 · 화면 흔들림 · 번쩍임 줄이기 · FPS 표시
-///   UI     : 전투 화면 배치(HudEditor) · 스타일(픽셀 · 기본) · UI 크기 · 글자 크기 · 판 진하기 · 또렷한 테두리 · 처음으로
-///   소리   : 전체 · 효과음 · 배경음(음악 · 환경음) 크기 + 효과음 들어 보기
+///   UI     : 전투 화면 배치(HudEditor) · 스타일(픽셀 · 기본) · UI 크기 · 글자 크기 · 판 진하기 · 또렷한 테두리
+///   소리   : 전체 · 효과음 · 배경음(음악 · 환경음) 크기 + 효과음 들어 보기 + 창을 벗어나면 끄기
+///   조작   : 전투 배속 + 키 목록 + 기록 폴더 열기
 /// 줄마다 왼쪽에 이름, 오른쪽에 누를 때마다 다음 값으로 넘어가는 버튼 (크기는 [−] 값 [+]).
 /// 줄에 마우스를 올리면 그 줄이 밝아지고, 창 아래 한 자리에 그 설정의 설명이 나온다.
 /// 바꾸는 즉시 적용 · 저장된다. Esc 또는 [닫기]로 닫는다.
@@ -52,9 +53,15 @@ public class SettingsPanel : MonoBehaviour
 
     void Update()
     {
+        if (keepBox != null) { TickKeep(); return; }   // 유지할지 묻는 동안 Esc는 되돌리기
         if (Input.GetKeyDown(KeyCode.Escape)) { Close(); return; }
         // 단축키(F8 스타일 · Ctrl +/- 크기)로 바뀐 값도 따라가게 가끔 다시 읽는다
         if (Time.unscaledTime >= refreshAt) { refreshAt = Time.unscaledTime + 0.25f; RefreshAll(); }
+    }
+
+    void OnDisable()
+    {
+        if (keepBox != null) Keep(false);   // 확인 없이 창이 닫히면 되돌린다
     }
 
     void OnDestroy()
@@ -92,7 +99,7 @@ public class SettingsPanel : MonoBehaviour
         CanvasScaler scaler = go.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         go.AddComponent<GraphicRaycaster>();
         SettingsPanel p = go.AddComponent<SettingsPanel>();
 
@@ -113,13 +120,13 @@ public class SettingsPanel : MonoBehaviour
         UIBuilder.Place(title.rectTransform, tl, tl, tl, new Vector2(48f, -28f), new Vector2(300f, 56f));
 
         // 탭 (고른 탭은 황동 글자)
-        string[] names = { "그래픽", "화면", "UI", "소리" };
+        string[] names = { "그래픽", "화면", "UI", "소리", "조작" };
         for (int i = 0; i < names.Length; i++)
         {
             int k = i;
             Button tab = UIBuilder.Button("Tab " + names[i], window.transform, names[i], UITheme.InkSolid, 24);
-            UIBuilder.Place((RectTransform)tab.transform, tl, tl, tl, new Vector2(48f + i * 172f, -96f), new Vector2(160f, 48f));
-            tab.onClick.AddListener(() => { p.ShowPage(k); Sfx.Play(SfxId.Click); });
+            UIBuilder.Place((RectTransform)tab.transform, tl, tl, tl, new Vector2(48f + i * 156f, -96f), new Vector2(140f, 48f));
+            tab.onClick.AddListener(() => p.ShowPage(k));
             p.tabs.Add(tab);
 
             RectTransform pg = UIBuilder.Rect("Page " + names[i], window.transform);
@@ -158,23 +165,24 @@ public class SettingsPanel : MonoBehaviour
         y = -176f;
         string buildOnly = Application.isEditor ? "빌드한 게임에서만 바뀐다" : "";
         p.Row(s, "화면 모드", buildOnly, ref y,
-            () => GraphicsOptions.Fullscreen ? "전체 화면" : "창", () => GraphicsOptions.SetFullscreen(!GraphicsOptions.Fullscreen));
+            () => GraphicsOptions.Fullscreen ? "전체 화면" : "창",
+            () => p.ChangeScreen(!GraphicsOptions.Fullscreen, GraphicsOptions.ResolutionWidth, GraphicsOptions.ResolutionHeight));
         p.Row(s, "해상도", buildOnly, ref y,
+            () => GraphicsOptions.ResolutionWidth > 0 ? $"{GraphicsOptions.ResolutionWidth} × {GraphicsOptions.ResolutionHeight}" : "모니터 그대로",
             () =>
             {
                 List<Resolution> res = GraphicsOptions.Resolutions();
-                int i = GraphicsOptions.ResolutionIndex;
-                return i >= 0 && i < res.Count ? $"{res[i].width} × {res[i].height}" : "모니터 그대로";
-            },
-            () =>
-            {
-                int count = GraphicsOptions.Resolutions().Count;
-                int i = GraphicsOptions.ResolutionIndex + 1;
-                GraphicsOptions.SetResolution(i >= count ? -1 : i);
+                int i = res.FindIndex(r => r.width == GraphicsOptions.ResolutionWidth && r.height == GraphicsOptions.ResolutionHeight) + 1;
+                bool native = i >= res.Count;
+                p.ChangeScreen(GraphicsOptions.Fullscreen, native ? 0 : res[i].width, native ? 0 : res[i].height);
             });
         p.Row(s, "프레임 제한", "낮출수록 노트북 발열 · 배터리가 줄어든다", ref y,
             () => GraphicsOptions.VSync ? "수직 동기" : GraphicsOptions.FrameCap <= 0 ? "제한 없음" : GraphicsOptions.FrameCap + " FPS",
-            () => GraphicsOptions.SetFrameCap(Next(GraphicsOptions.FrameCaps, GraphicsOptions.FrameCap)));
+            () =>
+            {
+                if (GraphicsOptions.VSync) GraphicsOptions.SetVSync(false);   // 수직 동기 중에는 먼저 제한을 직접 고르는 쪽으로
+                else GraphicsOptions.SetFrameCap(Next(GraphicsOptions.FrameCaps, GraphicsOptions.FrameCap));
+            });
         p.Row(s, "수직 동기", "켜면 화면 찢어짐이 없고 모니터 주사율에 맞춘다", ref y,
             () => GraphicsOptions.VSync ? "켬" : "끔", () => GraphicsOptions.SetVSync(!GraphicsOptions.VSync));
         p.Row(s, "화면 흔들림", "큰 충격 때 카메라가 흔들린다", ref y,
@@ -202,15 +210,6 @@ public class SettingsPanel : MonoBehaviour
             d => !UIPrefs.StrongEdges && (d < 0 ? UIPrefs.PanelOpacity > UIPrefs.PanelMin + 0.01f : UIPrefs.PanelOpacity < UIPrefs.PanelMax - 0.01f));
         p.Row(u, "또렷한 테두리", "전투 화면 판의 바탕을 막고 테두리를 밝게 해서 윤곽이 잘 보인다", ref y,
             () => UIPrefs.StrongEdges ? "켬" : "끔", () => UIPrefs.StrongEdges = !UIPrefs.StrongEdges);
-        p.Row(u, "UI 처음으로", "이 탭의 크기, 진하기, 테두리와 전투 화면 배치를 모두 되돌린다 (스타일은 그대로)", ref y,
-            () => "되돌리기", () =>
-            {
-                UIScale.Value = 1f;
-                UIPrefs.ResetAll();
-                HudLayout.ResetAll();
-                p.RefreshAll();
-                p.noteText.text = "UI 설정을 처음으로 되돌렸다";
-            });
 
         // ── 소리 ──
         Transform a = p.pages[3].transform;
@@ -228,7 +227,16 @@ public class SettingsPanel : MonoBehaviour
         SfxId[] samples = { SfxId.Clash, SfxId.HitBlunt, SfxId.Guard, SfxId.HitSlash, SfxId.ClockStart, SfxId.Buff, SfxId.Debuff, SfxId.Heal, SfxId.Chime, SfxId.Break };
         p.Row(a, "효과음 들어 보기", "누를 때마다 다른 효과음 (같은 소리도 칠 때마다 조금씩 다르다)", ref y,
             () => SampleName(samples[sample % samples.Length]),
-            () => { Sfx.Play(samples[sample % samples.Length]); sample++; }, false);
+            () => { Sfx.Play(samples[sample % samples.Length]); sample++; });
+        p.Row(a, "창을 벗어나면 끄기", "다른 창을 보는 동안 소리를 멈춘다", ref y,
+            () => FocusMute.On ? "켬" : "끔", () => FocusMute.On = !FocusMute.On);
+
+        // ── 조작 ──
+        Transform c = p.pages[4].transform;
+        y = -176f;
+        p.Row(c, "전투 배속", "시계가 도는 빠르기", ref y,
+            () => GameTime.Speed + "배", () => GameTime.NextSpeed());
+        p.KeyList(c, y);
 
         // 설명은 창 아래 한 자리에서만: 마우스를 올린 줄의 것
         p.noteText = UIBuilder.Label("Note", window.transform, "", 20, UITheme.TextMuted, TextAnchor.MiddleCenter);
@@ -239,12 +247,212 @@ public class SettingsPanel : MonoBehaviour
         UIBuilder.Place((RectTransform)close.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 28f), new Vector2(300f, 60f));
         close.onClick.AddListener(Close);
 
+        Button reset = UIBuilder.Button("Reset", window.transform, "처음으로", UITheme.InkSolid, 22);
+        UITheme.StyleButton(reset, false, 22);
+        UIBuilder.Place((RectTransform)reset.transform, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(48f, 34f), new Vector2(160f, 48f));
+        reset.onClick.AddListener(p.ResetPage);
+
         UIPop.Ensure(window.gameObject, 0.95f, 0.16f);
         GraphicsOptions.Changed += p.RefreshAll;
         PixelStyle.Changed += p.RefreshAll;
         p.ShowPage(0);
         go.SetActive(false);
         return p;
+    }
+
+    // ─────────────────────────── 처음으로 ───────────────────────────
+
+    /// <summary>지금 보고 있는 탭만 처음 값으로</summary>
+    private void ResetPage()
+    {
+        switch (page)
+        {
+            case 0: GraphicsOptions.SetPreset(GraphicsOptions.Preset.High); break;
+            case 1:
+                GraphicsOptions.SetFrameCap(60);
+                GraphicsOptions.SetVSync(true);
+                GraphicsOptions.SetCameraShake(true);
+                GraphicsOptions.SetReduceFlash(false);
+                GraphicsOptions.SetShowFps(false);
+                if (!GraphicsOptions.Fullscreen || GraphicsOptions.ResolutionWidth > 0) ChangeScreen(true, 0, 0);
+                break;
+            case 2:
+                UIScale.Value = 1f;
+                UIPrefs.ResetAll();
+                HudLayout.ResetAll();
+                break;
+            case 3:
+                AudioDirector.MasterVolume = 1f;
+                Sfx.Volume = 0.8f;
+                AudioDirector.MusicVolume = 0.6f;
+                FocusMute.On = false;
+                break;
+            default: GameTime.Speed = 1f; break;
+        }
+        RefreshAll();
+        noteText.text = "이 탭을 처음 값으로 되돌렸다";
+    }
+
+    // ─────────────────────────── 화면 설정 유지 확인 ───────────────────────────
+
+    private const float KeepSeconds = 10f;
+    private GameObject keepBox;
+    private Text keepBody;
+    private float keepUntil;
+    private int keepFrame;
+    private bool oldFull;
+    private int oldWidth, oldHeight;
+
+    /// <summary>창 모드나 해상도를 바꾸고, 10초 안에 [유지]를 누르지 않으면 되돌린다 (화면이 안 보이게 되는 것을 막는다)</summary>
+    private void ChangeScreen(bool full, int width, int height)
+    {
+        oldFull = GraphicsOptions.Fullscreen;
+        oldWidth = GraphicsOptions.ResolutionWidth;
+        oldHeight = GraphicsOptions.ResolutionHeight;
+        GraphicsOptions.SetScreen(full, width, height);
+        OpenKeepBox();
+    }
+
+    private void OpenKeepBox()
+    {
+        Vector2 center = new Vector2(0.5f, 0.5f), br = new Vector2(1f, 0f), tl = new Vector2(0f, 1f);
+        Image dim = UIBuilder.Panel("Keep Dim", transform, UITheme.Scrim, false);
+        dim.sprite = null;
+        dim.raycastTarget = true;
+        UIBuilder.Stretch(dim.rectTransform);
+        keepBox = dim.gameObject;
+
+        Vector2 size = new Vector2(640f, 280f);
+        RectTransform fit = UIFit.Wrap(dim.transform, size);
+        Image window = UIBuilder.Panel("Window", fit, UITheme.Window);
+        UIBuilder.Place(window.rectTransform, center, center, center, Vector2.zero, size);
+        UITheme.Elevate(window, 0.7f);
+
+        Text head = UIBuilder.Label("Title", window.transform, "이 화면 설정을 유지할까?", 30, UITheme.TextMain, TextAnchor.UpperLeft);
+        head.fontStyle = FontStyle.Bold;
+        UIBuilder.Place(head.rectTransform, tl, tl, tl, new Vector2(40f, -32f), new Vector2(560f, 44f));
+        keepBody = UIBuilder.Label("Body", window.transform, "", 22, UITheme.TextMuted, TextAnchor.UpperLeft);
+        UIBuilder.Place(keepBody.rectTransform, tl, tl, tl, new Vector2(40f, -96f), new Vector2(560f, 64f));
+        UIPrefs.BindText(keepBody, 22);
+
+        Button keep = UIBuilder.Button("Keep", window.transform, "유지", UITheme.BrassFill, 24);
+        UITheme.StyleButton(keep, true, 24);
+        UIBuilder.Place((RectTransform)keep.transform, br, br, br, new Vector2(-40f, 32f), new Vector2(240f, 60f));
+        keep.onClick.AddListener(() => Keep(true));
+        Button back = UIBuilder.Button("Revert", window.transform, "되돌리기", UITheme.InkSolid, 24);
+        UITheme.StyleButton(back, false, 24);
+        UIBuilder.Place((RectTransform)back.transform, br, br, br, new Vector2(-296f, 32f), new Vector2(200f, 60f));
+        back.onClick.AddListener(() => Keep(false));
+
+        keepUntil = Time.unscaledTime + KeepSeconds;
+        keepFrame = Time.frameCount;
+        TickKeep();
+    }
+
+    private void TickKeep()
+    {
+        float left = keepUntil - Time.unscaledTime;
+        if (left <= 0f || (keepFrame != Time.frameCount && Input.GetKeyDown(KeyCode.Escape))) { Keep(false); return; }
+        keepBody.text = $"{Mathf.CeilToInt(left)}초 뒤 이전 설정으로 되돌린다";
+    }
+
+    private void Keep(bool keep)
+    {
+        if (keepBox == null) return;
+        Destroy(keepBox);
+        keepBox = null;
+        if (!keep) GraphicsOptions.SetScreen(oldFull, oldWidth, oldHeight);
+        RefreshAll();
+    }
+
+    // ─────────────────────────── 키 목록 ───────────────────────────
+
+    // 실제로 키를 읽는 곳: BattleManager, DeckViewer, ClockDial, BattleCamera, PauseMenu, UIScale, DialogueManager
+    private static readonly string[][] Keys =
+    {
+        new[] { "전투" },
+        new[] { "Enter", "시계 진행" },
+        new[] { "A", "자동 배치" },
+        new[] { "1 ~ 9", "노릴 적 고르기" },
+        new[] { "V", "전투 배속 바꾸기" },
+        new[] { "Space, 왼쪽 Ctrl", "누르고 있으면 시계를 빨리 감기" },
+        new[] { "Tab", "덱 보기" },
+        new[] { "시계판" },
+        new[] { "내 칸 위에서 1 ~ 9", "그 칸만 다른 적에게" },
+        new[] { "Esc", "고른 태엽판 내려놓기" },
+        new[] { "카메라" },
+        new[] { "오른쪽 끌기", "돌려 보기" },
+        new[] { "휠 누르고 끌기", "옮겨 보기" },
+        new[] { "휠", "당기고 밀기" },
+        new[] { "Home, 휠 클릭", "처음 시점" },
+        new[] { "메뉴" },
+        new[] { "Esc", "메뉴 열기, 창 닫기" },
+        new[] { "F10", "메뉴" },
+        new[] { "F8", "UI 스타일" },
+        new[] { "Ctrl + 또는 -", "UI 크기" },
+        new[] { "Ctrl + 0", "UI 크기 처음으로" },
+        new[] { "대사" },
+        new[] { "클릭, Space, Enter", "다음 줄" },
+        new[] { "Ctrl 누르고 있기", "빨리 넘기기" },
+    };
+
+    /// <summary>키 목록 (글자를 키워도 넘치지 않게 스크롤). 맨 아래에 기록 폴더 열기</summary>
+    private void KeyList(Transform parent, float top)
+    {
+        Vector2 tl = new Vector2(0f, 1f);
+        Image frame = UIBuilder.Panel("Keys", parent, Color.clear, false);
+        frame.raycastTarget = true;
+        frame.rectTransform.anchorMin = Vector2.zero;
+        frame.rectTransform.anchorMax = Vector2.one;
+        frame.rectTransform.offsetMin = new Vector2(48f, 136f);
+        frame.rectTransform.offsetMax = new Vector2(-48f, top);
+        frame.gameObject.AddComponent<RectMask2D>();
+
+        RectTransform content = UIBuilder.Rect("Content", frame.transform);
+        content.anchorMin = tl;
+        content.anchorMax = Vector2.one;
+        content.pivot = new Vector2(0.5f, 1f);
+        content.sizeDelta = Vector2.zero;
+        VerticalLayoutGroup list = content.gameObject.AddComponent<VerticalLayoutGroup>();
+        list.spacing = 4f;
+        list.childControlWidth = list.childControlHeight = true;
+        list.childForceExpandWidth = true;
+        list.childForceExpandHeight = false;
+        content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        foreach (string[] k in Keys)
+        {
+            RectTransform line = UIBuilder.Rect("Key", content);
+            HorizontalLayoutGroup h = line.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = 16f;
+            h.childControlWidth = h.childControlHeight = true;
+            h.childForceExpandWidth = h.childForceExpandHeight = false;
+            if (k.Length == 1) { KeyText(line, k[0], UITheme.Brass, 0f, 1f).fontStyle = FontStyle.Bold; continue; }
+            KeyText(line, k[0], UITheme.TextMain, 300f, 0f);
+            KeyText(line, k[1], UITheme.TextMuted, 0f, 1f);
+        }
+
+        Button logs = UIBuilder.Button("Logs", content, "기록 폴더 열기", UITheme.InkSolid, 20);
+        UITheme.StyleButton(logs, false, 20);
+        logs.gameObject.AddComponent<LayoutElement>().preferredHeight = 48f;
+        logs.onClick.AddListener(ErrorLog.OpenFolder);
+
+        ScrollRect scroll = frame.gameObject.AddComponent<ScrollRect>();
+        scroll.content = content;
+        scroll.viewport = frame.rectTransform;
+        scroll.horizontal = false;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.scrollSensitivity = 30f;
+    }
+
+    private static Text KeyText(Transform line, string text, Color color, float width, float flex)
+    {
+        Text t = UIBuilder.Label("Text", line, text, 20, color, TextAnchor.UpperLeft);
+        LayoutElement e = t.gameObject.AddComponent<LayoutElement>();
+        e.preferredWidth = width;
+        e.flexibleWidth = flex;
+        UIPrefs.BindText(t, 20);
+        return t;
     }
 
     private static string SampleName(SfxId id)
@@ -294,7 +502,7 @@ public class SettingsPanel : MonoBehaviour
     private static readonly Vector2 Right = new Vector2(1f, 0.5f);
 
     /// <summary>누를 때마다 다음 값으로 넘어가는 줄</summary>
-    private void Row(Transform parent, string name, string note, ref float y, Func<string> value, Action next, bool tock = true)
+    private void Row(Transform parent, string name, string note, ref float y, Func<string> value, Action next)
     {
         Transform row = Line(parent, name, note, ref y);
         Button b = UIBuilder.Button(name, row, "", UITheme.InkSolid, 22);
@@ -308,7 +516,7 @@ public class SettingsPanel : MonoBehaviour
             v.color = v.text == "끔" ? UITheme.TextMuted : UITheme.TextMain;   // 꺼진 것은 한눈에 가라앉아 보이게
         };
         refreshers.Add(refresh);
-        b.onClick.AddListener(() => { next(); refresh(); if (tock) Sfx.Play(SfxId.Click); });
+        b.onClick.AddListener(() => { next(); refresh(); });
     }
 
     /// <summary>[−] 값 [+] 줄 (크기 · 음량). can = 그 방향으로 더 갈 수 있는가 (끝이면 버튼이 흐려진다)</summary>
@@ -351,4 +559,26 @@ public class SettingsRowHover : MonoBehaviour, UnityEngine.EventSystems.IPointer
         if (back != null) back.color = Color.clear;
         if (onExit != null) onExit();
     }
+}
+
+/// <summary>창을 벗어나면 소리를 멈추는 설정 (runInBackground라서 그냥 두면 뒤에서 계속 들린다)</summary>
+public class FocusMute : MonoBehaviour
+{
+    private const string Key = "audio.muteunfocused";
+
+    public static bool On
+    {
+        get { return PlayerPrefs.GetInt(Key, 0) == 1; }
+        set { PlayerPrefs.SetInt(Key, value ? 1 : 0); PlayerPrefs.Save(); if (!value) AudioListener.pause = false; }
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void Boot()
+    {
+        GameObject go = new GameObject("FocusMute");
+        DontDestroyOnLoad(go);
+        go.AddComponent<FocusMute>();
+    }
+
+    void OnApplicationFocus(bool focus) { AudioListener.pause = !focus && On; }
 }

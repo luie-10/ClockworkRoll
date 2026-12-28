@@ -13,7 +13,7 @@ using UnityEngine.SceneManagement;
 ///
 /// 씬에 따로 넣을 필요 없다 — 씬이 열릴 때마다 Main Camera에 자동으로 붙는다.
 /// 값을 바꾸고 싶으면 Main Camera에 이 컴포넌트를 직접 붙여 인스펙터에서 조절한다 (직접 붙인 것이 우선).
-/// 끄려면 컴포넌트를 비활성화하거나 F9. UI(카드 · 시계판)는 화면 위에 따로 그려지므로 영향받지 않는다.
+/// 끄려면 컴포넌트를 비활성화 (개발 빌드에서는 F9). UI(카드 · 시계판)는 화면 위에 따로 그려지므로 영향받지 않는다.
 /// </summary>
 [RequireComponent(typeof(Camera))]
 public class StagePostFX : MonoBehaviour
@@ -61,13 +61,13 @@ public class StagePostFX : MonoBehaviour
     private PostProcessingProfile profile;
 
     private static StagePostFX instance;
-    private float punch;          // 지금 남아 있는 충격 펄스 (0~1)
+    private float punch;          // 지금 남아 있는 충격 펄스 (0~1.5)
     private float appliedPunch = -1f;
 
-    /// <summary>큰 충격 순간 화면을 한 번 울린다 (0~1). 더 센 펄스가 남아 있으면 무시된다.</summary>
+    /// <summary>큰 충격 순간 화면을 한 번 울린다 (0~1, 가장 센 일격은 1.5까지). 더 센 펄스가 남아 있으면 무시된다.</summary>
     public static void Punch(float strength)
     {
-        if (instance != null) instance.punch = Mathf.Max(instance.punch, Mathf.Clamp01(strength));
+        if (instance != null) instance.punch = Mathf.Max(instance.punch, Mathf.Clamp(strength, 0f, 1.5f) * GraphicsOptions.FlashScale);
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -134,11 +134,12 @@ public class StagePostFX : MonoBehaviour
 
     void Update()
     {
-        if (toggleKey != KeyCode.None && Input.GetKeyDown(toggleKey) && behaviour != null)
+        // 전/후 비교용 단축키는 개발 중에만 (배포판에서 잘못 눌러 화면이 바뀌지 않게)
+        if (Debug.isDebugBuild && toggleKey != KeyCode.None && Input.GetKeyDown(toggleKey) && behaviour != null)
             GraphicsOptions.SetPostFX(!behaviour.enabled);   // 단축키로 바꿔도 설정 창과 같은 값
 
-        // 충격 펄스: 히트스톱(시간 정지) 중에도 가라앉도록 unscaled
-        if (punch > 0f) punch = Mathf.Max(0f, punch - Time.unscaledDeltaTime / Mathf.Max(0.05f, punchTime));
+        // 충격 펄스: 히트스톱 중에도 가라앉도록 FxDelta (일시정지 · 배속은 따른다)
+        if (punch > 0f) punch = Mathf.Max(0f, punch - GameTime.FxDelta / Mathf.Max(0.05f, punchTime));
         if (profile != null && !Mathf.Approximately(punch, appliedPunch)) ApplyPunch();
     }
 
@@ -146,7 +147,7 @@ public class StagePostFX : MonoBehaviour
     private void ApplyPunch()
     {
         appliedPunch = punch;
-        float k = punch * punch;   // 빠르게 가라앉는 꼬리
+        float k = punch <= 1f ? punch * punch : punch;   // 빠르게 가라앉는 꼬리 (1을 넘는 일격은 그만큼만 더)
 
         ChromaticAberrationModel.Settings ca = ChromaticAberrationModel.Settings.defaultSettings;
         ca.intensity = chromaticBase + chromaticPunch * k;

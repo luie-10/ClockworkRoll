@@ -260,7 +260,8 @@ public static class IllustrationBaker
         importer.filterMode = filter;   // 캐릭터 = Point (픽셀 그대로), 카드 그림 = Trilinear (칠한 그림)
         importer.mipmapEnabled = mips;   // 카드 그림은 손패에서 작게 보이므로 밉맵을 둔다
         importer.alphaIsTransparency = true;
-        importer.textureCompression = TextureImporterCompression.Uncompressed;
+        // 칠한 카드 그림은 BC7로 줄인다 (장수가 많아 그대로 두면 100MB가 넘는다). 픽셀 그림은 번지지 않게 그대로
+        importer.textureCompression = mips ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed;
         importer.spritePixelsPerUnit = mips ? 64f : 32f;
         TextureImporterSettings settings = new TextureImporterSettings();
         importer.ReadTextureSettings(settings);

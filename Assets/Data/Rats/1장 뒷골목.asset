@@ -87,4 +87,4 @@ MonoBehaviour:
   routeElites:
   - {fileID: 11400000, guid: fe6e63626c464fd1a362b8e95af5d2c3, type: 2}
   - {fileID: 11400000, guid: ce9e13f578c963a3d4113e7ec27fa0db, type: 2}
-  enemyHpScale: 0.5
+  enemyHpScale: 0.4

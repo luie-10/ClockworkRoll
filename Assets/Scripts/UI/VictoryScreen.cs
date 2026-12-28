@@ -53,7 +53,7 @@ public class VictoryScreen : MonoBehaviour
     /// <summary>테스트 자동 진행용: 앞에서부터 고를 수 있는 만큼 골라 바로 흡수</summary>
     public static void AutoPick()
     {
-        if (instance == null || !IsOpen) return;
+        if (instance == null || !IsOpen || instance.cardFrames.Count != instance.pool.Count) return;   // 아직 카드를 늘어놓기 전
         for (int i = 0; i < instance.pool.Count && instance.picked.Count < instance.pickCount; i++)
             instance.Toggle(i);
         instance.confirmed = true;
@@ -72,7 +72,7 @@ public class VictoryScreen : MonoBehaviour
         }
         pickCount = Mathf.Min(Mathf.Max(0, count), pool.Count);
 
-        root.gameObject.SetActive(true);
+        root.gameObject.SetActive(true);   // 어두운 바탕은 UIPop이 서서히 덮는다
         cardScroll.gameObject.SetActive(false);
         confirmButton.gameObject.SetActive(false);
         skipButton.gameObject.SetActive(false);
@@ -129,11 +129,12 @@ public class VictoryScreen : MonoBehaviour
             while (!confirmed)
             {
                 yield return null;
+                if (PauseMenu.IsOpen || PauseMenu.EscConsumed || DeckViewer.IsOpen || ConfirmBox.IsOpen) continue;
                 // Enter = 확정 (버튼이 켜져 있을 때만)
                 if (!TutorialCoach.IsOpen && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) && confirmButton.interactable)
                 {
                     Sfx.Play(SfxId.Click);
-                    confirmed = true;
+                    Confirm();
                 }
             }
         }
@@ -148,6 +149,7 @@ public class VictoryScreen : MonoBehaviour
     private static bool SkipPressed()
     {
         if (TutorialCoach.IsOpen) return false;   // 설명 상자의 [알겠어] 클릭이 연출까지 넘기지 않게
+        if (PauseMenu.IsOpen || PauseMenu.EscConsumed || DeckViewer.IsOpen || ConfirmBox.IsOpen) return false;
         return Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)
             || Input.GetKeyDown(KeyCode.Space);
     }
@@ -167,6 +169,7 @@ public class VictoryScreen : MonoBehaviour
             frame.raycastTarget = true;
             Button button = frame.gameObject.AddComponent<Button>();
             button.targetGraphic = frame;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };   // Enter가 고른 카드를 도로 풀지 않게
             button.onClick.AddListener(() => Toggle(index));
             cardFrames.Add(frame);
 
@@ -185,9 +188,10 @@ public class VictoryScreen : MonoBehaviour
             CardHover hover = frame.gameObject.AddComponent<CardHover>();
             hover.card = card;
             label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = UITheme.MinTextSize;
             label.resizeTextMaxSize = 19;
             label.verticalOverflow = VerticalWrapMode.Truncate;
+            label.resizeTextMinSize = 18;
+            UIPrefs.BindText(label, 19);
         }
     }
 
@@ -206,6 +210,14 @@ public class VictoryScreen : MonoBehaviour
         o.effectDistance = new Vector2(1f, -1f);
     }
 
+    /// <summary>[삼키기]: 고른 기억을 삼킨다</summary>
+    private void Confirm()
+    {
+        if (confirmed) return;
+        if (picked.Count > 0) Sfx.Play(SfxId.Absorb);
+        confirmed = true;
+    }
+
     /// <summary>[건너뛰기]: 고른 것을 비우고 아무것도 삼키지 않은 채 넘어간다</summary>
     private void SkipPick()
     {
@@ -216,6 +228,7 @@ public class VictoryScreen : MonoBehaviour
     private void Toggle(int index)
     {
         CardData card = pool[index];
+        Sfx.Play(SfxId.CardPick);
         if (picked.Contains(card)) picked.Remove(card);
         else if (picked.Count < pickCount) picked.Add(card);
         else if (pickCount == 1) { picked.Clear(); picked.Add(card); }   // 1장만 고를 땐 바로 바꿔 고르기
@@ -249,7 +262,7 @@ public class VictoryScreen : MonoBehaviour
         CanvasScaler scaler = go.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         UIScale.Limit(scaler, UIScale.FullScreenMax);   // 화면을 꽉 채우는 배치라 더 키우면 잘린다
         go.AddComponent<GraphicRaycaster>();
 
@@ -259,6 +272,7 @@ public class VictoryScreen : MonoBehaviour
         UIBuilder.Stretch(dim.rectTransform);
         dim.raycastTarget = true;   // 뒤의 전투 화면 클릭 막기
         screen.root = dim.rectTransform;
+        UIPop.Ensure(dim.gameObject, 1f, 0.2f);
 
         screen.bannerText = UIBuilder.Label("Banner", dim.transform, "승리!", 140, UITheme.BrassBright, TextAnchor.MiddleCenter);
         UIBuilder.Place(screen.bannerText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1200f, 200f));
@@ -266,6 +280,7 @@ public class VictoryScreen : MonoBehaviour
 
         screen.subText = UIBuilder.Label("Sub", dim.transform, "", 30, UITheme.TextMain, TextAnchor.MiddleCenter);
         UIBuilder.Place(screen.subText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 192f), new Vector2(1400f, 112f));
+        UIPrefs.BindText(screen.subText, 30);
 
         // 카드 격자: 한 줄에 6장, 넘치면 마우스 휠 / 드래그 / 오른쪽 막대로 위아래 스크롤
         screen.cardScroll = UIBuilder.Rect("CardScroll", dim.transform);
@@ -318,7 +333,7 @@ public class VictoryScreen : MonoBehaviour
         UITheme.StyleButton(screen.confirmButton, true, 28);
         UIBuilder.Place((RectTransform)screen.confirmButton.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-160f, -300f), new Vector2(300f, 72f));
         screen.confirmLabel = screen.confirmButton.GetComponentInChildren<Text>();
-        screen.confirmButton.onClick.AddListener(() => screen.confirmed = true);
+        screen.confirmButton.onClick.AddListener(screen.Confirm);
 
         screen.skipButton = UIBuilder.Button("Skip", dim.transform, "건너뛰기", UITheme.InkSolid, 28);
         UITheme.StyleButton(screen.skipButton, false, 26);

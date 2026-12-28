@@ -111,7 +111,11 @@ public static class MultiSession
     private static void OnFailed(string code)
     {
         if (!Active) return;
-        Notice(code == "host_left" ? "방장의 연결이 끊겼다. 방이 닫혔다" : "방장에게 닿지 못해 연결이 끊겼다");
+        string text = code == "host_left" ? "방장의 연결이 끊겼다. 방이 닫혔다" : "방장에게 닿지 못해 연결이 끊겼다";
+        Notice(text);
+        // 방이 없으면 다음 라운드는 오지 않는다. 알림만 띄우면 '기다리는 중'에 갇히므로 나갈 길을 내민다
+        ConfirmBox.Open("연결이 끊겼다", text + ".", "시작 화면으로",
+                        () => { if (GameManager.Instance != null) GameManager.Instance.QuitToTitle(); }, false, null);
     }
 
     private static void Notice(string text)

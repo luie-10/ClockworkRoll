@@ -24,9 +24,11 @@ public static class GraphicsOptions
     public static int Effects { get; private set; } = 2;        // 0 적게 · 1 보통 · 2 많이
     public static int AntiAliasing { get; private set; } = 0;   // 0 · 2 · 4
     public static int FrameCap { get; private set; } = 60;      // 0 = 제한 없음
-    public static bool VSync { get; private set; } = false;
+    public static bool VSync { get; private set; } = true;     // 처음 켜는 사람은 화면 찢어짐 없이
     public static bool Fullscreen { get; private set; } = true;
-    public static int ResolutionIndex { get; private set; } = -1;   // -1 = 모니터 그대로
+    // 고른 해상도 (0 = 모니터 그대로). 목록 번호로 저장하면 모니터가 바뀔 때 다른 크기가 된다
+    public static int ResolutionWidth { get; private set; } = 0;
+    public static int ResolutionHeight { get; private set; } = 0;
     public static bool CameraShake { get; private set; } = true;
     public static bool ShowFps { get; private set; } = false;
     /// <summary>번쩍임 줄이기: 보스 연출의 흰 번쩍임 · 띠 흔들림, 맞물림 빛, 무대 충격을 1/4로 (빛에 민감한 사람)</summary>
@@ -40,7 +42,7 @@ public static class GraphicsOptions
     /// <summary>번쩍임 · 흔들림에 곱하는 값 (번쩍임 줄이기를 켜면 1/4)</summary>
     public static float FlashScale => ReduceFlash ? 0.25f : 1f;
 
-    public static readonly int[] FrameCaps = { 30, 60, 120, 0 };
+    public static readonly int[] FrameCaps = { 30, 60, 120, 144, 165, 0 };
     public static readonly int[] LightCounts = { 1, 2, 4, 8 };
     public static readonly int[] AntiAliasLevels = { 0, 2, 4 };
 
@@ -51,6 +53,7 @@ public static class GraphicsOptions
     {
         Load();
         Apply();
+        ApplyScreen();
     }
 
     // ─────────────────────────── 바꾸기 ───────────────────────────
@@ -75,8 +78,17 @@ public static class GraphicsOptions
     public static void SetAntiAliasing(int v) { AntiAliasing = v; Custom(); }
     public static void SetFrameCap(int v) { FrameCap = Mathf.Max(0, v); Commit(); }
     public static void SetVSync(bool on) { VSync = on; Commit(); }
-    public static void SetFullscreen(bool on) { Fullscreen = on; Commit(); }
-    public static void SetResolution(int index) { ResolutionIndex = index; Commit(); }
+    public static void SetFullscreen(bool on) { SetScreen(on, ResolutionWidth, ResolutionHeight); }
+    public static void SetResolution(int width, int height) { SetScreen(Fullscreen, width, height); }
+    /// <summary>창 모드와 해상도를 한꺼번에 (되돌리기용). 해상도는 여기와 게임을 켤 때만 바꾼다</summary>
+    public static void SetScreen(bool fullscreen, int width, int height)
+    {
+        Fullscreen = fullscreen;
+        ResolutionWidth = width;
+        ResolutionHeight = height;
+        Commit();
+        ApplyScreen();
+    }
     public static void SetCameraShake(bool on) { CameraShake = on; Commit(); }
     public static void SetShowFps(bool on) { ShowFps = on; Commit(); }
     public static void SetReduceFlash(bool on) { ReduceFlash = on; Commit(); }
@@ -133,15 +145,23 @@ public static class GraphicsOptions
         QualitySettings.pixelLightCount = LightCount;
         QualitySettings.antiAliasing = AntiAliasing;
 
-        // 실행 인자로 창 모드를 정해 띄웠으면(-screen-fullscreen 0, 멀티 시험 등) 저장된 화면 설정으로 덮지 않는다
-        if (!Application.isEditor && System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-screen-fullscreen") < 0)
-        {
-            List<Resolution> res = Resolutions();
-            FullScreenMode mode = Fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
-            if (ResolutionIndex >= 0 && ResolutionIndex < res.Count) Screen.SetResolution(res[ResolutionIndex].width, res[ResolutionIndex].height, mode);
-            else if (Screen.fullScreenMode != mode) Screen.fullScreenMode = mode;
-        }
         FpsCounter.Sync();
+    }
+
+    private static void ApplyScreen()
+    {
+        // 실행 인자로 창 모드를 정해 띄웠으면(-screen-fullscreen 0, 멀티 시험 등) 저장된 화면 설정으로 덮지 않는다
+        if (Application.isEditor || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-screen-fullscreen") >= 0) return;
+        FullScreenMode mode = Fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
+        int w = ResolutionWidth, h = ResolutionHeight;
+        if (w <= 0 || h <= 0)
+        {
+            // 모니터 그대로. 창은 제목 줄이 화면 밖으로 나가지 않게 80% 크기
+            w = Display.main.systemWidth;
+            h = Display.main.systemHeight;
+            if (!Fullscreen) { w = Mathf.RoundToInt(w * 0.8f); h = Mathf.RoundToInt(h * 0.8f); }
+        }
+        Screen.SetResolution(w, h, mode);
     }
 
     // ─────────────────────────── 저장 ───────────────────────────
@@ -158,14 +178,32 @@ public static class GraphicsOptions
             Effects = PlayerPrefs.GetInt(Key + "effects", 2);
             AntiAliasing = PlayerPrefs.GetInt(Key + "aa", 2);
             FrameCap = PlayerPrefs.GetInt(Key + "fps", 60);
-            VSync = PlayerPrefs.GetInt(Key + "vsync", 0) == 1;
+            VSync = PlayerPrefs.GetInt(Key + "vsync", 1) == 1;
             Fullscreen = PlayerPrefs.GetInt(Key + "fullscreen", 1) == 1;
-            ResolutionIndex = PlayerPrefs.GetInt(Key + "res", -1);
+            ResolutionWidth = PlayerPrefs.GetInt(Key + "resw", 0);
+            ResolutionHeight = PlayerPrefs.GetInt(Key + "resh", 0);
+            MigrateResolution();
             CameraShake = PlayerPrefs.GetInt(Key + "shake", 1) == 1;
             ShowFps = PlayerPrefs.GetInt(Key + "showfps", 0) == 1;
             ReduceFlash = PlayerPrefs.GetInt(Key + "lessflash", 0) == 1;
         }
         catch { SetPresetSilently(Preset.High); }
+    }
+
+    /// <summary>예전 저장값(해상도 목록 번호)을 너비와 높이로 옮긴다</summary>
+    private static void MigrateResolution()
+    {
+        if (!PlayerPrefs.HasKey(Key + "res")) return;
+        int i = PlayerPrefs.GetInt(Key + "res", -1);
+        List<Resolution> res = Resolutions();
+        if (i >= 0 && i < res.Count)
+        {
+            ResolutionWidth = res[i].width;
+            ResolutionHeight = res[i].height;
+            PlayerPrefs.SetInt(Key + "resw", ResolutionWidth);
+            PlayerPrefs.SetInt(Key + "resh", ResolutionHeight);
+        }
+        PlayerPrefs.DeleteKey(Key + "res");
     }
 
     private static void SetPresetSilently(Preset p)
@@ -187,7 +225,8 @@ public static class GraphicsOptions
             PlayerPrefs.SetInt(Key + "fps", FrameCap);
             PlayerPrefs.SetInt(Key + "vsync", VSync ? 1 : 0);
             PlayerPrefs.SetInt(Key + "fullscreen", Fullscreen ? 1 : 0);
-            PlayerPrefs.SetInt(Key + "res", ResolutionIndex);
+            PlayerPrefs.SetInt(Key + "resw", ResolutionWidth);
+            PlayerPrefs.SetInt(Key + "resh", ResolutionHeight);
             PlayerPrefs.SetInt(Key + "shake", CameraShake ? 1 : 0);
             PlayerPrefs.SetInt(Key + "showfps", ShowFps ? 1 : 0);
             PlayerPrefs.SetInt(Key + "lessflash", ReduceFlash ? 1 : 0);
@@ -218,7 +257,7 @@ public class FpsCounter : MonoBehaviour
             UnityEngine.UI.CanvasScaler scaler = go.AddComponent<UnityEngine.UI.CanvasScaler>();
             scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.screenMatchMode = UnityEngine.UI.CanvasScaler.ScreenMatchMode.Expand;
             instance = go.AddComponent<FpsCounter>();
             instance.label = UIBuilder.Label("Fps", go.transform, "", 18, UITheme.TextMuted, TextAnchor.LowerLeft);
             instance.label.raycastTarget = false;

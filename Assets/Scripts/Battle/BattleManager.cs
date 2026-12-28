@@ -82,7 +82,7 @@ public class BattleManager : MonoBehaviour
     public float lungeDuration = 0.3f;
     [Tooltip("맞물림에서 졌을 때 밀려나는 거리")]
     public float knockbackDistance = 0.8f;
-    [Tooltip("이 이상 피해면 히트스톱(순간 정지) + 큰 흔들림")]
+    [Tooltip("큰 피해의 기준. 타격감은 맞은 쪽 최대 체력에 견준 크기로 정하지만, 이 값의 두 배를 넘으면 체력과 상관없이 크게 친다")]
     public int bigHitThreshold = 8;
     [Tooltip("히트스톱 길이(초, 실제 시간)")]
     public float hitStopTime = 0.08f;
@@ -143,6 +143,7 @@ public class BattleManager : MonoBehaviour
         if (seat == null || !seat.UsesWater || amount <= 0) return 0;
         int before = seat.water;
         seat.water = Mathf.Min(seat.MaxWater, seat.water + amount);
+        if (seat.water > before) Sfx.Play(SfxId.Water, 0.8f);
         UpdateHUD();
         return seat.water - before;
     }
@@ -169,15 +170,11 @@ public class BattleManager : MonoBehaviour
         return seat.bullets - before;
     }
 
-    /// <summary>
-    /// 지금 놓인 행동(과 고르는 중인 태엽판)대로 시계가 돌 때, hour시의 칸을 굴리기 직전에 남아 있을 탄.
-    /// 맞물림 결과에 달린 장전(적중시 · 승리시)은 알 수 없으므로 세지 않는다.
-    /// </summary>
-    public int BulletsAt(CardData card, int start, int hour)
+    /// <summary>이번 라운드에 놓은 내 태엽판과 시각. 고르는 중인 태엽판은 start시에 얹는다 (아직 안 놓았으면 placed = false)</summary>
+    private List<KeyValuePair<int, CardData>> PlannedActs(CardData card, int start, out bool placed)
     {
-        if (!UsesBullets) return 0;
         List<KeyValuePair<int, CardData>> acts = new List<KeyValuePair<int, CardData>>();
-        bool placed = card == null;
+        placed = card == null;
         foreach (TimedAction a in me.actions)
         {
             if (a.card == null || a.card.data == null) continue;
@@ -185,6 +182,17 @@ public class BattleManager : MonoBehaviour
             if (a.hour == start && a.card.data == card) placed = true;
         }
         if (!placed) acts.Add(new KeyValuePair<int, CardData>(start, card));
+        return acts;
+    }
+
+    /// <summary>
+    /// 지금 놓인 행동(과 고르는 중인 태엽판)대로 시계가 돌 때, hour시의 칸을 굴리기 직전에 남아 있을 탄.
+    /// 맞물림 결과에 달린 장전(적중시 · 승리시)은 알 수 없으므로 세지 않는다.
+    /// </summary>
+    public int BulletsAt(CardData card, int start, int hour)
+    {
+        if (!UsesBullets) return 0;
+        List<KeyValuePair<int, CardData>> acts = PlannedActs(card, start, out _);
 
         int left = me.bullets, max = me.MaxBullets;
         for (int step = 0; step < ClockHours; step++)
@@ -516,8 +524,18 @@ public class BattleManager : MonoBehaviour
     // 한 라운드(시계 한 바퀴) 안에서만 유효한 효과 (라운드가 끝나면 비운다)
     private readonly Dictionary<Unit, int> nextDieBonus = new Dictionary<Unit, int>();   // [다음 주사위 위력 +n]
     private readonly HashSet<Unit> destroyNextDie = new HashSet<Unit>();                 // 이 유닛의 다음 주사위는 파괴됨
-    // [과감기]로 오른 주사위 위력 — (주인, 주사위) 단위 (같은 태엽판을 쓰는 적이 여럿이어도 섞이지 않게)
-    private readonly Dictionary<(Unit, DiceData), int> cardPower = new Dictionary<(Unit, DiceData), int>();
+    // [과감기] · [올인] · [물살]로 오른 태엽판 위력과 그 까닭 — (주인, 주사위) 단위 (같은 태엽판을 쓰는 적이 여럿이어도 섞이지 않게)
+    private readonly Dictionary<(Unit, DiceData), List<(string why, int power)>> cardPower = new Dictionary<(Unit, DiceData), List<(string why, int power)>>();
+
+    private void AddCardPower(Unit self, CardData card, string why, int power)
+    {
+        foreach (DiceData d in card.diceList)
+        {
+            if (d == null) continue;
+            if (!cardPower.TryGetValue((self, d), out List<(string why, int power)> list)) cardPower[(self, d)] = list = new List<(string why, int power)>();
+            list.Add((why, power));
+        }
+    }
 
     void Awake()
     {
@@ -561,8 +579,21 @@ public class BattleManager : MonoBehaviour
         // A: 자동 배치
         if (Input.GetKeyDown(KeyCode.A) && !TutorialCoach.IsOpen && !PauseMenu.IsOpen && !DeckViewer.IsOpen) AutoPlace();
 
+        bool covered = TutorialCoach.IsOpen || PauseMenu.IsOpen || DeckViewer.IsOpen || ConfirmBox.IsOpen;   // 위에 창이 떠 있다
+
+        // V: 배속 · Space나 왼쪽 Ctrl을 누르고 있는 동안은 더 빨리 (시계가 도는 동안만)
+        GameTime.Hurry = GameTime.ClockRunning && !covered && (Input.GetKey(KeyCode.Space) || Input.GetKey(KeyCode.LeftControl));
+        if (Input.GetKeyDown(KeyCode.V) && !covered && (Phase == BattlePhase.PlayerTurn || Phase == BattlePhase.EnemyTurn)) GameTime.NextSpeed();
+        if (speedLabel != null && shownSpeed != GameTime.Speed)
+        {
+            shownSpeed = GameTime.Speed;
+            speedLabel.text = shownSpeed.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "배";
+        }
+
+        WatchClock();
+
         // 숫자 키 1~9: 대상 지정 (적 머리 위의 [번호]). 시계판의 내 행동 칸에 마우스를 올린 채 누르면 그 행동의 대상만 바꾼다
-        if (Phase == BattlePhase.PlayerTurn && !IsBusy && !TutorialCoach.IsOpen)
+        if (Phase == BattlePhase.PlayerTurn && !IsBusy && !covered)
         {
             for (int i = 0; i < 9; i++)
             {
@@ -573,6 +604,48 @@ public class BattleManager : MonoBehaviour
                 }
             }
         }
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this) StopClockTime();   // 시계가 도는 중에 나가도 배속이 다음 화면에 남지 않게
+    }
+
+    private static void StopClockTime()
+    {
+        GameTime.ClockRunning = false;
+        GameTime.Hurry = false;
+        GameTime.Slow = 1f;
+    }
+
+    private float stalled;                  // 시계가 도는데 아무 진전이 없는 시간 (실제 초)
+    private const float StallLimit = 20f;   // 가장 긴 연출도 몇 초면 끝난다
+
+    /// <summary>
+    /// 연출 하나가 오류로 끊기면 그것을 기다리던 ClockRoutine이 영영 멈춰 [시계 진행]을 다시 누를 수 없다.
+    /// 오래 진전이 없으면 이번 라운드를 접고 다음 계획으로 넘긴다. 멀티는 혼자 넘기면 어긋나므로 건드리지 않는다.
+    /// </summary>
+    private void WatchClock()
+    {
+        if (Phase != BattlePhase.EnemyTurn || IsMulti) { stalled = 0f; return; }
+        if (GameTime.Paused) return;
+        stalled += Mathf.Min(Time.unscaledDeltaTime, 0.1f);   // 창 전환 등으로 한 프레임이 길어져도 오해하지 않게
+        if (stalled < StallLimit) return;
+
+        stalled = 0f;
+        Debug.LogError($"[전투] {round}라운드 {CurrentHour}시에서 진행이 멈췄다. 이번 라운드를 접고 다음 계획으로 넘어간다");
+        StopAllCoroutines();
+        StopClockTime();
+        try { EndRound(); }
+        catch (System.Exception e)
+        {
+            Debug.LogException(e);
+            enemyActions.Clear();
+            foreach (BattleSeat seat in seats) seat.actions.Clear();
+            CurrentHour = 0;
+            IsBusy = false;
+        }
+        StartPlayerTurn();
     }
 
     /// <summary>번호(1부터)로 적 지정. 시계판에서 내 행동 칸을 가리키고 있으면 그 행동의 대상을 바꾼다.</summary>
@@ -626,6 +699,9 @@ public class BattleManager : MonoBehaviour
         CurrentHour = 0;
         IsBusy = false;
         Phase = BattlePhase.Ready;
+        StopClockTime();
+        lastBlowShown = false;
+        targetHinted = false;
 
         logLines.Clear();
         if (stageNameText != null) stageNameText.text = NextHideIdentity ? HiddenName : stage.stageName;
@@ -879,6 +955,7 @@ public class BattleManager : MonoBehaviour
         WaitingForOthers = false;
         TimelineChanged();
         UpdateHUD();
+        Sfx.Play(SfxId.RoundStart);   // "N라운드" 띠는 PhaseBanner가 띄운다
         LogTitle("계획: 태엽판을 고르고 적을 클릭해 놓는다 (정밀 이상은 시계판에서 시각을 고른다)");
 
         if (Lockstep)
@@ -932,18 +1009,26 @@ public class BattleManager : MonoBehaviour
 
                 int length = TimedAction.LengthOf(card.data);
                 Unit aim = IsMulti ? PickSeatTarget() : playerUnit;   // 여럿이면 노릴 사람을 공용 난수로
-                for (int attempt = 0; attempt < 20; attempt++)
+                TimedAction spot = null;
+                for (int attempt = 0; attempt < 20 && spot == null; attempt++)
                 {
                     int hour = e.behavior == EnemyBehavior.DayNight ? PickDayNightHour(card.data, length, attempt) : PickEnemyHour(e, length, attempt);
-                    TimedAction a = new TimedAction { owner = e, card = card, hour = hour, length = length, target = aim };
-                    if (enemyActions.Exists(o => o.owner == e && o.Overlaps(a))) continue;
-                    enemyActions.Add(a);
-                    break;
+                    spot = EnemySpot(e, card, hour, length, aim);
                 }
+                // 번번이 겹쳤으면 처음부터 훑어 아무 빈 시각에 (행동이 조용히 사라지지 않게)
+                for (int hour = 1; hour <= ClockHours - length + 1 && spot == null; hour++) spot = EnemySpot(e, card, hour, length, aim);
+                if (spot != null) enemyActions.Add(spot);
             }
         }
         enemyActions.Sort((a, b) => a.hour.CompareTo(b.hour));
         RefreshIntentLabels();
+    }
+
+    /// <summary>이 시각에 놓은 적의 행동 (같은 적의 다른 행동과 겹치면 null)</summary>
+    private TimedAction EnemySpot(Unit e, CardInstance card, int hour, int length, Unit aim)
+    {
+        TimedAction a = new TimedAction { owner = e, card = card, hour = hour, length = length, target = aim };
+        return enemyActions.Exists(o => o.owner == e && o.Overlaps(a)) ? null : a;
     }
 
     // ─────────────────────────── 역행 (시간 영감) ───────────────────────────
@@ -1385,6 +1470,8 @@ public class BattleManager : MonoBehaviour
     {
         Phase = BattlePhase.EnemyTurn;
         IsBusy = true;
+        stalled = 0f;
+        GameTime.ClockRunning = true;   // 배속은 시계가 도는 동안만 (멀티도 괜찮다: 결과는 빠르기와 상관없고, commit은 라운드 번호로 맞춘다)
         UpdateHUD();
         LogTitle("시계 진행");
         Sfx.Play(SfxId.ClockStart);
@@ -1402,6 +1489,7 @@ public class BattleManager : MonoBehaviour
         {
             int h = ClockReversed ? ClockHours - step : step + 1;
             CurrentHour = h;
+            stalled = 0f;
             TimelineChanged();
             UpdateHUD();
             foreach (Unit e in enemies) SetDayNight(e, IsNightHour(h));   // 낮밤형: 밤 칸이면 밤의 모습 (역행이면 밤부터)
@@ -1417,6 +1505,7 @@ public class BattleManager : MonoBehaviour
             foreach (TimedAction a in starting)
             {
                 if (!a.owner.IsAlive) continue;
+                stalled = 0f;
                 BattleSeat aSeat = SeatOf(a.owner);
                 if (aSeat != null && CheckCorruption(aSeat, a.card)) { EndRound(); yield break; }
 
@@ -1550,6 +1639,7 @@ public class BattleManager : MonoBehaviour
         Unit attacker = atkAct.owner;
         Unit defender = defAct != null ? defAct.owner : loneTarget;
         if (defender == null || !attacker.IsAlive || !defender.IsAlive) yield break;
+        stalled = 0f;
 
         DiceData atkDie = atkAct.DieAt(hour);
         DiceData defDie = defAct != null ? defAct.DieAt(hour) : null;
@@ -1706,6 +1796,7 @@ public class BattleManager : MonoBehaviour
         {
             Log($"<color={UITheme.HexTension}>장력 {TensionStage}단계!</color> 장력이 필요한 태엽판을 쓸 수 있다");
             TensionGauge.Pulse();
+            Sfx.Play(SfxId.Tension);
             if (StageLighting.Instance != null) StageLighting.Instance.SetEmotion(TensionStage);   // 장력이 오를수록 무대 조명이 달아오른다
             if (clashFx && playerUnit != null) StatusPopup(playerUnit, $"장력 {TensionStage}단계!", tensionColor);
         }
@@ -1825,6 +1916,10 @@ public class BattleManager : MonoBehaviour
         if (a.resolved) return;
         a.resolved = true;
 
+        // 이 태엽판에 걸린 위력은 여기까지 (같은 태엽판 두 장은 에셋 하나를 나눠 써서, 남기면 다음 장이 또 받는다)
+        if (a.card != null && a.card.data != null && a.card.data.diceList != null)
+            foreach (DiceData d in a.card.data.diceList) if (d != null) cardPower.Remove((a.owner, d));
+
         // 바로 다음 시각에 또 쓸 태엽판이 있으면 무대의 판을 남겨 둔다 (그 판이 떨어지고 새 판이 나온다)
         int next = ClockReversed ? CurrentHour - 1 : CurrentHour + 1;
         bool more = a.owner.IsAlive && new List<TimedAction>(AllActions()).Exists(x => x.owner == a.owner && !x.resolved && StartsAt(x, next));
@@ -1837,6 +1932,7 @@ public class BattleManager : MonoBehaviour
     /// <summary>라운드 정리 (12시가 지났거나 전투가 끝남)</summary>
     private void EndRound()
     {
+        if (Phase != BattlePhase.End) StopClockTime();   // 전투가 끝났으면 EndBattle이 이미 했다 (방금 시작한 막타의 느려짐을 지우지 않게)
         CardSignatures.ClearAll();   // 고유 연출 소품 정리
         // 싸우다 멈춘 자리에 남지 않게 살아 있는 유닛은 제자리로 (다음 무대에서 이 위치가 기준점이 되므로)
         List<Unit> units = new List<Unit>(enemies);
@@ -1878,6 +1974,8 @@ public class BattleManager : MonoBehaviour
 
     // ─────────────────────────── 태엽판 배치 ───────────────────────────
 
+    private bool targetHinted;
+
     /// <summary>손패 카드 클릭 (HandManager가 연결해줌). 선택 상태로 만들고 시각/적 클릭을 기다린다.</summary>
     public void OnCardClicked(CardView view)
     {
@@ -1886,8 +1984,8 @@ public class BattleManager : MonoBehaviour
         CardInstance card = view.BoundCard;
         if (card == null || card.data == null) return;
 
-        if (!HasTensionFor(card.data)) { Log($"장력이 부족하다! (장력 {card.data.requireTension}단계 필요)"); return; }
-        if (!CanAfford(card.data.cost)) { Log(UsesWater ? "기력도 물도 모자라다!" : "기력이 부족하다!"); return; }
+        if (!HasTensionFor(card.data)) { Warn($"장력 {card.data.requireTension}단계가 되어야 쓸 수 있다"); return; }
+        if (!CanAfford(card.data.cost)) { Warn(UsesWater ? "기력과 물이 모자라다" : "기력이 모자라다"); return; }
 
         if (pendingCard == card) { CancelPendingCard(); return; }   // 다시 클릭 = 선택 취소
 
@@ -1910,6 +2008,7 @@ public class BattleManager : MonoBehaviour
             if (alive.Count == 1) { OnUnitClicked(alive[0]); return; }
             TimelineChanged();
             Log($"[{card.data.cardName}] 노릴 적을 클릭한다. 숫자 키도 되고, 태엽판을 다시 누르면 취소.");
+            if (!targetHinted) { targetHinted = true; PauseMenu.Toast("노릴 적을 고른다"); }   // 전투마다 한 번만 (매번 뜨면 거슬린다)
             return;
         }
 
@@ -1940,7 +2039,12 @@ public class BattleManager : MonoBehaviour
         // 겹칠 자리가 없으면 가장 이른 빈 시각. 시각을 직접 골라 놓는 건 여전히 정밀 이상만.
         int length = TimedAction.LengthOf(pendingCard.data);
         int hour = FindHourAgainst(me, unit, length);
-        if (hour < 0) { Log("시계판에 놓을 자리가 없다!"); return; }
+        if (hour < 0)
+        {
+            Warn("시계판에 놓을 자리가 없다");
+            if (!CanChooseTime(pendingCard.data)) { CancelPendingCard(); TimelineChanged(); }   // 고른 채로 남으면 놓은 태엽판을 회수할 수도 없다
+            return;
+        }
         PlaceCard(me, pendingCard, hour, unit);
     }
 
@@ -1953,16 +2057,15 @@ public class BattleManager : MonoBehaviour
         {
             if (!CanChooseTime(pendingCard.data))
             {
-                Warn($"[{pendingCard.data.cardName}]은(는) 시계판에 놓을 수 없다. {DiceInfo.RarityName(timeChoiceRarity)} 이상만 시각을 고른다. 노릴 적을 클릭해서 놓는다.");
-                Sfx.Play(SfxId.CardReturn);
+                Warn($"{DiceInfo.RarityName(timeChoiceRarity)} 이상만 시각을 고른다. 노릴 적을 클릭한다");
                 return;
             }
             int length = TimedAction.LengthOf(pendingCard.data);
             if (!CanPlace(me, hour, length))
             {
                 Warn(hour + length - 1 > ClockHours
-                    ? $"{hour}시부터는 {length}칸이 들어가지 않는다 (12시를 넘김)."
-                    : "이미 내 행동이 있는 칸과 겹친다.");
+                    ? $"{hour}시부터는 {length}칸이 들어가지 않는다"
+                    : "이미 놓은 태엽판과 겹친다");
                 return;
             }
             PlaceCard(me, pendingCard, hour, null);
@@ -1984,33 +2087,30 @@ public class BattleManager : MonoBehaviour
     }
 
     /// <summary>
-    /// 시각을 고르지 않는 태엽판의 자리: 놓는 순서대로 1시부터 이어 붙는다 — 들어갈 수 있는 가장 이른 빈 시각 (없으면 -1).
-    /// 그래서 먼저 놓은 태엽판이 먼저 움직인다.
-    /// </summary>
-    private static int NextFreeHour(BattleSeat seat, int length)
-    {
-        for (int h = 1; h + length - 1 <= ClockHours; h++) if (CanPlace(seat, h, length)) return h;
-        return -1;
-    }
-
-    /// <summary>
-    /// 그 적의 다음 행동과 가장 많은 칸이 겹치는 빈 시각 (같으면 그 행동과 시작이 가까운 쪽).
-    /// 겹칠 수 있는 자리가 없으면 아무 빈 시각, 그것도 없으면 -1.
+    /// 그 적의 이번 라운드 행동 모두와 견주어, 아직 아무도 맞서지 않은 칸을 가장 많이 막는 빈 시각 (같으면 그 행동과 시작이 가까운 쪽).
+    /// 그래서 첫 행동을 막고 나면 다음 태엽판은 두 번째 행동으로 간다.
+    /// 막을 칸이 없으면 가장 먼저 도는 빈 시각 (역행이면 늦은 시각), 그것도 없으면 -1.
     /// </summary>
     private int FindHourAgainst(BattleSeat seat, Unit enemy, int length)
     {
-        TimedAction next = enemyActions.Find(a => a.owner == enemy && !a.resolved);
+        List<TimedAction> open = enemyActions.FindAll(a => a.owner == enemy && !a.resolved);
         int best = -1, bestOverlap = 0, bestDistance = int.MaxValue;
-        for (int h = 1; h + length - 1 <= ClockHours; h++)
+        int last = ClockHours - length + 1;
+        for (int i = 1; i <= last; i++)
         {
+            int h = ClockReversed ? last + 1 - i : i;   // 먼저 도는 시각부터
             if (!CanPlace(seat, h, length)) continue;
-            if (best < 0) best = h;   // 겹칠 자리가 없을 때의 대비: 가장 이른 빈 시각
-            if (next == null) break;
+            if (best < 0) best = h;
 
-            TimedAction probe = new TimedAction { hour = h, length = length };
-            int overlap = 0;
-            for (int t = h; t <= probe.EndHour; t++) if (next.Covers(t)) overlap++;
-            int distance = Mathf.Abs(h - next.hour);
+            int overlap = 0, distance = int.MaxValue;
+            foreach (TimedAction foe in open)
+            {
+                int hit = 0;
+                for (int t = h; t < h + length; t++) if (foe.Covers(t) && !MetByOther(seat, enemy, t)) hit++;
+                if (hit == 0) continue;
+                overlap += hit;
+                distance = Mathf.Min(distance, Mathf.Abs(h - foe.hour));
+            }
             if (overlap > bestOverlap || (overlap == bestOverlap && overlap > 0 && distance < bestDistance))
             {
                 best = h;
@@ -2019,6 +2119,14 @@ public class BattleManager : MonoBehaviour
             }
         }
         return best;
+    }
+
+    /// <summary>다른 자리가 이미 이 시각에 그 적을 맞서고 있는가 (내 다른 태엽판의 칸은 CanPlace가 걸러 준다)</summary>
+    private bool MetByOther(BattleSeat seat, Unit enemy, int hour)
+    {
+        foreach (BattleSeat o in seats)
+            if (o != seat && o.actions.Exists(a => a.Covers(hour) && AliveTargetFor(a) == enemy)) return true;
+        return false;
     }
 
     private void PlaceCard(BattleSeat seat, CardInstance card, int hour, Unit target, bool quiet = false)
@@ -2067,7 +2175,7 @@ public class BattleManager : MonoBehaviour
         BattleSeat seat = SeatOf(action.owner) ?? me;
         seat.actions.Remove(action);
         seat.ki += action.card.data.cost - action.waterPaid;
-        seat.water += action.waterPaid;
+        seat.water = Mathf.Min(seat.MaxWater, seat.water + action.waterPaid);   // 그사이 즉발로 물을 채웠으면 넘칠 수 있다
         seat.hand.ReturnToHand(action.card);
         plan.RemoveAll(s => s.action == action);
         if (replaying) return;   // 맞추기 전에 되돌리는 중 — 조용히
@@ -2137,6 +2245,7 @@ public class BattleManager : MonoBehaviour
     /// </summary>
     private void RunItemHook(System.Predicate<RunItem> has, System.Action<RunItem> run, BattleSeat only = null)
     {
+        BattleSeat outer = itemSeat;   // 부품이 적을 쓰러뜨리면 이 함수가 겹쳐 불린다: 끝나면 바깥 부품의 주인으로 되돌린다
         foreach (BattleSeat seat in seats)
         {
             if (only != null && seat != only) continue;
@@ -2151,7 +2260,7 @@ public class BattleManager : MonoBehaviour
                     catch (System.Exception e) { Debug.LogWarning($"부품 [{item.name}] 오류: {e.Message}"); }
                 }
             }
-            finally { itemSeat = null; }
+            finally { itemSeat = outer; }
         }
     }
 
@@ -2162,7 +2271,14 @@ public class BattleManager : MonoBehaviour
     /// <summary>부품이 쓰는 기력 조작: 다음 라운드 기력 +n</summary>
     public void GainKiNextRound(int amount) { ItemOwner.pendingKi += amount; UpdateHUD(); }
     /// <summary>부품이 쓰는 손패 조작</summary>
-    public int DrawCards(int count) { return ItemOwner.hand.DrawCards(count); }
+    public int DrawCards(int count) { return DrawFor(ItemOwner, count); }
+
+    /// <summary>효과로 뽑기. 계획 중이면 바로 쓰고, 시계가 도는 동안(멀티는 모두의 계획이 모인 뒤)이면 다음 라운드 손패에 얹힌다</summary>
+    private int DrawFor(BattleSeat seat, int count)
+    {
+        return seat.hand.DrawCards(count, Phase != BattlePhase.PlayerTurn || WaitingForOthers);
+    }
+
     /// <summary>부품이 쓰는 추가 피해 (균열 · 철갑 적용). 실제 피해를 돌려준다</summary>
     public int ItemDamage(Unit target, int amount, string label)
     {
@@ -2182,9 +2298,10 @@ public class BattleManager : MonoBehaviour
     // ─────────────────────────── 자동 배치 ───────────────────────────
 
     private Button autoButton;
-    private Text endTurnLabel;
+    private Text endTurnLabel, speedLabel;
+    private float shownSpeed = -1f;
 
-    /// <summary>[시계 진행] 버튼 바로 위에 [자동 배치 (A)] 버튼을 붙인다 (한 번만)</summary>
+    /// <summary>[시계 진행] 버튼 바로 위에 [자동 배치 (A)] · 배속 버튼을 나란히 붙인다 (한 번만)</summary>
     private void EnsureAutoButton()
     {
         if (autoButton != null || endTurnButton == null) return;
@@ -2192,16 +2309,31 @@ public class BattleManager : MonoBehaviour
         autoButton = UIBuilder.Button("AutoPlace", end.parent, "자동 배치 (A)", UITheme.InkSolid, 22);
         UITheme.StyleButton(autoButton, false, 22);
         Vector2 size = new Vector2(end.rect.width > 1f ? end.rect.width : end.sizeDelta.x, 52f);
+        Vector2 at = end.anchoredPosition + new Vector2(0f, (end.rect.height > 1f ? end.rect.height : end.sizeDelta.y) * (1f - end.pivot.y) + size.y * end.pivot.y + 12f);
+        // 두 버튼이 [시계 진행]의 폭을 나눠 쓴다 (자리 크기를 늘리지 않아 HUD 배치가 그대로다)
+        const float speedWidth = 84f;
+        float autoWidth = size.x - speedWidth - UITheme.S2;
         UIBuilder.Place((RectTransform)autoButton.transform, end.anchorMin, end.anchorMax, end.pivot,
-            end.anchoredPosition + new Vector2(0f, (end.rect.height > 1f ? end.rect.height : end.sizeDelta.y) * (1f - end.pivot.y) + size.y * end.pivot.y + 12f), size);
+            at - new Vector2((size.x - autoWidth) * end.pivot.x, 0f), new Vector2(autoWidth, size.y));
         autoButton.onClick.AddListener(AutoPlace);
+
+        Button speedButton = UIBuilder.Button("Speed", end.parent, "1배", UITheme.InkSolid, 22);
+        UITheme.StyleButton(speedButton, false, 22);
+        UIBuilder.Place((RectTransform)speedButton.transform, end.anchorMin, end.anchorMax, end.pivot,
+            at + new Vector2((size.x - speedWidth) * (1f - end.pivot.x), 0f), new Vector2(speedWidth, size.y));
+        speedButton.onClick.AddListener(() => GameTime.NextSpeed());
+        speedLabel = speedButton.GetComponentInChildren<Text>(true);
+        shownSpeed = -1f;
+        HoverHint.Attach(speedButton.gameObject, () => "시계가 도는 빠르기 (V)\nSpace를 누르고 있으면 더 빨리");
+
+        // 누른 버튼이 선택된 채 남으면, 빨리 감기로 누른 Space가 라운드가 끝나자마자 [시계 진행]을 또 누른다
+        endTurnButton.navigation = new Navigation { mode = Navigation.Mode.None };
     }
 
     /// <summary>
     /// 손패를 남은 기력 안에서 알아서 시계판에 놓는다 (이미 놓은 것은 그대로 두고 빈 자리만 채운다).
-    /// 비싼 태엽판부터, 칸마다 점수를 매겨 가장 좋은 시각에:
-    ///   적 칸과 겹치는 칸 +10 (맞물림으로 막는다) · [아침]/[밤] 효과가 맞는 시간대 +3 · [빈틈]이 빈 칸 +3
-    /// 대상은 겹친 적 행동의 주인 (없으면 지금 지정한 적).
+    /// 기력에 견주어 값어치(PlacementValue)가 가장 큰 태엽판과 자리부터 하나씩. 남은 기력으로 놓을 것이 없을 때까지.
+    /// 즉발은 쓰지 않는다 (되돌릴 수 없어서 직접 고르게)
     /// </summary>
     public void AutoPlace()
     {
@@ -2210,62 +2342,101 @@ public class BattleManager : MonoBehaviour
         AutoPlace(me, true);
     }
 
+    /// <summary>
+    /// 태엽판을 hour시에 aim을 노리고 놓을 때의 값어치 (피해 1 = 2점. 정수로만 셈해서 어느 컴퓨터에서나 같다).
+    /// 주는 피해 + 막는 피해. 막을 것이 없는 수비 칸은 0이라, 다른 적이 치러 올 때 그쪽으로 간다
+    /// </summary>
+    private int PlacementValue(BattleSeat seat, CardData card, int hour, Unit aim)
+    {
+        int value = 2;   // 쓸모가 없어도 손패를 돌리는 값
+        if (card.diceList == null) return value;
+        for (int i = 0; i < card.diceList.Count; i++)
+        {
+            DiceData die = card.diceList[i];
+            if (die == null) continue;
+            int t = hour + i;
+            TimedAction met = null;
+            foreach (TimedAction a in enemyActions)
+            {
+                if (a.resolved || a.owner == null || !a.owner.IsAlive || !a.Covers(t) || a.DieAt(t) == null) continue;
+                if (met == null || a.owner == aim && met.owner != aim) met = a;
+            }
+            if (met != null && MetByOther(seat, met.owner, t)) met = null;   // 동료가 이미 막는 칸
+
+            bool attack = die.diceType == DiceType.Attack;
+            int mine = die.minRoll + die.maxRoll;   // 평균의 두 배
+            Unit struck = met != null ? met.owner : aim;
+            if (met == null) { if (attack) value += mine; }
+            else
+            {
+                DiceData other = met.DieAt(t);
+                int theirs = other.minRoll + other.maxRoll;
+                int win = mine * 100 / Mathf.Max(1, mine + theirs);
+                if (attack) value += mine * win / 100;
+                if (other.diceType == DiceType.Attack)
+                    value += die.diceDetail == DiceDetail.Guard ? Mathf.Min(mine, theirs) * 110 / 100 : theirs * win * 13 / 1000;
+            }
+            if (attack && struck != null && struck.Hp * 2 <= mine) value += 8;   // 쓰러뜨릴 수 있다
+
+            if (die.effects == null) continue;
+            foreach (DiceEffect fx in die.effects)
+            {
+                if (fx == null) continue;
+                if (fx.effect == DiceEffectType.Dawn) value += IsNightHour(t) ? 0 : 3;
+                else if (fx.effect == DiceEffectType.Dusk) value += IsNightHour(t) ? 3 : 0;
+                else if (fx.effect == DiceEffectType.Unopposed) value += met == null ? 3 : 0;
+                else value += 1;
+            }
+        }
+        return value;
+    }
+
     /// <summary>한 자리의 자동 배치 (동료 · 끊긴 사람 자리에도 쓴다 — 같은 상태면 어느 컴퓨터에서나 같은 결과)</summary>
     private void AutoPlace(BattleSeat seat, bool report)
     {
         Unit seatFocus = seat.focus != null && seat.focus.IsAlive ? seat.focus : FirstAliveFoe(seat);
-        List<CardInstance> candidates = new List<CardInstance>(seat.hand.Hand);
-        candidates.RemoveAll(c => c == null || c.data == null || c.data.instant);
-        candidates.Sort((a, b) => b.data.cost != a.data.cost
-            ? b.data.cost.CompareTo(a.data.cost)
-            : TimedAction.LengthOf(b.data) != TimedAction.LengthOf(a.data)
-                ? TimedAction.LengthOf(b.data).CompareTo(TimedAction.LengthOf(a.data))
-                : a.uid.CompareTo(b.uid));   // 같으면 뽑은 순서 (Sort는 안정 정렬이 아니다 — 모두에게 같은 순서로)
+        List<Unit> foes = FoesOf(seat.unit).FindAll(e => e != null && e.IsAlive);
+        List<CardInstance> left = new List<CardInstance>(seat.hand.Hand);
+        left.RemoveAll(c => c == null || c.data == null || c.data.instant);
+        left.Sort((a, b) => a.uid.CompareTo(b.uid));   // 점수가 같으면 뽑은 순서 (모두에게 같은 순서로)
 
         int placed = 0;
-        foreach (CardInstance card in candidates)
+        while (left.Count > 0)
         {
-            if (!CanAfford(seat, card.data.cost) || !HasTensionFor(seat, card.data)) continue;
-            int length = TimedAction.LengthOf(card.data);
-            if (!CanChooseTime(card.data))
-            {
-                // 낮은 등급: 지정한 적에게, 시각은 아무 데나
-                int free = NextFreeHour(seat, length);
-                if (free < 0) continue;
-                PlaceCard(seat, card, free, seatFocus, !report);
-                placed++;
-                continue;
-            }
-            int bestHour = -1, bestScore = int.MinValue;
+            CardInstance best = null;
             Unit bestTarget = null;
-            for (int h = 1; h + length - 1 <= ClockHours; h++)
+            int bestHour = -1, bestScore = int.MinValue;
+            foreach (CardInstance card in left)
             {
-                if (!CanPlace(seat, h, length)) continue;
-                int score = 0;
-                Unit target = null;
-                for (int t = h; t < h + length; t++)
+                if (!CanAfford(seat, card.data.cost) || !HasTensionFor(seat, card.data)) continue;
+                int length = TimedAction.LengthOf(card.data);
+                bool free = CanChooseTime(card.data);
+                foreach (Unit foe in foes)
                 {
-                    TimedAction foe = enemyActions.Find(e => e.Covers(t) && e.owner != null && e.owner.IsAlive && !e.resolved);
-                    if (foe != null) { score += 10; if (target == null) target = foe.owner; }
-                    DiceData die = card.data.diceList != null && t - h < card.data.diceList.Count ? card.data.diceList[t - h] : null;
-                    if (die == null || die.effects == null) continue;
-                    foreach (DiceEffect fx in die.effects)
+                    // 낮은 등급은 적을 직접 눌렀을 때와 같은 자리에만, 높은 등급은 모든 빈 시각을 견준다
+                    int only = free ? -1 : FindHourAgainst(seat, foe, length);
+                    if (!free && only < 0) continue;
+                    for (int h = free ? 1 : only; h <= (free ? ClockHours - length + 1 : only); h++)
                     {
-                        if (fx == null) continue;
-                        if (fx.effect == DiceEffectType.Dawn && !IsNightHour(t)) score += 3;
-                        else if (fx.effect == DiceEffectType.Dusk && IsNightHour(t)) score += 3;
-                        else if (fx.effect == DiceEffectType.Unopposed && foe == null) score += 3;
+                        if (!CanPlace(seat, h, length)) continue;
+                        int score = PlacementValue(seat, card.data, h, foe) * 100 / (card.data.cost * 10 + 6) * 2 + (foe == seatFocus ? 1 : 0);
+                        if (score <= bestScore) continue;
+                        bestScore = score;
+                        best = card;
+                        bestHour = h;
+                        bestTarget = foe;
                     }
                 }
-                if (score > bestScore) { bestScore = score; bestHour = h; bestTarget = target; }
             }
-            if (bestHour < 0) continue;
-            PlaceCard(seat, card, bestHour, bestTarget, !report);
+            if (best == null) break;
+            PlaceCard(seat, best, bestHour, bestTarget, !report);
+            left.Remove(best);
             placed++;
         }
 
         if (!report) { if (placed > 0) Log($"{seat.unit.unitName}: 태엽판 {placed}장을 놓았다"); return; }
-        Log(placed > 0 ? $"자동 배치: 태엽판 {placed}장을 놓았다. (칸을 누르면 회수)" : "자동 배치: 더 놓을 수 있는 태엽판이 없다.");
+        if (placed > 0) Log($"자동 배치: 태엽판 {placed}장을 놓았다. (칸을 누르면 회수)");
+        else Warn("더 놓을 수 있는 태엽판이 없다");
     }
 
     /// <summary>지금 고른(배치 대기 중인) 태엽판. 없으면 null. 시계판 미리보기용.</summary>
@@ -2300,7 +2471,9 @@ public class BattleManager : MonoBehaviour
 
         int damage = corruptionBaseDamage + Mathf.Max(0, card.entry.corruption - 1);
         Log($"뒤틀림! [{card.data.cardName}]에 남은 원한이 새어 나온다.");
+        if (seat.local) PauseMenu.Toast($"뒤틀림! 삼킨 태엽판의 원한에 체력이 {damage} 줄었다", 2.2f);   // 까닭 없이 닳은 것처럼 보이지 않게
         self.TakeDamage(damage);
+        if (clashFx) StatusPopup(self, $"뒤틀림 -{damage}", statusDebuffColor);
         Sfx.Play(SfxId.Corrupt);
         return CheckBattleEnd();
     }
@@ -2329,6 +2502,8 @@ public class BattleManager : MonoBehaviour
             if (u == null || !u.IsAlive || u.Burn <= 0) continue;
             int heat = u.Burn;
             u.TakeDamage(heat);
+            CountHit(u, heat);
+            Sfx.Play(SfxId.Burn);
             u.CoolBurn();
             Log($"  과열! {u.unitName}이(가) 타오른다. 피해 {heat} (남은 과열 {u.Burn})");
             if (clashFx)
@@ -2382,7 +2557,7 @@ public class BattleManager : MonoBehaviour
 
     /// <summary>
     /// card를 start시에 놓았을 때 hour시의 예상 대결 (mine이 null이면 그 칸에 내 주사위가 없다).
-    /// 실제 굴림(ComputeRoll)과 같은 보정을 쓰되, 굴려 봐야 아는 것(도박 · 연쇄 등)은 빼고 luck으로 알린다.
+    /// 실제 굴림(ComputeRoll)과 같은 보정을 쓰되, 굴려 봐야 아는 것(도박 · 대박 등)은 빼고 어느 쪽에 있든 luck으로 알린다.
     /// </summary>
     public HourForecast ForecastHour(CardData card, int start, int hour, Unit aim)
     {
@@ -2393,24 +2568,27 @@ public class BattleManager : MonoBehaviour
         f.mine = card.diceList[idx];
         if (f.mine == null) return f;
 
-        List<TimedAction> foes = enemyActions.FindAll(a => a.Covers(hour) && a.owner.IsAlive && a.DieAt(hour) != null);
         if (aim == null || !aim.IsAlive) aim = FocusTarget;
-        TimedAction partner = foes.Count > 0 ? (foes.Find(a => a.owner == aim) ?? foes[0]) : null;
+        if (aim == null || !aim.IsAlive) aim = FirstAliveFoe(me);
+        TimedAction partner = FoeActionAt(hour, aim);
         f.theirs = partner != null ? partner.DieAt(hour) : null;
         f.foe = partner != null ? partner.owner : null;
 
         List<string> myWhy = new List<string>(), foeWhy = new List<string>();
         previewBullets = BulletsAt(card, start, hour);
-        int myBonus = PreviewBonus(playerUnit, f.foe, f.mine, f.theirs, hour, myWhy, ref f.luck);
-        RangeOf(playerUnit, f.mine, out int a0, out int a1);
+        List<KeyValuePair<int, CardData>> acts = PlannedActs(card, start, out bool placed);
+        PlanState myPlan = PreviewPlan(card, start, hour, aim, acts, placed);
+        // 맞서는 칸이 없으면 노린 적을 그대로 친다 ([마무리] · [원념]은 그 적을 본다)
+        int myBonus = PreviewBonus(playerUnit, f.foe != null ? f.foe : aim, f.mine, f.theirs, hour, myPlan, myWhy, ref f.luck);
+        RangeOf(playerUnit, f.mine, myPlan.rolled, out int a0, out int a1);
         f.myMin = Mathf.Max(0, a0 + myBonus); f.myMax = Mathf.Max(0, a1 + myBonus);
         f.myWhy = string.Join(", ", myWhy);
 
         if (f.theirs != null)
         {
-            bool dummy = false;
-            int foeBonus = PreviewBonus(f.foe, playerUnit, f.theirs, f.mine, hour, foeWhy, ref dummy);
-            RangeOf(f.foe, f.theirs, out int b0, out int b1);
+            PlanState foePlan = PreviewFoe(partner, acts, hour, aim);
+            int foeBonus = PreviewBonus(f.foe, playerUnit, f.theirs, f.mine, hour, foePlan, foeWhy, ref f.luck);
+            RangeOf(f.foe, f.theirs, foePlan.rolled, out int b0, out int b1);
             f.foeMin = Mathf.Max(0, b0 + foeBonus); f.foeMax = Mathf.Max(0, b1 + foeBonus);
             f.foeWhy = string.Join(", ", foeWhy);
 
@@ -2428,18 +2606,118 @@ public class BattleManager : MonoBehaviour
         return f;
     }
 
-    /// <summary>녹 · 정지가 반영된 굴림 범위</summary>
-    private static void RangeOf(Unit u, DiceData die, out int min, out int max)
+    /// <summary>녹 · 정지가 반영된 굴림 범위. rolled = 이 칸보다 먼저 굴릴 칸 수 (녹과 정지는 한 칸 굴릴 때마다 1씩 줄어든다)</summary>
+    private static void RangeOf(Unit u, DiceData die, int rolled, out int min, out int max)
     {
         min = die.minRoll;
-        max = u != null ? u.RustedMax(die) : die.maxRoll;
-        if (u != null && u.GetStatus(StatusType.Paralysis) > 0) max = min;
+        max = die.maxRoll;
+        if (u == null) return;
+        max = Mathf.Max(min, max - Mathf.Max(0, u.Rust - rolled));
+        if (u.GetStatus(StatusType.Paralysis) > rolled) max = min;
+    }
+
+    /// <summary>예측: 어떤 칸을 굴리기 직전의 모습</summary>
+    private struct PlanState
+    {
+        public int rolled;                             // 이번 라운드에 먼저 굴린 칸 수 ([연쇄] · 녹 · 정지)
+        public int water;                              // 고여 있을 물 ([밀물])
+        public List<(string why, int power)> wide;     // 이 태엽판 전체에 걸린 위력 ([과감기] · [올인] · [물살])
+    }
+
+    /// <summary>
+    /// 지금 계획대로 시계가 돌 때 hour시 내 칸을 굴리기 직전의 모습. BulletsAt처럼 시각 순서로 훑는다.
+    /// 맞물림 결과에 달린 것(승리시 · 적중시)은 알 수 없으므로 세지 않는다.
+    /// </summary>
+    private PlanState PreviewPlan(CardData card, int start, int hour, Unit aim, List<KeyValuePair<int, CardData>> acts, bool placed)
+    {
+        PlanState p = new PlanState { water = me.water, wide = new List<(string why, int power)>() };
+        int ki = me.ki;
+        if (!placed)   // 아직 안 놓은 태엽판의 비용을 먼저 치른다 (기력부터, 모자라면 물)
+        {
+            int fromKi = Mathf.Min(card.cost, ki);
+            ki -= fromKi;
+            if (me.UsesWater) p.water = Mathf.Max(0, p.water - (card.cost - fromKi));
+        }
+        for (int step = 0; step < ClockHours; step++)
+        {
+            int h = ClockReversed ? ClockHours - step : step + 1;
+            foreach (KeyValuePair<int, CardData> a in acts)
+            {
+                List<DiceData> dice = a.Value.diceList;
+                if (dice == null || dice.Count == 0 || h != (ClockReversed ? a.Key + dice.Count - 1 : a.Key)) continue;
+                bool mine = a.Key == start && a.Value == card;
+                foreach (DiceData d in dice)
+                {
+                    if (d == null || d.effects == null) continue;
+                    foreach (DiceEffect fx in d.effects)
+                    {
+                        if (fx == null || fx.amount <= 0) continue;
+                        int gain = 0;
+                        string why = null;
+                        switch (fx.effect)
+                        {
+                            case DiceEffectType.Overwind: if (fx.trigger == DiceTrigger.OnUse) { gain = fx.amount; why = "과감기"; } break;
+                            case DiceEffectType.AllIn: gain = ki * fx.amount; ki = 0; why = "올인"; break;
+                            case DiceEffectType.Torrent: if (me.UsesWater) { gain = Mathf.Min(fx.amount, p.water); p.water -= gain; why = "물살"; } break;
+                            case DiceEffectType.Water: if (me.UsesWater && fx.trigger == DiceTrigger.OnUse) p.water = Mathf.Min(me.MaxWater, p.water + fx.amount); break;
+                        }
+                        if (mine && gain > 0) p.wide.Add((why, gain));
+                    }
+                }
+            }
+            if (h == hour) break;
+            DiceData die = PlannedDie(acts, h);
+            TimedAction foe = FoeActionAt(h, aim);
+            if (WillRoll(die, foe != null ? foe.DieAt(h) : null)) p.rolled++;
+        }
+        return p;
+    }
+
+    /// <summary>예측: hour시에 나와 맞서는 적 행동이 그 칸을 굴리기 직전의 모습</summary>
+    private PlanState PreviewFoe(TimedAction action, List<KeyValuePair<int, CardData>> acts, int hour, Unit aim)
+    {
+        PlanState p = new PlanState { wide = new List<(string why, int power)>() };
+        foreach (DiceData d in action.card.data.diceList)
+            if (d != null && d.effects != null)
+                foreach (DiceEffect fx in d.effects)
+                    if (fx != null && fx.effect == DiceEffectType.Overwind && fx.trigger == DiceTrigger.OnUse && fx.amount > 0) p.wide.Add(("과감기", fx.amount));
+        for (int step = 0; step < ClockHours; step++)
+        {
+            int h = ClockReversed ? ClockHours - step : step + 1;
+            if (h == hour) break;
+            TimedAction a = enemyActions.Find(x => x.owner == action.owner && x.Covers(h));
+            if (a != null && WillRoll(a.DieAt(h), FoeActionAt(h, aim) == a ? PlannedDie(acts, h) : null)) p.rolled++;
+        }
+        return p;
+    }
+
+    /// <summary>hour시에 aim을 노린 내 칸과 맞설 적의 행동 (PartnerAt과 같은 규칙). 없으면 null</summary>
+    private TimedAction FoeActionAt(int hour, Unit aim)
+    {
+        List<TimedAction> foes = enemyActions.FindAll(a => a.Covers(hour) && a.owner.IsAlive && a.DieAt(hour) != null);
+        return foes.Count > 0 ? foes.Find(a => a.owner == aim) ?? foes[0] : null;
+    }
+
+    private static DiceData PlannedDie(List<KeyValuePair<int, CardData>> acts, int hour)
+    {
+        foreach (KeyValuePair<int, CardData> a in acts)
+        {
+            int i = hour - a.Key;
+            if (a.Value.diceList != null && i >= 0 && i < a.Value.diceList.Count) return a.Value.diceList[i];
+        }
+        return null;
+    }
+
+    /// <summary>실제로 굴러가는 칸인가: 맞서는 칸이 없는 수비 칸과, 수비끼리 만난 칸은 굴리지 않고 지나간다</summary>
+    private static bool WillRoll(DiceData die, DiceData against)
+    {
+        return die != null && (die.diceType == DiceType.Attack || against != null && against.diceType == DiceType.Attack);
     }
 
     private int previewBullets;   // 예측하는 칸을 굴릴 때 내 탄창에 남아 있을 탄 (ForecastHour가 채운다)
 
     /// <summary>굴려 보지 않아도 아는 보정의 맞물림 (ComputeRoll과 같은 규칙)</summary>
-    private int PreviewBonus(Unit self, Unit foe, DiceData mine, DiceData theirs, int hour, List<string> why, ref bool luck)
+    private int PreviewBonus(Unit self, Unit foe, DiceData mine, DiceData theirs, int hour, PlanState state, List<string> why, ref bool luck)
     {
         if (self == null || mine == null) return 0;
         int bonus = self.powerBonus;
@@ -2461,6 +2739,7 @@ public class BattleManager : MonoBehaviour
         if (cursed > 0) { bonus -= cursed; why.Add($"저주 -{cursed}"); }
         BattleSeat medium = SeatOf(self);
         if (medium != null && medium.trance) { bonus += 1; why.Add("신내림 +1"); }
+        foreach ((string why, int power) w in state.wide) { bonus += w.power; why.Add($"{w.why} +{w.power}"); }
         BattleSeat selfSeat = SeatOf(self);
         if (selfSeat != null)
             foreach (RunItem item in selfSeat.Items)
@@ -2489,14 +2768,14 @@ public class BattleManager : MonoBehaviour
                         if (selfSeat == null) { gain = fx.amount; w = "발사"; }
                         else if (selfSeat == me && selfSeat.UsesBullets) { gain = ShotPower(fx.amount, previewBullets); w = previewBullets == 1 ? "마지막 탄" : "발사"; }
                         break;
-                    case DiceEffectType.Empty: if (selfSeat == null || (selfSeat == me && previewBullets <= 0)) { gain = fx.amount; w = "빈 총"; } break;
+                    case DiceEffectType.Empty: if (selfSeat == null || (selfSeat == me && selfSeat.UsesBullets && previewBullets <= 0)) { gain = fx.amount; w = "빈 총"; } break;
                     case DiceEffectType.Grudge: if (foe != null) { gain = Mathf.Min(fx.amount, foe.Curse / 3); w = "원념"; } break;
                     case DiceEffectType.Trance: if (medium != null && medium.trance) { gain = fx.amount; w = "신내림"; } break;
+                    case DiceEffectType.Combo: gain = Mathf.Min(fx.amount, state.rolled); w = "연쇄"; break;
+                    case DiceEffectType.Tide: if (selfSeat != null && selfSeat.UsesWater) { gain = Mathf.Min(fx.amount, state.water / 2); w = "밀물"; } break;
                     case DiceEffectType.Gamble:
                     case DiceEffectType.Jackpot:
                     case DiceEffectType.DoubleOrNothing:
-                    case DiceEffectType.Combo:
-                    case DiceEffectType.Tide:
                         luck = true; break;
                 }
                 if (gain <= 0) continue;
@@ -2589,8 +2868,9 @@ public class BattleManager : MonoBehaviour
             Why(self, $"다음 칸 +{power}");
         }
 
-        // [과감기]: 체력을 태워 감아 둔 위력
-        if (cardPower.TryGetValue((self, mine), out int wound) && wound > 0) { bonus += wound; Why(self, $"과감기 +{wound}"); }
+        // [과감기] · [올인] · [물살]: 이 태엽판에 걸어 둔 위력
+        if (cardPower.TryGetValue((self, mine), out List<(string why, int power)> wide))
+            foreach ((string why, int power) w in wide) { bonus += w.power; Why(self, $"{w.why} +{w.power}"); }
 
         // 부품: 굴리는 시각(아침 1~6시 · 밤 7~12시) · 칸 종류에 따라 내 칸 위력이 오른다
         BattleSeat selfSeat = SeatOf(self);
@@ -2792,6 +3072,7 @@ public class BattleManager : MonoBehaviour
                 lastResistance = res;
 
                 target.TakeDamage(damage);
+                CountHit(target, damage);
                 string resNote = res == Resistance.Normal ? ""
                     : $" ({ResistanceSet.Label(res)} x{ResistanceSet.Multiplier(res):0.0})";
                 Log($"{source.unitName}의 {DiceInfo.Name(die.diceDetail)} 칸 → {target.unitName}에게 피해 {damage}!{resNote}");
@@ -2886,16 +3167,11 @@ public class BattleManager : MonoBehaviour
             return;
         }
         seat.water -= spent;
-        foreach (DiceData d in card.diceList)
-        {
-            if (d == null) continue;
-            cardPower.TryGetValue((self, d), out int now);
-            cardPower[(self, d)] = now + spent;
-        }
+        AddCardPower(self, card, "물살", spent);
         UpdateHUD();
         Log($"  <color=#7fc8f0>물살!</color> 물 {spent}을(를) 쏟았다 → 이 태엽판 위력 +{spent} (남은 물 {seat.water})");
         if (clashFx) StatusPopup(self, $"물살 +{spent}", waterColor);
-        Sfx.Play(SfxId.Heal);
+        Sfx.Play(SfxId.Water);
     }
 
     /// <summary>올인: 남은 기력을 모두 태워 기력 1당 이 태엽판의 모든 칸 위력 +n (플레이어만)</summary>
@@ -2912,12 +3188,7 @@ public class BattleManager : MonoBehaviour
         }
         seat.ki = 0;
         int gain = spent * perKi;
-        foreach (DiceData d in card.diceList)
-        {
-            if (d == null) continue;
-            cardPower.TryGetValue((self, d), out int now);
-            cardPower[(self, d)] = now + gain;
-        }
+        AddCardPower(self, card, "올인", gain);
         UpdateHUD();
         Log($"  올인! 기력 {spent}을(를) 모두 걸었다! 이 태엽판 위력 +{gain}");
         if (clashFx) StatusPopup(self, $"올인! +{gain}", overwindColor);
@@ -2940,7 +3211,7 @@ public class BattleManager : MonoBehaviour
                 else { self.AddStatus(StatusType.Strength, n, false); result = $"탄력 {n}"; }
                 break;
             case 1:
-                if (seat != null) { int got = seat.hand.DrawCards(n); result = $"태엽판 {got}장 뽑기"; }
+                if (seat != null) { int got = DrawFor(seat, n); result = $"태엽판 {got}장 뽑기"; }
                 else { self.AddStatus(StatusType.Endurance, n, false); result = $"견고 {n}"; }
                 break;
             case 2:
@@ -2962,7 +3233,7 @@ public class BattleManager : MonoBehaviour
         }
         Log($"  룰렛이 돈다… {(good ? "당첨" : "꽝")}! {self.unitName}: {result}");
         if (clashFx) StatusPopup(self, $"룰렛 {(good ? "당첨" : "꽝")}: {result}", good ? statusBuffColor : statusDebuffColor);
-        Sfx.Play(SfxId.Tock);
+        Sfx.Play(SfxId.Coin);
     }
 
     /// <summary>과감기: 체력 n을 태워(최소 1은 남는다) 이 태엽판의 모든 주사위 위력 +n</summary>
@@ -2971,12 +3242,7 @@ public class BattleManager : MonoBehaviour
         if (!self.IsAlive || amount <= 0) return;
         int lost = Mathf.Min(amount, self.Hp - 1);
         if (lost > 0) self.TakeDamage(lost);
-        foreach (DiceData d in card.diceList)
-        {
-            if (d == null) continue;
-            cardPower.TryGetValue((self, d), out int now);
-            cardPower[(self, d)] = now + amount;
-        }
+        AddCardPower(self, card, "과감기", amount);
         Log($"  {self.unitName}이(가) 태엽을 과하게 감는다. 체력 -{lost}, 이 태엽판 위력 +{amount}");
         if (clashFx) StatusPopup(self, $"과감기! 위력 +{amount}", overwindColor);
         StageBackdrop.Impact(0.4f);
@@ -3050,8 +3316,17 @@ public class BattleManager : MonoBehaviour
         int damage = Mathf.Max(0, amount + target.GetStatus(StatusType.Fragile) - target.GetStatus(StatusType.Plating));
         if (damage <= 0) return 0;
         target.TakeDamage(damage);
+        CountHit(target, damage);
         if (clashFx) DamagePopup.Spawn(HeadPosition(target) + Vector3.up * 0.4f, $"{label} {damage}", color, 1f);
         return damage;
+    }
+
+    /// <summary>판 기록: 내 편이 준 피해만 센다 (적이나 대전 상대가 받은 것)</summary>
+    private void CountHit(Unit target, int damage)
+    {
+        if (damage <= 0) return;
+        BattleSeat seat = SeatOf(target);
+        if (seat == null || !IsAlly(seat)) RunStats.Hit(damage);
     }
 
     private void TriggerDiceEffects(Unit self, Unit opponent, DiceData die, DiceTrigger trigger)
@@ -3088,7 +3363,7 @@ public class BattleManager : MonoBehaviour
 
             case DiceEffectType.DrawCard:
                 if (SeatOf(self) == null) return;   // 손패는 플레이어만 있다
-                int drawn = SeatOf(self).hand.DrawCards(fx.amount);
+                int drawn = DrawFor(SeatOf(self), fx.amount);
                 Log($"  {fx.Describe()} ({drawn}장)");
                 break;
 
@@ -3311,7 +3586,7 @@ public class BattleManager : MonoBehaviour
                     Log($"  동전 던지기: 뒷면… {self.unitName} 체력 -{selfHit}");
                     if (clashFx) StatusPopup(self, $"뒷면… -{selfHit}", statusDebuffColor);
                 }
-                Sfx.Play(SfxId.Tock);
+                Sfx.Play(SfxId.Coin);
                 break;
 
             case DiceEffectType.Roulette:
@@ -3439,7 +3714,14 @@ public class BattleManager : MonoBehaviour
             loser.PlayAnim("Hit");
             if (loser.IsAlive) EnemyBarks.Say(loser, BarkKind.Hurt, 0.35f);
             int damage = lastDamage;   // ApplyDie에서 내성까지 적용된 실제 피해
-            DamagePopup.Spawn(HeadPosition(loser) + Vector3.up * 0.4f, $"-{damage}", damagePopupColor, 1.5f);
+            bool highlight = IsHighlight(winner, winCard);
+            // 타격의 무게 0~1: 피해를 맞은 쪽의 최대 체력에 견준다 (35%면 가장 무겁다).
+            // 체력이 많은 보스도 아주 큰 피해에는 크게 반응하게, 피해 자체가 크면 그것만으로 무겁다
+            float weight = Mathf.Clamp01(damage / (Mathf.Max(1, loser.MaxHp) * 0.35f));
+            if (damage >= bigHitThreshold * 2) weight = Mathf.Max(weight, 0.65f);
+            if (highlight) weight = Mathf.Max(weight, 0.85f);
+            bool bigHit = weight >= 0.6f;
+            DamagePopup.Spawn(HeadPosition(loser) + Vector3.up * 0.4f, $"-{damage}", damagePopupColor, Mathf.Lerp(1.15f, 2.3f, weight));
             if (lastResistance != Resistance.Normal)
             {
                 Color resColor;
@@ -3447,24 +3729,23 @@ public class BattleManager : MonoBehaviour
                 DamagePopup.Spawn(HeadPosition(loser) + Vector3.up * 0.4f,
                     $"{ResistanceSet.Label(lastResistance)}! x{ResistanceSet.Multiplier(lastResistance):0.0}", resColor, 1f);
             }
-            bool highlight = IsHighlight(winner, winCard);
-            bool bigHit = damage >= bigHitThreshold || highlight;
-            Sfx.PlayHit(die.diceDetail, bigHit);
+            Sfx.PlayHit(die.diceDetail, bigHit && !special && !highlight);   // 정밀 이상 · 보스 기술은 아래에서 HitHuge가 대신 울린다
             Vector3 hitPoint = loser.transform.position + Vector3.up * 0.8f;
-            ClashSpark.Burst(hitPoint, damagePopupColor, bigHit ? 36 : 24, bigHit ? 6.5f : 5f);
+            ClashSpark.Burst(hitPoint, damagePopupColor, Mathf.RoundToInt(Mathf.Lerp(18f, 42f, weight)), Mathf.Lerp(4.5f, 7f, weight));
             ImpactFX.Hit(hitPoint, winner.transform.position, die.diceDetail, HitMarkColor(die.diceDetail), bigHit);
-            StagePostFX.Punch(bigHit ? 1f : 0.3f);
-            if (BattleCamera.Instance != null) BattleCamera.Instance.Punch(bigHit ? 1f : 0.35f);
+            StagePostFX.Punch(Mathf.Lerp(0.25f, 1.2f, weight));
+            if (BattleCamera.Instance != null) BattleCamera.Instance.Punch(Mathf.Lerp(0.3f, 1.2f, weight));
             Coroutine knockback = StartCoroutine(loser.KnockbackRoutine(winner.transform.position, knockbackDistance, 0.4f));
 
-            StageBackdrop.Impact(bigHit ? 1f : 0.45f);   // 충격 임팩트로 배경이 반응 (태엽 감김 / 가로등 깜빡임)
+            StageBackdrop.Impact(Mathf.Lerp(0.35f, 1f, weight));   // 충격 임팩트로 배경이 반응 (태엽 감김 / 가로등 깜빡임)
             if (BattleCamera.Instance != null)
-                BattleCamera.Instance.Shake(bigHit ? 0.35f : 0.12f, bigHit ? 0.35f : 0.2f);
+                BattleCamera.Instance.Shake(Mathf.Lerp(0.08f, 0.42f, weight), Mathf.Lerp(0.18f, 0.4f, weight));
 
             if (special) SpecialHitFx(hitPoint, winner, loser, die, winCard);
             CardSignatures.OnHit(winner, loser, winCard, dieIndex, hitPoint);
             if (highlight) HighlightHitFx(hitPoint, winner, winCard);
-            if (bigHit || art) yield return StartCoroutine(HitStopRoutine(highlight ? hitStopTime * 2.6f : art ? hitStopTime * 1.6f : hitStopTime));
+            if (bigHit || art) yield return StartCoroutine(HitStopRoutine(hitStopTime * (highlight ? 2.6f : art ? 1.6f : 1f) * Mathf.Lerp(0.6f, 1.4f, weight)));
+            if (!loser.IsAlive && !FoesOf(winner).Exists(u => u != null && u.IsAlive)) yield return StartCoroutine(LastBlowRoutine());   // 싸움을 끝낸 일격
             yield return knockback;
         }
         else
@@ -3565,7 +3846,7 @@ public class BattleManager : MonoBehaviour
 
         // 2) 보스 컷인 (화면이 어두워지고 보스와 기술 이름이 크게)
         float wait = BossSkillCutIn.Play(owner, card, col);
-        yield return new WaitForSecondsRealtime(wait * 0.6f);
+        yield return StartCoroutine(FxWait(wait * 0.6f));
 
         // 3) 터뜨림
         FxQuad.Spawn(ImpactFX.RingTexture(), feet, col, 0.8f, Vector2.one * 0.6f, Vector2.one * 10f, 0f, 0f, true);
@@ -3578,7 +3859,13 @@ public class BattleManager : MonoBehaviour
         if (cam != null) { cam.Punch(1.3f); cam.Shake(0.45f, 0.5f); }
         Sfx.Play(SfxId.HitBig, 0.9f, 0f);
         Sfx.Play(SfxId.Chime, 1f, 0f);
-        yield return new WaitForSecondsRealtime(wait * 0.4f);
+        yield return StartCoroutine(FxWait(wait * 0.4f));
+    }
+
+    /// <summary>히트스톱에는 안 느려지지만 멈춤 · 배속은 따르는 기다림 (컷인과 같은 시계)</summary>
+    private static IEnumerator FxWait(float seconds)
+    {
+        while (seconds > 0f) { yield return null; seconds -= GameTime.FxDelta; }
     }
 
     /// <summary>하이라이트 기술이 적중했을 때: 더 큰 충격파 · 흔들림 · 기술 이름</summary>
@@ -3593,7 +3880,7 @@ public class BattleManager : MonoBehaviour
         StageBackdrop.Impact(1f);
         if (BattleCamera.Instance != null) { BattleCamera.Instance.Punch(1.4f); BattleCamera.Instance.Shake(0.55f, 0.5f); }
         DamagePopup.Spawn(hitPoint + Vector3.up * 1.6f, $"{card.cardName}!", col, 1.5f);
-        Sfx.Play(SfxId.HitBig, 1f, 0f);
+        Sfx.Play(SfxId.HitHuge, 1f, 0f);
     }
 
     /// <summary>둘 중 더 높은 등급의 정밀 이상 태엽판 (없으면 null)</summary>
@@ -3634,7 +3921,7 @@ public class BattleManager : MonoBehaviour
         }
         StagePostFX.Punch(1f);
         StageBackdrop.Impact(1f);
-        Sfx.Play(SfxId.HitBig, art ? 1f : 0.7f);
+        Sfx.Play(SfxId.HitHuge, art ? 1f : 0.7f);
     }
 
     /// <summary>동점: 양쪽이 함께 튕겨난다.</summary>
@@ -3669,9 +3956,21 @@ public class BattleManager : MonoBehaviour
     /// <summary>큰 피해 순간 시간을 거의 멈춰서 타격감을 준다.</summary>
     private IEnumerator HitStopRoutine(float duration)
     {
-        Time.timeScale = 0.05f;
-        yield return new WaitForSecondsRealtime(duration);
-        Time.timeScale = 1f;
+        GameTime.Slow = 0.05f;
+        yield return new WaitForSecondsRealtime(duration / GameTime.Rate);   // 배속이면 멈칫도 짧게
+        GameTime.Slow = 1f;
+    }
+
+    private bool lastBlowShown;   // 전투마다 한 번
+
+    /// <summary>승패를 가른 일격: 잠깐 느려진다</summary>
+    private IEnumerator LastBlowRoutine()
+    {
+        if (lastBlowShown) yield break;
+        lastBlowShown = true;
+        GameTime.Slow = 0.3f;
+        yield return new WaitForSecondsRealtime(0.25f);
+        GameTime.Slow = 1f;
     }
 
     private void ShowRollPopup(Unit unit, DiceData die, int roll, int bonus)
@@ -3737,7 +4036,7 @@ public class BattleManager : MonoBehaviour
         if (Phase == BattlePhase.End) return;
         Phase = BattlePhase.End;
         ClockDial.Close();
-        Time.timeScale = 1f;   // 히트스톱 도중에 끝나도 시간이 멈춘 채로 남지 않게
+        StopClockTime();   // 히트스톱 도중에 끝나도 느려진 채로 남지 않게
         UpdateHUD();
 
         if (BattleCamera.Instance != null) BattleCamera.Instance.Release();
@@ -3752,8 +4051,16 @@ public class BattleManager : MonoBehaviour
         {
             LogTitle("패배...");
             Sfx.Play(SfxId.Defeat, 1f, 0f);
-            GameManager.Instance.OnBattleLost();
+            StartCoroutine(DefeatRoutine());
         }
+    }
+
+    /// <summary>패배: 쓰러지는 모습을 보여 준 뒤에 결과 화면으로</summary>
+    private IEnumerator DefeatRoutine()
+    {
+        yield return StartCoroutine(LastBlowRoutine());
+        yield return new WaitForSeconds(1f);
+        GameManager.Instance.OnBattleLost();
     }
 
     /// <summary>대전 끝: 1 = 이김 · 0 = 비김 · -1 = 짐. 결과 화면(다시 하기 · 나가기)은 DuelRun이 띄운다</summary>
@@ -3762,7 +4069,7 @@ public class BattleManager : MonoBehaviour
         if (Phase == BattlePhase.End) return;
         Phase = BattlePhase.End;
         ClockDial.Close();
-        Time.timeScale = 1f;
+        StopClockTime();
         UpdateHUD();
         if (BattleCamera.Instance != null) BattleCamera.Instance.Release();
         LogTitle(result > 0 ? "대전 승리!" : result < 0 ? "대전 패배..." : "비겼다");
@@ -3774,6 +4081,7 @@ public class BattleManager : MonoBehaviour
     /// <summary>승리: "승리!" 연출 → 적의 태엽판 한 장을 골라 흡수 (전투마다 확정) → 다음 챕터로</summary>
     private IEnumerator VictoryRoutine()
     {
+        yield return StartCoroutine(LastBlowRoutine());   // 즉발 · 과열로 끝났으면 여기서 (맞물림으로 끝났으면 이미 보여 줬다)
         yield return new WaitForSeconds(0.6f);   // 마지막 일격의 여운
 
         List<CardData> spoils = new List<CardData>();
@@ -4008,7 +4316,11 @@ public class BattleManager : MonoBehaviour
     private void HandleUnitDead(Unit unit)
     {
         Log($"{unit.unitName} 이(가) 쓰러졌다!");
-        if (!unit.isPlayer) RunItemHook(item => item.onEnemyKilled != null, item => item.onEnemyKilled(this, unit));
+        if (!unit.isPlayer)
+        {
+            RunStats.Kill();
+            RunItemHook(item => item.onEnemyKilled != null, item => item.onEnemyKilled(this, unit));
+        }
         EnemyBarks.Say(unit, BarkKind.Death, 0.85f);   // 쓰러지며 남기는 한마디
         PassCurse(unit);
 
@@ -4089,6 +4401,7 @@ public class BattleManager : MonoBehaviour
     {
         Log(message);
         PauseMenu.Toast(message);
+        Sfx.Play(SfxId.Reject);
     }
 
     private const string TitleMark = "";

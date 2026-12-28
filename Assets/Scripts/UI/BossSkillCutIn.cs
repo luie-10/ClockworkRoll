@@ -74,7 +74,7 @@ public class BossSkillCutIn : MonoBehaviour
         float t = 0f;
         while (t < Total)
         {
-            t += Time.unscaledDeltaTime;
+            t += GameTime.FxDelta;
             float close = Mathf.Clamp01((Total - t) / 0.25f);
             group.alpha = 1f;
 
@@ -109,7 +109,7 @@ public class BossSkillCutIn : MonoBehaviour
                 nameRt.localScale = Vector3.one * 1.18f;
                 if (full[shown - 1] != ' ') Sfx.Play(SfxId.Tock, 0.55f, 0.05f);
             }
-            nameRt.localScale = Vector3.Lerp(nameRt.localScale, Vector3.one, Time.unscaledDeltaTime * 18f);
+            nameRt.localScale = Vector3.Lerp(nameRt.localScale, Vector3.one, GameTime.FxDelta * 18f);
             bossText.color = new Color(1f, 1f, 1f, Mathf.Clamp01((t - 0.3f - full.Length * 0.055f) / 0.15f) * 0.85f);
 
             // 4) 속도선
@@ -138,7 +138,7 @@ public class BossSkillCutIn : MonoBehaviour
         CanvasScaler scaler = go.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
         RectTransform root = UIBuilder.Rect("Root", go.transform);
         UIBuilder.Stretch(root);

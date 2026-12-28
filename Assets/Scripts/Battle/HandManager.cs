@@ -14,7 +14,10 @@ public class HandManager : MonoBehaviour
     public Transform handPanel;       // 손패가 놓일 패널 (Horizontal Layout Group 권장)
 
     [Header("설정")]
-    public int handLimit = 7;         // 손패 최대 장수
+    public int handLimit = 7;         // 라운드가 시작될 때 채우는 장수
+
+    /// <summary>효과로 더 뽑아도 손패는 이 장수를 넘지 않는다</summary>
+    public const int MaxHand = 10;
 
     /// <summary>이 손패의 자리 번호 — 덱 섞기는 이 자리의 난수 흐름(BattleRng.Seat)으로 한다</summary>
     [System.NonSerialized] public int seat;
@@ -23,6 +26,7 @@ public class HandManager : MonoBehaviour
     [System.NonSerialized] public bool headless;
 
     private int nextUid;   // 뽑은 카드에 붙이는 번호 (전투마다 1부터)
+    private int carried;   // 시계가 도는 동안 뽑은 장수: 다음 라운드에는 그만큼 더 채운다
 
     private readonly List<DeckEntry> drawPile = new List<DeckEntry>();     // 뽑을 더미
     private readonly List<DeckEntry> discardPile = new List<DeckEntry>();  // 버린 더미
@@ -45,6 +49,7 @@ public class HandManager : MonoBehaviour
         discardPile.Clear();
         hand.Clear();
         nextUid = 0;
+        carried = 0;
 
         // 이전 전투의 손패 UI 정리
         if (!headless)
@@ -82,17 +87,26 @@ public class HandManager : MonoBehaviour
         return false;
     }
 
-    /// <summary>손패가 가득 찰 때까지(또는 더미가 빌 때까지) 뽑는다.</summary>
+    // 라운드 시작에 채우는 장수보다 많이 쥘 수 있는 한도 (홍보영상처럼 handLimit을 더 크게 잡은 곳은 그 값을 따른다)
+    private int Cap { get { return Mathf.Max(MaxHand, handLimit); } }
+
+    /// <summary>라운드 시작: handLimit장(+ 지난 라운드에 시계가 도는 동안 뽑은 장수)까지, 또는 더미가 빌 때까지 뽑는다.</summary>
     public void RefillHand()
     {
-        while (hand.Count < handLimit && DrawOne()) { }
+        int target = Mathf.Min(Cap, handLimit + carried);
+        carried = 0;
+        while (hand.Count < target && DrawOne()) { }
     }
 
-    /// <summary>태엽판 n장 뽑기 (주사위 효과용). 손패 한도를 넘지 않는다. 실제로 뽑은 장수를 돌려준다.</summary>
-    public int DrawCards(int count)
+    /// <summary>
+    /// 효과로 태엽판 n장 뽑기. handLimit은 넘을 수 있고 MaxHand는 넘지 않는다. 실제로 뽑은 장수를 돌려준다.
+    /// carry = 이번 라운드에는 더 놓을 수 없을 때 뽑았다: 라운드 시작의 채우기에 묻히지 않게 다음 손패에 얹는다.
+    /// </summary>
+    public int DrawCards(int count, bool carry)
     {
         int drawn = 0;
-        while (drawn < count && hand.Count < handLimit && DrawOne()) drawn++;
+        while (drawn < count && hand.Count < Cap && DrawOne()) drawn++;
+        if (carry) carried += drawn;
         return drawn;
     }
 
@@ -114,6 +128,7 @@ public class HandManager : MonoBehaviour
         CardInstance instance = new CardInstance(entry) { uid = ++nextUid };
         hand.Add(instance);
         CreateView(instance);
+        if (!headless) Sfx.Play(SfxId.Draw, 0.7f);   // 한꺼번에 여러 장을 뽑으면 Sfx가 한 번으로 줄인다
         return true;
     }
 

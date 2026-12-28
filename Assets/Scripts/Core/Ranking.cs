@@ -11,7 +11,8 @@ using UnityEngine.Networking;
 ///
 /// 위조 막기: 점수를 숫자로 바로 올리지 않는다. 판을 시작할 때 서버가 판 번호(runId)와 일회용 nonce를 주고,
 /// 회차를 넘길 때마다 "다음 회차"만 서명해서 보낸다 → 서버가 순서 · 시간 하한 · 서명을 확인한 뒤에만 기록이 오른다.
-///   BeginRun()        — 무한 모드를 시작할 때
+///   BeginRun(key)     — 무한 모드를 시작할 때 (key = 저장과 짝을 맞추는 이름)
+///   ResumeRun(...)    — 저장해 둔 무한 모드를 이어할 때 (같은 판 번호로 이어서 올린다)
 ///   Checkpoint(loop)  — 보스를 쓰러뜨려 loop회차를 넘겼을 때
 ///   EndRun(done)      — 쓰러졌을 때 (순위를 돌려받는다)
 ///   FetchTop(n)       — 상위 n명 + 내 순위 (랭킹 창)
@@ -102,18 +103,39 @@ public static class Ranking
 
     // ─────────────────────────── 판 ───────────────────────────
 
-    private static string runId, nonce;
+    private static string runId, nonce, runKey;
 
-    public static void BeginRun()
+    public static void BeginRun(string key)
     {
-        runId = null;
-        nonce = null;
         string id = PlayerId, name = PlayerName;
+        // 비우기도 줄 안에서: 앞 판의 EndRun이 아직 줄에 있으면 그 판 번호가 먼저 지워지지 않게
+        Enqueue(() => { runKey = key; runId = null; nonce = null; return null; });
         Enqueue(() => Post("/api/endless/run/start", JsonUtility.ToJson(new StartBody { id = id, name = name, sig = Sign($"start|{id}|{name}") }), text =>
         {
             StartReply r = Parse<StartReply>(text);
-            if (r != null && !string.IsNullOrEmpty(r.runId)) { runId = r.runId; nonce = r.nonce; }
+            if (r != null && !string.IsNullOrEmpty(r.runId)) { runId = r.runId; nonce = r.nonce; SaveSystem.PatchRankTicket(runKey, runId, nonce); }
         }));
+    }
+
+    /// <summary>저장해 둔 판을 이어서 올린다. 서버가 그 판을 이미 닫았으면 이번 기록은 올라가지 않는다</summary>
+    public static void ResumeRun(string key, string savedRunId, string savedNonce)
+    {
+        Enqueue(() =>
+        {
+            if (runKey == key && runId != null) return null;   // 게임을 끄지 않고 나갔다 왔다: 기억하고 있는 쪽이 더 새것이다
+            runKey = key;
+            runId = string.IsNullOrEmpty(savedRunId) ? null : savedRunId;
+            nonce = savedNonce;
+            return null;
+        });
+    }
+
+    /// <summary>key 판의 판 번호와 nonce (저장에 넣는다). 아직 모르면 false</summary>
+    public static bool Ticket(string key, out string id, out string once)
+    {
+        id = runId;
+        once = nonce;
+        return key != null && runKey == key && runId != null;
     }
 
     public static void Checkpoint(int loop)
@@ -125,7 +147,7 @@ public static class Ranking
             return Post("/api/endless/run/checkpoint", JsonUtility.ToJson(new CheckpointBody { runId = rid, loop = loop, sig = Sign($"checkpoint|{rid}|{loop}|{nonce}") }), text =>
             {
                 CheckpointReply r = Parse<CheckpointReply>(text);
-                if (r != null && !string.IsNullOrEmpty(r.nonce)) nonce = r.nonce;
+                if (r != null && !string.IsNullOrEmpty(r.nonce)) { nonce = r.nonce; SaveSystem.PatchRankTicket(runKey, runId, nonce); }
             });
         });
     }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 사용법: UNITY=/path/to/Unity ./build.sh [windows|mac|linux|webgl]
-# 예) macOS:  UNITY="/Applications/Unity/Hub/Editor/6000.0.23f1/Unity.app/Contents/MacOS/Unity" ./build.sh mac
-#     Linux:  UNITY="$HOME/Unity/Hub/Editor/6000.0.23f1/Editor/Unity" ./build.sh linux
+# 예) macOS:  UNITY="/Applications/Unity/Hub/Editor/6000.3.25f1/Unity.app/Contents/MacOS/Unity" ./build.sh mac
+#     Linux:  UNITY="$HOME/Unity/Hub/Editor/6000.3.25f1/Editor/Unity" ./build.sh linux
 set -euo pipefail
 cd "$(dirname "$0")"
 TARGET="${1:-windows}"

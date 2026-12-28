@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
   enemyName: "\uD070 \uD0DC\uC5FD\uC758 \uB9DD\uB839"
   nicknames: []
-  maxHp: 79
+  maxHp: 66
   resistance:
     slash: 0
     thrust: 1
@@ -31,7 +31,7 @@ MonoBehaviour:
     down: {fileID: 0}
   modelPrefab: {fileID: 0}
   tintColor: {r: 0.72, g: 0.3, b: 0.22, a: 1}
-  actionsPerRound: 2
+  actionsPerRound: 1
   behavior: 6
   trait: 5
   traitAmount: 1

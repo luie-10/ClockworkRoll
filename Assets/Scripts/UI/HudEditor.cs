@@ -48,7 +48,7 @@ public class HudEditor : MonoBehaviour
         CanvasScaler scaler = go.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f) / UIScale.Value;
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         go.AddComponent<GraphicRaycaster>();
         UIScale.Adopt(scaler, new Vector2(1920f, 1080f));
         instance = go.AddComponent<HudEditor>();

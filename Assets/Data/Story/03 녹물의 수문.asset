@@ -54,6 +54,7 @@ MonoBehaviour:
     text: "이안, 저 녀석 철갑이 두꺼워! 녹이 슨 틈을 노려!"
     portrait: {fileID: 0}
   battle: {fileID: 11400000, guid: 348dde8a338422c0f2a7920150c33f4e, type: 2}
+  enemyHpScale: 0.7
   outroLines:
   - speaker: "―"
     text: "수문장의 무릎이 꺾인다. 이음매마다 녹물이 쏟아져 나온다."

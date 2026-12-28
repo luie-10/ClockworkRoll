@@ -17,15 +17,12 @@ public static class ImpactFX
     /// <summary>주사위 한 쌍이 부딪히는 지점</summary>
     public static void Clash(Vector3 pos, Color color)
     {
-        float k = GraphicsOptions.FlashScale;   // 번쩍임 줄이기: 맞물림 빛을 1/4로
-        FxQuad.Spawn(RingTexture(), pos, Dim(color, k), 0.28f, Vector2.one * 0.3f, Vector2.one * 2.2f);
-        FxQuad.Spawn(StarTexture(), pos, Dim(HotWhite, k), 0.16f, Vector2.one * 1.6f, Vector2.one * 0.5f, Random.Range(-20f, 20f));
-        FxQuad.Spawn(GlowTexture(), pos, Dim(color, k), 0.2f, Vector2.one * 1.6f, Vector2.one * 0.6f);
-        FxLight.Spawn(pos, color, 2.4f * k, 6f, 0.18f);
+        // 번쩍임 줄이기는 FxQuad · FxLight가 한 곳에서 건다 (여기서 또 곱하지 않는다)
+        FxQuad.Spawn(RingTexture(), pos, color, 0.28f, Vector2.one * 0.3f, Vector2.one * 2.2f);
+        FxQuad.Spawn(StarTexture(), pos, HotWhite, 0.16f, Vector2.one * 1.6f, Vector2.one * 0.5f, Random.Range(-20f, 20f));
+        FxQuad.Spawn(GlowTexture(), pos, color, 0.2f, Vector2.one * 1.6f, Vector2.one * 0.6f);
+        FxLight.Spawn(pos, color, 2.4f, 6f, 0.18f);
     }
-
-    /// <summary>투명도만 k배 (번쩍임 줄이기)</summary>
-    private static Color Dim(Color c, float k) { c.a *= k; return c; }
 
     /// <summary>공격이 들어간 지점. from = 때린 쪽 위치 (자국의 방향을 정한다)</summary>
     public static void Hit(Vector3 pos, Vector3 from, DiceDetail detail, Color color, bool big)
@@ -73,19 +70,20 @@ public static class ImpactFX
         }
 
         Dust(Ground(pos), side, big ? 12 : 6);
+        ModelHitFlash.At(pos);   // 스프라이트가 아닌 3D 적도 맞는 순간 하얗게
     }
 
     /// <summary>총구 불꽃과 날아가는 탄의 빛줄기. big = 탄창의 마지막 한 발</summary>
     public static void Gunshot(Vector3 chest, Vector3 target, Color color, bool big)
     {
-        float side = ScreenSide(target, chest), k = GraphicsOptions.FlashScale, power = big ? 1.5f : 1f;
+        float side = ScreenSide(target, chest), power = big ? 1.5f : 1f;
         Vector3 muzzle = chest + CameraRight() * (0.75f * side);
-        FxQuad.Spawn(StarTexture(), muzzle, Dim(HotWhite, k), 0.12f, new Vector2(1.5f, 1.1f) * power, new Vector2(0.5f, 0.3f), Random.Range(-12f, 12f));
-        FxQuad.Spawn(GlowTexture(), muzzle, Dim(color, k), 0.2f, Vector2.one * 1.5f * power, Vector2.one * 0.6f);
+        FxQuad.Spawn(StarTexture(), muzzle, HotWhite, 0.12f, new Vector2(1.5f, 1.1f) * power, new Vector2(0.5f, 0.3f), Random.Range(-12f, 12f));
+        FxQuad.Spawn(GlowTexture(), muzzle, color, 0.2f, Vector2.one * 1.5f * power, Vector2.one * 0.6f);
         float reach = Mathf.Max(1.6f, Vector3.Distance(muzzle, target) * 2f);
         FxQuad.Spawn(StreakTexture(), Vector3.Lerp(muzzle, target, 0.5f), color, 0.16f, new Vector2(0.8f, 0.22f) * power, new Vector2(reach, 0.06f));
         if (big) FxQuad.Spawn(RingTexture(), muzzle, color, 0.3f, Vector2.one * 0.3f, Vector2.one * 2.4f);
-        FxLight.Spawn(muzzle, color, 3f * k * power, 7f, 0.12f);
+        FxLight.Spawn(muzzle, color, 3f * power, 7f, 0.12f);
     }
 
     /// <summary>막음 / 회피 (지켜낸 쪽 앞에 뜨는 고리)</summary>
@@ -312,7 +310,7 @@ public static class ImpactFX
 
 /// <summary>
 /// 잠깐 떴다 사라지는 빛 조각 한 장. 크기가 from → to로 빠르게 퍼지며 옅어진다.
-/// 히트스톱(시간 정지) 중에도 움직이도록 unscaled 시간을 쓴다.
+/// 히트스톱 중에도 움직이도록 GameTime.FxDelta를 쓴다 (일시정지 · 전투 배속은 따른다).
 /// </summary>
 public class FxQuad : MonoBehaviour
 {
@@ -350,6 +348,7 @@ public class FxQuad : MonoBehaviour
         fx.meshRenderer.sortingOrder = 20;   // 캐릭터 위, 숫자 팝업(38) 아래
 
         fx.texture = tex;
+        color.a *= GraphicsOptions.FlashScale;   // 번쩍임 줄이기: 모든 빛 조각에 한 번
         fx.color = color;
         fx.life = Mathf.Max(0.01f, life);
         fx.sizeFrom = sizeFrom;
@@ -363,7 +362,7 @@ public class FxQuad : MonoBehaviour
 
     void LateUpdate()
     {
-        age += Time.unscaledDeltaTime;
+        age += GameTime.FxDelta;
         if (age >= life) { Destroy(gameObject); return; }
         Apply(age / life);
     }
@@ -417,6 +416,7 @@ public class FxLight : MonoBehaviour
     public static void Spawn(Vector3 pos, Color color, float intensity, float range, float life)
     {
         if (GraphicsOptions.Effects == 0) return;   // '충격 이펙트: 적게'면 번쩍이는 조명은 생략 (점광원은 비싸다)
+        intensity *= GraphicsOptions.FlashScale;   // 번쩍임 줄이기: 모든 충격 조명에 한 번
         GameObject go = new GameObject("FxLight");
         go.transform.position = pos;
 
@@ -433,7 +433,7 @@ public class FxLight : MonoBehaviour
 
     void Update()
     {
-        age += Time.unscaledDeltaTime;
+        age += GameTime.FxDelta;
         if (age >= life) { Destroy(gameObject); return; }
         float k = 1f - age / life;
         flash.intensity = intensity * k * k;

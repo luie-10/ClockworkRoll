@@ -171,6 +171,7 @@ public class MultiBattle : MonoBehaviour
         if (warned) return;   // 전투마다 한 번만 띄운다 (기록은 계속 남는다)
         warned = true;
         if (BattleManager.Instance != null) BattleManager.Instance.Notice($"<color={UITheme.HexEnemy}>⚠ 동기화가 어긋났다: {why}</color>");
+        PauseMenu.Toast("다른 플레이어와 전투가 어긋났다. 결과가 서로 다를 수 있다", 5f);   // 전투 기록은 화면에 없다
     }
 
     // ─────────────────────────── 방장: 끊긴 자리 대신 내기 ───────────────────────────

@@ -9,7 +9,7 @@ using UnityEngine;
 /// </summary>
 public static class ProceduralSprites
 {
-    private static Sprite roundedBox, square, circle, verticalFade, horizontalFade, bevel, frameThin, frameBold, softShadow;
+    private static Sprite roundedBox, square, circle, verticalFade, horizontalFade, leftFade, bevel, frameThin, frameBold, softShadow;
 
     public const int ShadowPad = 16;   // 그림자가 상자 밖으로 번지는 폭(px)
 
@@ -109,6 +109,26 @@ public static class ProceduralSprites
             verticalFade.name = "VerticalFade";
         }
         return verticalFade;
+    }
+
+    /// <summary>왼쪽은 불투명, 오른쪽으로 갈수록 투명해지는 그늘 (시작 화면의 글자 뒤)</summary>
+    public static Sprite LeftFade()
+    {
+        if (leftFade == null)
+        {
+            const int w = 256;
+            Texture2D tex = new Texture2D(w, 1, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            for (int x = 0; x < w; x++)
+            {
+                float a = Mathf.Clamp01((1f - x / (w - 1f)) * 1.35f);
+                tex.SetPixel(x, 0, new Color(1f, 1f, 1f, a * a * (3f - 2f * a)));
+            }
+            tex.Apply();   // 화면을 넓게 덮으므로 픽셀 띠로 만들지 않는다
+            leftFade = Sprite.Create(tex, new Rect(0, 0, w, 1), new Vector2(0.5f, 0.5f), 100f);
+            leftFade.name = "LeftFade";
+        }
+        return leftFade;
     }
 
     /// <summary>가운데는 불투명, 양 끝으로 갈수록 투명해지는 가로 그러데이션 (단계 전환 띠 등)</summary>

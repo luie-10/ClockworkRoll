@@ -51,7 +51,7 @@ public class RankingPanel : MonoBehaviour
             if (this == null || id != request) return;
             if (r == null)
             {
-                status.text = $"<color={UITheme.HexEnemy}>랭킹 서버에 닿지 못했다</color>\n<size=16>인터넷 연결을 확인하고 잠시 뒤 다시 열어 보자</size>";
+                status.text = $"<color={UITheme.HexEnemy}>랭킹 서버에 닿지 못했다</color>\n<size=18>인터넷 연결을 확인하고 잠시 뒤 다시 열어 보자</size>";
                 return;
             }
             int n = r.entries != null ? r.entries.Length : 0;
@@ -67,7 +67,7 @@ public class RankingPanel : MonoBehaviour
                 loopCol[i].text = Paint($"{e.loop}회차", color);
             }
             me.text = r.me != null && r.me.rank > 0
-                ? $"내 순위  <color={UITheme.HexGold}>{r.me.rank}위</color>  ·  {r.me.loop}회차"
+                ? $"내 순위  <color={UITheme.HexGold}>{r.me.rank}위</color>  ({r.me.loop}회차)"
                 : $"<color={UITheme.HexMuted}>아직 내 기록이 없다. 무한 모드에서 보스를 넘기면 올라간다</color>";
         });
     }
@@ -96,7 +96,8 @@ public class RankingPanel : MonoBehaviour
         dim.raycastTarget = true;
         RankingPanel panel = dim.gameObject.AddComponent<RankingPanel>();
 
-        Image window = UIBuilder.Panel("Window", dim.transform, UITheme.Window);
+        RectTransform fit = UIFit.Wrap(dim.transform, new Vector2(720f, 820f));
+        Image window = UIBuilder.Panel("Window", fit, UITheme.Window);
         UIBuilder.Place(window.rectTransform, center, center, center, Vector2.zero, new Vector2(720f, 820f));
         UITheme.Elevate(window, 0.7f);
         UIPop.Ensure(window.gameObject, 0.95f, 0.16f);
@@ -108,6 +109,7 @@ public class RankingPanel : MonoBehaviour
         panel.status = UIBuilder.Label("Status", window.transform, "", 19, UITheme.TextMain, TextAnchor.MiddleCenter);
         panel.status.supportRichText = true;
         UIBuilder.Place(panel.status.rectTransform, top, top, top, new Vector2(0f, -84f), new Vector2(640f, 52f));
+        UIPrefs.BindText(panel.status, 19);
 
         // 표: 순위 · 이름 · 회차
         float rowH = 34f, y0 = -146f;
@@ -128,6 +130,7 @@ public class RankingPanel : MonoBehaviour
         panel.me = UIBuilder.Label("Me", window.transform, "", 20, UITheme.TextMain, TextAnchor.MiddleCenter);
         panel.me.supportRichText = true;
         UIBuilder.Place(panel.me.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 128f), new Vector2(640f, 32f));
+        UIPrefs.BindText(panel.me, 20);
 
         // 내 이름 [입력] [이름 저장] · [새로고침] [닫기]
         Vector2 bottom = new Vector2(0.5f, 0f);
@@ -157,6 +160,7 @@ public class RankingPanel : MonoBehaviour
         Vector2 top = new Vector2(0.5f, 1f);
         Text t = UIBuilder.Label("Head " + text, parent, text, 18, UITheme.TextMuted, anchor);
         UIBuilder.Place(t.rectTransform, top, top, top, new Vector2(x, y), new Vector2(anchor == TextAnchor.MiddleLeft ? 360f : 140f, 28f));
+        UIPrefs.BindText(t, 18);
     }
 
     private static Text Cell(Transform parent, float x, float y, float w, TextAnchor anchor)
@@ -166,6 +170,7 @@ public class RankingPanel : MonoBehaviour
         t.supportRichText = true;
         t.horizontalOverflow = HorizontalWrapMode.Overflow;
         UIBuilder.Place(t.rectTransform, top, top, top, new Vector2(x, y), new Vector2(w, 32f));
+        UIPrefs.BindText(t, 21);
         return t;
     }
 

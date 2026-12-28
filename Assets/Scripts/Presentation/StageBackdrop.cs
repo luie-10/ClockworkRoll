@@ -426,7 +426,9 @@ public abstract class StageBackdrop : MonoBehaviour
         col.color = g;
 
         ParticleSystemRenderer pr = go.GetComponent<ParticleSystemRenderer>();
-        pr.sharedMaterial = new Material(Shader.Find("Sprites/Default")) { mainTexture = ProceduralSprites.Circle().texture };
+        // 큰 입자(안개 · 연기 · 김)는 부드러운 빛 텍스처: UI의 원은 픽셀 화풍에서 크게 띄우면 각진 네모가 된다
+        Texture2D dot = size > 0.5f ? ImpactFX.GlowTexture() : ProceduralSprites.Circle().texture;
+        pr.sharedMaterial = new Material(Shader.Find("Sprites/Default")) { mainTexture = dot };
 
         ps.Play();
         return ps;

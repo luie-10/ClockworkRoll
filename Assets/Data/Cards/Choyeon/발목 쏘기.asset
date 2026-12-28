@@ -27,7 +27,7 @@ MonoBehaviour:
     diceType: 0
     diceDetail: 1
     minRoll: 1
-    maxRoll: 4
+    maxRoll: 5
     diceEffectDescription: "[\uBC1C\uC0AC] \uC704\uB825\_+2\n[\uC801\uC911\uC2DC]
       \uD480\uB9BC\_1"
     effects:

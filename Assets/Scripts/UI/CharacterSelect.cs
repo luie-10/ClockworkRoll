@@ -120,7 +120,7 @@ public class CharacterSelect : MonoBehaviour
         Vector2 dp = descText.rectTransform.anchoredPosition;
         rule.rectTransform.anchoredPosition = new Vector2(0f, dp.y - descH - 32f);
         rule.rectTransform.sizeDelta = new Vector2(640f, ruleText.preferredHeight + 36f);
-        if (startLabel != null) startLabel.text = $"{ch.characterName}{Euro(ch.characterName)} 시작";
+        if (startLabel != null) startLabel.text = $"{Josa.Ro(ch.characterName)} 시작";
     }
 
     private void Confirm()
@@ -438,16 +438,6 @@ public class CharacterSelect : MonoBehaviour
         Add("천공", r.thrust);
         Add("충격", r.blunt);
         return parts.Count > 0 ? string.Join(", ", parts) : "모두 보통";
-    }
-
-    /// <summary>'으로' / '로': 받침이 없거나 ㄹ 받침이면 '로'</summary>
-    private static string Euro(string word)
-    {
-        if (string.IsNullOrEmpty(word)) return "로";
-        char last = word[word.Length - 1];
-        if (last < 0xAC00 || last > 0xD7A3) return "(으)로";
-        int jong = (last - 0xAC00) % 28;
-        return jong == 0 || jong == 8 ? "로" : "으로";
     }
 
     private static string ResistName(Resistance v) { return ResistanceSet.Label(v); }

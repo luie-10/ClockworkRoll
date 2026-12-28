@@ -62,6 +62,7 @@ public static class DiceInfo
             string text = fx.Describe();
             int close = text.IndexOf(']');
             if (text.StartsWith("[") && close > 0) text = text.Substring(close + 1).Trim();   // [사용시] 같은 시점 말머리는 떼어 낸다
+            if (fx.effect == DiceEffectType.RecoverKi) text = $"기력\u00A0+{fx.amount}";   // 즉발의 기력은 다음 라운드가 아니라 바로 찬다
             if (sb.Length > 0) sb.Append('\n');
             sb.Append($"{indent}<color=#ffe08a>◆</color> {text}");
         }

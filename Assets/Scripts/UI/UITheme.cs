@@ -383,6 +383,10 @@ public static class UITheme
     {
         if (root == null) return;
 
+        // 화면비가 달라도 가장자리가 잘리지 않게 (씬에 저장된 캔버스는 옛 방식이다)
+        CanvasScaler scaler = root.GetComponentInParent<CanvasScaler>(true);
+        if (scaler != null) scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+
         // 0) 씬에 저장된 글자도 게임 글꼴로 + 두꺼운 외곽선 → 옅은 그림자
         foreach (Text t in root.GetComponentsInChildren<Text>(true))
         {

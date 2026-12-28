@@ -38,7 +38,7 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
     private Color normalColor = Color.white;
     private Color costNormalColor;
     private bool hovered, selected;
-    private int usableState = -1;   // -1 = 아직 모름, 0 = 못 씀, 1 = 쓸 수 있음
+    private int usableState = -1;   // -1 = 아직 모름, 0 = 비용이 모자람, 1 = 장력만 모자람, 2 = 쓸 수 있음
 
     private Canvas sortCanvas;      // 마우스를 올렸을 때 옆 카드들보다 앞에 그리기 위한 Canvas
     private CanvasGroup group;
@@ -433,15 +433,15 @@ public class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandle
         if (BoundCard == null || BoundCard.data == null) return;
 
         BattleManager bm = BattleManager.Instance;
-        bool usable = bm == null ||
-                      (bm.CanAfford(BoundCard.data.cost) && bm.HasTensionFor(BoundCard.data));
-        int state = usable ? 1 : 0;
+        bool affordable = bm == null || bm.CanAfford(BoundCard.data.cost);
+        bool usable = affordable && (bm == null || bm.HasTensionFor(BoundCard.data));
+        int state = usable ? 2 : affordable ? 1 : 0;
         if (state == usableState) return;
         usableState = state;
 
         if (group != null) group.alpha = 1f;
         if (dimOverlay != null) dimOverlay.gameObject.SetActive(!usable);
-        if (costText != null) costText.color = usable ? costNormalColor : unusableCostColor;
+        if (costText != null) costText.color = affordable ? costNormalColor : unusableCostColor;   // 장력만 모자라면 비용은 그대로
     }
 
     public void OnPointerEnter(PointerEventData eventData)

@@ -17,7 +17,7 @@ MonoBehaviour:
   rarity: 0
   cost: 1
   requireTension: 0
-  exhaust: 0
+  exhaust: 1
   innate: 0
   instant: 1
   instantEffects:

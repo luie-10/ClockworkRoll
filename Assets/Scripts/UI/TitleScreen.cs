@@ -6,10 +6,11 @@ using UnityEngine.UI;
 /// <summary>
 /// 시작 화면 — 게임을 켜면 가장 먼저 뜬다.
 ///
-///   천천히 도는 톱니와 시계판 위에 제목과 메뉴.
-///   맨 위 버튼: 저장이 있으면 [이어하기], 그 아래 모드 버튼 [스토리 모드] [무한 모드] [멀티 모드].
+///   살아 있는 무대(비 오는 골목과 주인공) 위에 제목과 메뉴.
+///   맨 위 버튼: 저장이 있으면 [이어하기] · [무한 모드 이어하기], 그 아래 모드 버튼 [스토리 모드] [무한 모드] [멀티 모드].
 ///   이어서 붙은 한 묶음: [사전] [편집기] [랭킹] [설정 | 끝내기] (설정과 끝내기는 한 줄을 반씩).
 ///   Enter · Space = 맨 위 버튼 (저장이 없으면 스토리 모드).
+///   저장이 있는데 새로 시작하면 먼저 묻는다 (버튼이든 키든 같은 길을 지난다).
 ///
 /// 직접 붙일 필요 없음 — GameManager가 TitleScreen.Show()로 띄운다 (전용 Canvas를 알아서 만든다).
 /// GameManager의 Show Title Screen을 끄면 건너뛴다. 패배 뒤 '다시 시작'도 건너뛴다.
@@ -21,14 +22,17 @@ public class TitleScreen : MonoBehaviour
     /// <summary>떠 있는 동안 true</summary>
     public static bool IsOpen { get; private set; }
 
+    /// <summary>뒤의 무대를 시작 화면 시점으로 보여 주는 중 (고르고 나면 false: 카메라가 전투 시점으로 돌아간다)</summary>
+    public static bool ShowsStage { get { return IsOpen && instance != null && !instance.closing; } }
+
     /// <summary>씬을 다시 불렀을 때 (시작 화면으로 나갔다 올 때) 지난 씬의 '열려 있음'을 잊는다</summary>
     public static void ForgetScene() { IsOpen = false; }
 
     private CanvasGroup group;
-    private RectTransform gearA, gearB, gearC, hourHand, minuteHand, secondHand;
     private Text hintText;
-    private Action onStart, onContinue, onEndless;
-    private string endlessRecord;
+    private Action onStart, onContinue, onEndless, onEndlessContinue, go;   // go = 고른 길 (시작 화면이 걷히며 부른다)
+    private string endlessRecord, continueInfo, endlessContinueInfo;
+    private bool storyBroken, endlessBroken;   // 저장 파일이 있는데 읽지 못했다
     private bool closing;
     private float shownAt;
 
@@ -38,36 +42,63 @@ public class TitleScreen : MonoBehaviour
     /// continueInfo / onContinue = 저장이 있을 때: '이어하기' 버튼과 그 아래 한 줄 (어디까지 왔는가)
     /// onEndless / endlessInfo = 무한 모드와 그 최고 기록 한 줄. onEndless를 비우면 무한 모드와 랭킹이 없다
     public static void Show(string title, string subtitle, string tagline, Action onStart, string continueInfo = null, Action onContinue = null,
-                            Action onEndless = null, string endlessInfo = null)
+                            Action onEndless = null, string endlessInfo = null, string endlessContinueInfo = null, Action onEndlessContinue = null,
+                            bool storyBroken = false, bool endlessBroken = false)
     {
-        if (instance == null) instance = Create(title, subtitle, tagline, onContinue != null ? continueInfo ?? "" : null, onEndless != null, endlessInfo);
+        if (instance == null)
+            instance = Create(title, subtitle, tagline, onContinue != null ? continueInfo ?? "" : null, onEndless != null, endlessInfo,
+                              onEndlessContinue != null ? endlessContinueInfo ?? "" : null, storyBroken, endlessBroken);
+        instance.onEndlessContinue = onEndlessContinue;
+        instance.continueInfo = continueInfo;
+        instance.endlessContinueInfo = endlessContinueInfo;
+        instance.storyBroken = storyBroken;
+        instance.endlessBroken = endlessBroken;
         instance.onStart = onStart;
         instance.onContinue = onContinue;
         instance.onEndless = onEndless;
         instance.endlessRecord = endlessInfo;
         instance.closing = false;
         instance.shownAt = Time.unscaledTime;
-        instance.group.alpha = 0f;
+        instance.group.alpha = 1f;   // 서서히 나타나면 뒤의 빈 무대가 비친다 (부드러운 전환은 ScreenCover가 맡는다)
         instance.group.interactable = true;
         instance.gameObject.SetActive(true);
         IsOpen = true;
     }
 
-    /// <summary>스토리 모드를 처음부터 (모드 고르기 · 테스트 자동 진행). 다른 모드도 onStart를 바꿔 이 길로 나간다</summary>
-    public static void Begin()
+    private static bool Ready { get { return instance != null && IsOpen && !instance.closing && !ConfirmBox.IsOpen; } }
+
+    /// <summary>시작 화면을 걷으며 start를 부른다 (묻지 않는다)</summary>
+    private static void Go(Action start)
     {
-        if (instance == null || !IsOpen || instance.closing) return;
+        if (instance == null || !IsOpen || instance.closing || start == null) return;
+        instance.go = start;
         instance.closing = true;
         instance.group.interactable = false;
         instance.StartCoroutine(instance.Close());
     }
 
+    /// <summary>스토리 모드를 처음부터 (버튼 · 키 · 모드 고르기). 저장이 있으면 먼저 묻는다</summary>
+    public static void Begin()
+    {
+        if (!Ready) return;
+        Action start = instance.onStart;
+        if (instance.onContinue != null)
+            ConfirmBox.Open("이야기를 처음부터 시작한다", $"지금 저장은 더 이어할 수 없게 된다.\n{instance.continueInfo}", "처음부터 시작", () => Go(start));
+        else if (instance.storyBroken)
+            ConfirmBox.Open("이야기를 처음부터 시작한다", "읽지 못한 저장 파일이 있다. 시작하면 그 파일은 이름을 바꿔 치워 둔다.", "처음부터 시작", () => Go(start));
+        else Go(start);
+    }
+
     /// <summary>이어하기 (버튼 · 저장이 있을 때의 Enter · Space)</summary>
     public static void Continue()
     {
-        if (instance == null || !IsOpen || instance.closing || instance.onContinue == null) return;
-        instance.onStart = instance.onContinue;
-        Begin();
+        if (Ready) Go(instance.onContinue);
+    }
+
+    /// <summary>무한 모드 이어하기</summary>
+    public static void ContinueEndless()
+    {
+        if (Ready) Go(instance.onEndlessContinue);
     }
 
     /// <summary>[게임하기]: 모드를 고르는 창</summary>
@@ -77,25 +108,32 @@ public class TitleScreen : MonoBehaviour
         ModeSelect.Open(instance.group.transform.GetChild(0), instance.onContinue != null, instance.onEndless != null, instance.endlessRecord);
     }
 
-    /// <summary>무한 모드로 시작 (모드 고르기)</summary>
+    /// <summary>무한 모드를 1회차부터 (버튼 · 모드 고르기). 저장해 둔 도전이 있으면 먼저 묻는다</summary>
     public static void Endless()
     {
-        if (instance == null || !IsOpen || instance.closing || instance.onEndless == null) return;
+        if (!Ready || instance.onEndless == null) return;
+        if (instance.onEndlessContinue != null)
+            ConfirmBox.Open("무한 모드를 1회차부터 시작한다", $"저장된 도전은 더 이어할 수 없게 된다.\n{instance.endlessContinueInfo}", "1회차부터 시작", PickAndStartEndless);
+        else if (instance.endlessBroken)
+            ConfirmBox.Open("무한 모드를 1회차부터 시작한다", "읽지 못한 저장 파일이 있다. 시작하면 그 파일은 이름을 바꿔 치워 둔다.", "1회차부터 시작", PickAndStartEndless);
+        else PickAndStartEndless();
+    }
+
+    private static void PickAndStartEndless()
+    {
+        if (instance == null || instance.closing) return;
         // 고를 캐릭터가 둘 이상이면 먼저 고른다
         if (CharacterData.All.Count > 1)
         {
             CharacterSelect.Open(instance.group.transform.GetChild(0), pick =>
             {
                 GameManager.ChosenCharacter = pick;
-                if (instance == null || instance.closing) return;
-                instance.onStart = instance.onEndless;
-                Begin();
+                if (instance != null) Go(instance.onEndless);
             });
             return;
         }
         GameManager.ChosenCharacter = CharacterData.Default;
-        instance.onStart = instance.onEndless;
-        Begin();
+        Go(instance.onEndless);
     }
 
     /// <summary>시작 화면을 걷으며 이것을 연다 (멀티 대전). 시작 화면이 열려 있지 않으면 false</summary>
@@ -103,8 +141,7 @@ public class TitleScreen : MonoBehaviour
     {
         if (instance == null || !IsOpen || instance.closing || start == null) return false;
         CharacterSelect.Close();
-        instance.onStart = start;
-        Begin();
+        Go(start);
         return true;
     }
 
@@ -114,15 +151,14 @@ public class TitleScreen : MonoBehaviour
         if (instance == null || !IsOpen || instance.closing || instance.onEndless == null) return false;
         CharacterSelect.Close();
         GameManager.ChosenCharacter = character != null ? character : CharacterData.Default;
-        instance.onStart = instance.onEndless;
-        Begin();
+        Go(instance.onEndless);
         return true;
     }
 
     private IEnumerator Close()
     {
         yield return null;   // 누른 Enter · Space가 같은 프레임에 첫 대사까지 넘기지 않게
-        if (onStart != null) onStart();
+        if (go != null) go();
 
         // 로딩 화면이 위에서 덮는 동안은 그대로 있다가 걷힌다 (둘이 같이 흐려지면 뒤의 장면이 비친다)
         for (float t = 0f; t < 0.2f; t += Time.unscaledDeltaTime) yield return null;
@@ -143,7 +179,7 @@ public class TitleScreen : MonoBehaviour
         {
             group.alpha = Mathf.MoveTowards(group.alpha, 1f, dt / 0.35f);
             bool free = !RankingPanel.IsOpen && !CompendiumPanel.IsOpen && !CharacterSelect.IsOpen && !SettingsPanel.IsOpen && !ContentEditor.IsOpen &&
-                        !ModeSelect.IsOpen && !MultiLobby.IsOpen && !UpdateLogPanel.IsOpen && !LoadingScreen.IsOpen;
+                        !ModeSelect.IsOpen && !MultiLobby.IsOpen && !UpdateLogPanel.IsOpen && !LoadingScreen.IsOpen && !ConfirmBox.IsOpen;
 
             // 업데이트한 뒤 처음 켰으면 바뀐 점을 한 번 보여 준다 (시험 봇이 조종하는 게임은 빼고)
             if (free && group.alpha >= 1f && UpdateLogPanel.Unseen && !MultiTestBot.Running)
@@ -157,21 +193,12 @@ public class TitleScreen : MonoBehaviour
                 (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space)))
             {
                 if (onContinue != null) Continue();
+                else if (onEndlessContinue != null) ContinueEndless();
                 else Begin();
             }
         }
 
-        // 톱니는 맞물린 듯 서로 반대로, 시곗바늘은 초침만 똑딱거리며 돈다
-        gearA.Rotate(0f, 0f, -6f * dt);
-        gearB.Rotate(0f, 0f, 9f * dt);
-        gearC.Rotate(0f, 0f, -12f * dt);
-
         float now = Time.unscaledTime;
-        float tick = Mathf.Floor(now) + Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((now % 1f) / 0.18f));   // 초마다 한 칸씩 툭
-        secondHand.localRotation = Quaternion.Euler(0f, 0f, -6f * tick);
-        minuteHand.localRotation = Quaternion.Euler(0f, 0f, -52f - 0.5f * now);
-        hourHand.localRotation = Quaternion.Euler(0f, 0f, 62f - 0.04f * now);
-
         if (hintText != null)
         {
             Color c = hintText.color;
@@ -182,7 +209,8 @@ public class TitleScreen : MonoBehaviour
 
     // ─────────────────────────── 생성 ───────────────────────────
 
-    private static TitleScreen Create(string title, string subtitle, string tagline, string continueInfo, bool hasEndless, string endlessInfo)
+    private static TitleScreen Create(string title, string subtitle, string tagline, string continueInfo, bool hasEndless, string endlessInfo,
+                                      string endlessContinueInfo, bool storyBroken, bool endlessBroken)
     {
         GameObject go = new GameObject("TitleScreenCanvas");
         Canvas canvas = go.AddComponent<Canvas>();
@@ -191,7 +219,7 @@ public class TitleScreen : MonoBehaviour
         CanvasScaler scaler = go.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         UIScale.Limit(scaler, UIScale.FullScreenMax);   // 세로를 꽉 채우는 배치라 더 키우면 잘린다
         go.AddComponent<GraphicRaycaster>();
 
@@ -199,39 +227,24 @@ public class TitleScreen : MonoBehaviour
         screen.group = go.AddComponent<CanvasGroup>();
         Vector2 center = new Vector2(0.5f, 0.5f);
 
-        // 바탕: 깊은 먹색 + 아래쪽이 더 어두운 그늘 (물에 잠긴 마을의 밤)
-        Image bg = UIBuilder.Panel("Background", go.transform, UITheme.Backdrop, false);
+        // 바탕은 비워 둔다: 뒤의 무대(비 오는 골목과 주인공)가 그대로 보인다. 시점은 BattleCamera가 잡는다.
+        // 글자가 놓이는 왼쪽만 밤으로 덮고, 아래쪽은 버튼이 읽히게 살짝 누른다
+        Image bg = UIBuilder.Panel("Background", go.transform, UITheme.Alpha(Color.black, 0f), false);
         bg.sprite = null;
         UIBuilder.Stretch(bg.rectTransform);
         bg.raycastTarget = true;   // 뒤의 게임 화면을 누르지 못하게
 
-        // 구석의 큰 톱니들 (화면 밖으로 반쯤 걸친다)
-        Color dim = UITheme.Alpha(UITheme.Brass, 0.09f);
-        screen.gearA = Emblem(bg.transform, IconPainter.Gear, new Vector2(0f, 0f), new Vector2(120f, 90f), 760f, dim, 256);
-        screen.gearB = Emblem(bg.transform, IconPainter.GearSmall, new Vector2(0f, 0f), new Vector2(610f, 300f), 420f, dim, 256);
-        screen.gearC = Emblem(bg.transform, IconPainter.GearSmall, new Vector2(1f, 1f), new Vector2(-150f, -110f), 520f,
-                              UITheme.Alpha(UITheme.Brass, 0.07f), 256);
+        Image night = UIBuilder.Panel("Night", bg.transform, new Color(0.02f, 0.025f, 0.04f, 0.94f), false);
+        night.sprite = ProceduralSprites.LeftFade();
+        night.type = Image.Type.Simple;
+        night.raycastTarget = false;
+        UIBuilder.Place(night.rectTransform, Vector2.zero, new Vector2(0.72f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
 
-        // 오른쪽 뒤의 큰 시계판 + 바늘 (오른쪽 · 위아래는 화면 밖으로 넘친다).
-        // 글자는 왼쪽 단에 모아 두어 바늘이 글자를 가로지르지 않는다
-        Color faint = UITheme.Alpha(UITheme.Brass, 0.16f);
-        RectTransform clock = Emblem(bg.transform, IconPainter.ClockFace, center, new Vector2(560f, 0f), 1320f, faint, 512);
-        screen.hourHand = Hand(clock, 250f, 14f, faint);
-        screen.minuteHand = Hand(clock, 360f, 9f, faint);
-        screen.secondHand = Hand(clock, 420f, 3f, UITheme.Alpha(UITheme.Enemy, 0.35f));
-        RectTransform pin = UIBuilder.Rect("Pin", clock);
-        pin.anchorMin = pin.anchorMax = pin.pivot = center;
-        pin.sizeDelta = new Vector2(26f, 26f);
-        Image pinImg = pin.gameObject.AddComponent<Image>();
-        pinImg.sprite = ProceduralSprites.Circle();
-        pinImg.color = UITheme.Alpha(UITheme.Brass, 0.45f);
-        pinImg.raycastTarget = false;
-
-        Image shade = UIBuilder.Panel("Shade", bg.transform, UITheme.Alpha(Color.black, 0.75f), false);
+        Image shade = UIBuilder.Panel("Shade", bg.transform, UITheme.Alpha(Color.black, 0.45f), false);
         shade.sprite = ProceduralSprites.VerticalFade();
         shade.type = Image.Type.Simple;
         shade.raycastTarget = false;
-        UIBuilder.Place(shade.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 620f));
+        UIBuilder.Place(shade.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 260f));
 
         // 왼쪽 단: 제목 → 이야기 이름 → 한 줄 소개 → 메뉴 목록 (모두 왼쪽 정렬, 같은 왼쪽 선)
         Vector2 left = new Vector2(0f, 0.5f);
@@ -252,9 +265,9 @@ public class TitleScreen : MonoBehaviour
         // 메뉴: 같은 너비의 버튼을 위에서 아래로, 하는 일끼리 묶어 사이를 띄운다 (놀기 · 둘러보기 · 설정).
         // 주 버튼(이어하기, 없으면 게임하기) 하나만 황동으로 채우고 나머지는 중립색. 글자는 모두 같은 왼쪽 선에.
         // 이어하기 옆에는 어디까지 왔는지를 적는다
-        bool hasSave = continueInfo != null;
+        bool hasSave = continueInfo != null, hasRun = endlessContinueInfo != null;
         const float btnW = 384f, btnH = 48f, playH = 64f, gap = UITheme.S2, groupGap = UITheme.S6;
-        float y = 96f;   // 첫 버튼의 윗변
+        float y = hasSave && hasRun ? 152f : 96f;   // 첫 버튼의 윗변 (이어하기가 둘이면 한 칸 위에서 시작해야 아래가 잘리지 않는다)
 
         // play = 놀기 버튼 (더 크다)
         // icon = 글자 앞의 문양 (IconPainter), turn = 문양을 돌리는 각도
@@ -299,8 +312,10 @@ public class TitleScreen : MonoBehaviour
 
         // 놀기: 이어하기 + 모드 버튼 (모드 창을 거치지 않고 바로 고른다)
         if (hasSave) MenuButton("ContinueButton", "이어하기", IconPainter.ItemKey, 0f, true, true, Continue, continueInfo);
-        MenuButton("StoryButton", "스토리 모드", IconPainter.Start, -90f, true, !hasSave, Begin, hasSave ? "처음부터 새로 시작" : null);
-        if (hasEndless) MenuButton("EndlessButton", "무한 모드", IconPainter.ItemHourglass, 0f, true, false, Endless, endlessInfo);
+        if (hasRun) MenuButton("ContinueEndlessButton", "무한 모드 이어하기", IconPainter.ItemKey, 0f, true, !hasSave, ContinueEndless, endlessContinueInfo);
+        const string unread = "저장 파일을 읽지 못했다";
+        MenuButton("StoryButton", "스토리 모드", IconPainter.Start, -90f, true, !hasSave && !hasRun, Begin, hasSave ? "처음부터 새로 시작" : storyBroken ? unread : null);
+        if (hasEndless) MenuButton("EndlessButton", "무한 모드", IconPainter.ItemHourglass, 0f, true, false, Endless, endlessBroken ? unread : endlessInfo);
         MenuButton("MultiButton", "멀티 모드", IconPainter.Fight, 0f, true, false, MultiLobby.Open, null);
         y -= groupGap;
         // 둘러보기 · 만들기 · 설정: 한 묶음. 설정과 끝내기는 한 줄을 반씩 나눠 쓴다
@@ -320,39 +335,6 @@ public class TitleScreen : MonoBehaviour
 
         go.SetActive(false);
         return screen;
-    }
-
-    /// <summary>문양 스프라이트 한 장 (anchor 한 점 기준 배치)</summary>
-    private static RectTransform Emblem(Transform parent, string kind, Vector2 anchor, Vector2 pos, float size, Color color, int texture)
-    {
-        RectTransform rt = UIBuilder.Rect(kind, parent);
-        rt.anchorMin = rt.anchorMax = anchor;
-        rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = new Vector2(size, size);
-        Image img = rt.gameObject.AddComponent<Image>();
-        img.sprite = RouteIcons.Get(kind, texture);
-        img.color = color;
-        img.raycastTarget = false;
-        return rt;
-    }
-
-    /// <summary>시곗바늘: 가운데에서 위로 뻗은 막대 (부모 가운데를 축으로 돈다)</summary>
-    private static RectTransform Hand(RectTransform clock, float length, float width, Color color)
-    {
-        RectTransform pivot = UIBuilder.Rect("Hand", clock);
-        pivot.anchorMin = pivot.anchorMax = pivot.pivot = new Vector2(0.5f, 0.5f);
-        pivot.sizeDelta = Vector2.zero;
-
-        RectTransform bar = UIBuilder.Rect("Bar", pivot);
-        bar.anchorMin = bar.anchorMax = new Vector2(0.5f, 0.5f);
-        bar.pivot = new Vector2(0.5f, 0.12f);   // 축 뒤로 조금 튀어나온 꼬리
-        bar.anchoredPosition = Vector2.zero;
-        bar.sizeDelta = new Vector2(width, length);
-        Image img = bar.gameObject.AddComponent<Image>();
-        img.color = color;
-        img.raycastTarget = false;
-        return pivot;
     }
 
     private static void Quit()

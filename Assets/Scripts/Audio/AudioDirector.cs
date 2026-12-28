@@ -4,7 +4,8 @@ using UnityEngine;
 
 /// <summary>
 /// 게임의 소리를 지휘한다 — 직접 붙일 필요 없음 (게임이 시작될 때 알아서 생긴다).
-///   - 배경 음악: 평소(시작 화면 · 대사 · 갈래길)엔 느린 오르골, 전투에선 초침이 재촉하는 빠른 곡. 서로 스르륵 넘어간다
+///   - 배경 음악: 평소(시작 화면 · 대사 · 갈래길)엔 느린 오르골, 전투에선 초침이 재촉하는 빠른 곡, 보스전엔 무거운 종의 곡.
+///     서로 스르륵 넘어간다
 ///   - 환경음: 지금 무대 배경에 맞춰 — 뒷골목의 비 / 잠긴 거리의 물결 / 하수도의 물방울 / 종탑의 바람과 톱니 / 공방의 시계들
 ///   - 효과음 재생기 (Sfx.Play가 빌려 쓴다)
 /// 음악과 환경음도 에셋 없이 코드로 그린다 (Wave). 길어서 만드는 데 시간이 걸리므로 뒤에서(다른 스레드) 만들고, 다 되면 틀기 시작한다.
@@ -17,14 +18,21 @@ public class AudioDirector : MonoBehaviour
     private static AudioDirector instance;
     private static float musicVolume = -1f;
 
-    private enum Track { None, Calm, Battle }
+    private enum Track { None, Calm, Battle, Boss }
+    private const int SfxSources = 16;       // 큰 연출에서 긴 꼬리가 잘리지 않을 만큼
+    private const float FadeSeconds = 0.9f;  // 곡이 바뀌는 시간
+    private const float DuckSeconds = 0.3f, DuckGain = 0.7f;
 
     private readonly List<AudioSource> sfxSources = new List<AudioSource>();
     private int nextSfx;
 
-    private AudioSource calmSource, battleSource;
+    private AudioSource calmSource, battleSource, bossSource;
+    // 곡마다 섞는 정도(0~1). 음량 설정 · 덕킹과 따로 두어야 페이드가 정한 시간만큼 걸린다
+    private float calmMix, battleMix, bossMix;
+    private float duckLeft, duck = 1f;
+    private bool bossBattle;
     private readonly Dictionary<BackdropType, AudioSource> ambience = new Dictionary<BackdropType, AudioSource>();
-    private Task<Wave> calmTask, battleTask;
+    private Task<Wave> calmTask, battleTask, bossTask;
     private readonly Dictionary<BackdropType, Task<Wave>> ambienceTasks = new Dictionary<BackdropType, Task<Wave>>();
     private Task<Dictionary<SfxId, Wave[]>> sfxTask;
 
@@ -74,24 +82,40 @@ public class AudioDirector : MonoBehaviour
         instance = go.AddComponent<AudioDirector>();
     }
 
-    /// <summary>효과음용 재생기 하나 (돌아가며 쓴다)</summary>
+    /// <summary>효과음용 재생기 하나 (돌아가며 쓰되, 쉬는 것이 있으면 그것부터)</summary>
     public static AudioSource NextSfxSource()
     {
         if (instance == null || instance.sfxSources.Count == 0) return null;
-        instance.nextSfx = (instance.nextSfx + 1) % instance.sfxSources.Count;
+        int count = instance.sfxSources.Count;
+        for (int i = 1; i <= count; i++)
+        {
+            int k = (instance.nextSfx + i) % count;
+            if (instance.sfxSources[k].isPlaying) continue;
+            instance.nextSfx = k;
+            return instance.sfxSources[k];
+        }
+        instance.nextSfx = (instance.nextSfx + 1) % count;
         return instance.sfxSources[instance.nextSfx];
+    }
+
+    /// <summary>큰 타격 순간: 음악을 잠깐 30% 낮춘다</summary>
+    public static void Duck()
+    {
+        if (instance != null) instance.duckLeft = DuckSeconds;
     }
 
     void Awake()
     {
-        for (int i = 0; i < 10; i++) sfxSources.Add(NewSource("Sfx " + i, false));
+        for (int i = 0; i < SfxSources; i++) sfxSources.Add(NewSource("Sfx " + i, false));
         calmSource = NewSource("Music Calm", true);
         battleSource = NewSource("Music Battle", true);
+        bossSource = NewSource("Music Boss", true);
 
         // 긴 소리는 뒤에서 만든다 (순수 계산이라 다른 스레드에서 해도 된다)
         sfxTask = Task.Run(() => Sfx.BuildAll());   // 효과음부터 (그 전에 필요해지면 Sfx가 그 자리에서 하나만 만든다)
         calmTask = Task.Run(() => CalmMusic());
         battleTask = Task.Run(() => BattleMusic());
+        bossTask = Task.Run(() => BossMusic());
         foreach (BackdropType type in System.Enum.GetValues(typeof(BackdropType)))
         {
             BackdropType t = type;
@@ -123,6 +147,7 @@ public class AudioDirector : MonoBehaviour
         }
         Adopt(calmSource, ref calmTask, "Music Calm");
         Adopt(battleSource, ref battleTask, "Music Battle");
+        Adopt(bossSource, ref bossTask, "Music Boss");
         foreach (BackdropType type in new List<BackdropType>(ambienceTasks.Keys))
         {
             Task<Wave> task = ambienceTasks[type];
@@ -131,9 +156,12 @@ public class AudioDirector : MonoBehaviour
         }
 
         Track track = WantedTrack(out float level);
-        float dt = Time.unscaledDeltaTime;
-        Fade(calmSource, track == Track.Calm ? 0.5f * level : 0f, dt, 0.9f);
-        Fade(battleSource, track == Track.Battle ? 0.5f * level : 0f, dt, 0.9f);
+        float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);   // 로딩으로 한 프레임이 길어져도 뚝 바뀌지 않게
+        duckLeft -= dt;
+        duck = Mathf.MoveTowards(duck, duckLeft > 0f ? DuckGain : 1f, dt * (duckLeft > 0f ? 8f : 1.5f));   // 빨리 비키고 천천히 돌아온다
+        Crossfade(calmSource, ref calmMix, track == Track.Calm ? level : 0f, dt, false);
+        Crossfade(battleSource, ref battleMix, track == Track.Battle ? level : 0f, dt, true);
+        Crossfade(bossSource, ref bossMix, track == Track.Boss ? level : 0f, dt, true);
 
         BackdropType? here = StageBackdrop.Active != null ? StageBackdrop.Active.Type : (BackdropType?)null;
         bool quiet = TitleScreen.IsOpen || LoadingScreen.IsOpen;   // 시작 화면에서는 환경음을 낮춘다
@@ -142,10 +170,12 @@ public class AudioDirector : MonoBehaviour
     }
 
     /// <summary>지금 틀 음악과 크기(0~1). 승리 화면에서는 종소리가 들리게 낮추고, 패배하면 끈다.</summary>
-    private static Track WantedTrack(out float level)
+    private Track WantedTrack(out float level)
     {
         level = 1f;
         GameManager gm = GameManager.Instance;
+        bool inBattle = gm != null && gm.State == GameManager.GameState.Battle && !TitleScreen.IsOpen && !LoadingScreen.IsOpen && !VictoryScreen.IsOpen;
+        if (!inBattle) bossBattle = false;
         if (gm == null || TitleScreen.IsOpen || LoadingScreen.IsOpen) return Track.Calm;
 
         switch (gm.State)
@@ -154,12 +184,49 @@ public class AudioDirector : MonoBehaviour
                 if (VictoryScreen.IsOpen) { level = 0.45f; return Track.Calm; }
                 BattleManager bm = BattleManager.Instance;
                 if (bm != null && bm.Phase == BattleManager.BattlePhase.End) level = 0.35f;
-                return Track.Battle;
+                // 한 번 보스전이면 전투가 끝날 때까지 그대로 (싸우는 도중 곡이 바뀌지 않게)
+                if (!bossBattle && bm != null) bossBattle = IsBossBattle(gm, bm);
+                return bossBattle ? Track.Boss : Track.Battle;
             case GameManager.GameState.GameOver:
                 return Track.None;
             default:
                 return Track.Calm;
         }
+    }
+
+    /// <summary>보스전인가: 전용 기술(하이라이트)을 가진 적이 있거나, 챕터의 마지막 전투 · 무한 모드 보스 무대의 적이 모두 나와 있다</summary>
+    private static bool IsBossBattle(GameManager gm, BattleManager bm)
+    {
+        IReadOnlyList<Unit> enemies = bm.Enemies;
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            Unit u = enemies[i];
+            if (u != null && u.enemyData != null && u.enemyData.highlightCards != null && u.enemyData.highlightCards.Count > 0) return true;
+        }
+        foreach (ChapterData chapter in gm.chapters)
+        {
+            if (chapter == null) continue;
+            if (StageIsHere(chapter.battle, enemies)) return true;
+            if (chapter.endlessBosses == null) continue;
+            foreach (BattleStageData stage in chapter.endlessBosses)
+                if (StageIsHere(stage, enemies)) return true;
+        }
+        return false;
+    }
+
+    private static bool StageIsHere(BattleStageData stage, IReadOnlyList<Unit> enemies)
+    {
+        if (stage == null || stage.enemies == null) return false;
+        int wanted = 0;
+        foreach (EnemySpawnInfo info in stage.enemies)
+        {
+            if (info == null || info.enemy == null) continue;
+            wanted++;
+            bool found = false;
+            for (int i = 0; i < enemies.Count && !found; i++) found = enemies[i] != null && enemies[i].enemyData == info.enemy;
+            if (!found) return false;
+        }
+        return wanted > 0;
     }
 
     private void Adopt(AudioSource source, ref Task<Wave> task, string name)
@@ -175,6 +242,15 @@ public class AudioDirector : MonoBehaviour
         task = null;
     }
 
+    /// <summary>음악 한 곡의 페이드. restart = 소리가 없다가 다시 들어올 때 처음부터 (마디 중간에서 시작하지 않게)</summary>
+    private void Crossfade(AudioSource source, ref float mix, float target, float dt, bool restart)
+    {
+        if (source == null || source.clip == null) return;
+        if (restart && mix <= 0f && target > 0f) { source.Stop(); source.Play(); }
+        mix = Mathf.MoveTowards(mix, target, dt / FadeSeconds);
+        source.volume = mix * 0.5f * MusicVolume * duck;
+    }
+
     private static void Fade(AudioSource source, float target, float dt, float seconds)
     {
         if (source == null || source.clip == null) return;
@@ -183,7 +259,7 @@ public class AudioDirector : MonoBehaviour
     }
 
     // ─────────────────────────── 음악 ───────────────────────────
-    // 두 곡 모두 라단조. 화음 하나 = 근음(미디 번호) + 3음 · 5음까지의 간격.
+    // 평소 · 전투 곡은 라단조, 보스 곡은 다단조. 화음 하나 = 근음(미디 번호) + 3음 · 5음까지의 간격.
 
     private struct Chord
     {
@@ -244,13 +320,20 @@ public class AudioDirector : MonoBehaviour
         return w.Normalize(0.7f);
     }
 
-    /// <summary>전투의 곡: 초침이 재촉하는 빠른 곡 (라단조, Dm – Dm – B♭ – C – Dm – F – Gm – A).</summary>
+    /// <summary>
+    /// 전투의 곡: 초침이 재촉하는 빠른 곡 (라단조). A(8마디) – B(8마디) – A'(8마디).
+    /// B는 북이 반으로 줄고 오르골이 길게 노래하다가, 마지막 두 마디에서 다시 몰아친다.
+    /// </summary>
     public static Wave BattleMusic()
     {
         const float beat = 60f / 126f;
-        const int bars = 8;
+        const int bars = 24;
         Wave w = new Wave(bars * 4 * beat, 4202, true, LoopRate);
-        Chord[] chords = { Dm, Dm, Bb, C, Dm, F, Gm, A };
+        Chord[] chords = { Dm, Dm, Bb, C, Dm, F, Gm, A,
+                           Bb, C, F, Dm, Gm, Bb, A, A,
+                           Dm, Dm, Bb, C, Dm, F, Gm, A };
+        // B의 가락: 마디마다 두 음 (반 마디씩)
+        int[] song = { 77, 74, 76, 79, 81, 77, 74, 81, 79, 82, 77, 74, 76, 81, 85, 88 };
         int[] shape = { 0, 1, 2, 3, 2, 1, 2, 1 };   // 화음을 오르내리는 모양 (0 = 근음, 1 = 3음, 2 = 5음, 3 = 한 옥타브 위 근음)
 
         for (int bar = 0; bar < bars; bar++)
@@ -258,6 +341,11 @@ public class AudioDirector : MonoBehaviour
             float t0 = bar * 4 * beat;
             Chord ch = chords[bar];
             int[] tones = { ch.root, ch.root + ch.third, ch.root + ch.fifth, ch.root + 12 };
+            bool bridge = bar >= 8 && bar < 14;   // B의 앞 여섯 마디: 숨을 고른다
+
+            if (bar >= 8 && bar < 16)
+                for (int half = 0; half < 2; half++)
+                    w.MusicBox(t0 + half * beat * 2f, Wave.Note(song[(bar - 8) * 2 + half]), 0.34f);
 
             for (int i = 0; i < 8; i++)
             {
@@ -270,8 +358,10 @@ public class AudioDirector : MonoBehaviour
                 w.Tone(t, beat * 0.45f, low * 0.5f, low * 0.5f, 0.2f, beat * 0.22f, 0.004f, Wave.Sine, 0.02f);
 
                 // 오르골: 한 옥타브 위에서 화음을 오르내린다. 뒤쪽 네 마디는 한 번 더 높여 고조시킨다
-                int lift = bar >= 4 ? 24 : 12;
-                w.MusicBox(t, Wave.Note(tones[shape[i]] + lift), (i == 0 ? 0.36f : 0.25f) * w.Rand(0.9f, 1.05f));
+                int lift = bar % 8 >= 4 || bar >= 16 ? 24 : 12;
+                if (bar >= 8 && bar < 16) lift = 12;   // B에서는 가락 밑으로
+                if (!bridge || i % 2 == 0)
+                    w.MusicBox(t, Wave.Note(tones[shape[i]] + lift), (i == 0 ? 0.36f : 0.25f) * (bridge ? 0.55f : 1f) * w.Rand(0.9f, 1.05f));
 
                 // 초침: 8분음표마다
                 w.Click(t, i % 2 == 0 ? 3000f : 2300f, i % 2 == 0 ? 0.1f : 0.06f);
@@ -281,6 +371,7 @@ public class AudioDirector : MonoBehaviour
             for (int b = 0; b < 4; b++)
             {
                 float t = t0 + b * beat;
+                if (bridge && (b == 1 || b == 2)) continue;
                 if (b % 2 == 0)
                 {
                     w.Tone(t, 0.16f, 120f, 48f, 0.5f, 0.05f, 0.002f);
@@ -297,6 +388,70 @@ public class AudioDirector : MonoBehaviour
             {
                 float f = Wave.Note(ch.root + step - 12);
                 w.Tone(t0, beat * 4f, f, f, 0.05f, 0f, beat * 0.5f, Wave.Triangle, beat * 0.5f);
+            }
+        }
+        return w.Normalize(0.7f);
+    }
+
+    /// <summary>
+    /// 보스의 곡: 다단조, 3+3+2로 몰아붙이는 낮은 음 + 괘종 + 무거운 북. 24마디 = 위협(8) – 가락(8) – 몰아침(8).
+    /// </summary>
+    public static Wave BossMusic()
+    {
+        const float beat = 60f / 112f;
+        const int bars = 24;
+        Wave w = new Wave(bars * 4 * beat, 4303, true, LoopRate);
+        Chord cm = new Chord(60, 3, 7), ab = new Chord(56, 4, 7), fm = new Chord(53, 3, 7),
+              gn = new Chord(55, 4, 7), db = new Chord(61, 4, 7);
+        Chord[] chords = { cm, cm, ab, ab, cm, cm, db, gn,
+                           fm, fm, cm, cm, ab, fm, db, gn,
+                           cm, db, cm, db, ab, fm, gn, gn };
+        // 가운데 여덟 마디의 가락: 마디마다 (1박, 2박 뒤, 4박)
+        int[] song = { 72, 77, 80, 79, 77, 72, 75, 79, 84, 82, 79, 75, 80, 75, 72, 77, 80, 84, 85, 80, 77, 83, 86, 91 };
+        int[] accent = { 0, 3, 6 };   // 8분음표 여덟 개를 3+3+2로
+
+        for (int bar = 0; bar < bars; bar++)
+        {
+            float t0 = bar * 4 * beat;
+            Chord ch = chords[bar];
+            bool melody = bar >= 8 && bar < 16, drive = bar >= 16;
+
+            for (int i = 0; i < 8; i++)
+            {
+                float t = t0 + i * beat * 0.5f;
+                bool hit = System.Array.IndexOf(accent, i) >= 0;
+                float low = Wave.Note(ch.root - 24 + (i == 6 ? ch.fifth : 0));
+                w.Tone(t, beat * 0.45f, low, low, hit ? 0.26f : 0.12f, beat * 0.25f, 0.004f, Wave.Saw, 0.03f);
+                w.Tone(t, beat * 0.45f, low, low, hit ? 0.3f : 0.16f, beat * 0.25f, 0.004f, Wave.Triangle, 0.03f);
+                if (drive) w.MusicBox(t, Wave.Note(ch.root + 12 + (i % 3 == 0 ? 0 : i % 3 == 1 ? ch.third : ch.fifth)), hit ? 0.3f : 0.18f);
+                if (i % 2 == 1) w.Click(t, 2000f, 0.05f);
+            }
+
+            // 북: 3+3+2의 머리에 낮게 쿵, 4박에 태엽판이 맞부딪힌다
+            foreach (int a in accent)
+                w.Thump(t0 + a * beat * 0.5f, a == 0 ? 120f : 100f, 40f, a == 0 ? 0.6f : 0.4f, 0.09f, 0.02f);
+            float back = t0 + 3f * beat;
+            w.Noise(back, 0.1f, 1600f, 700f, 1.2f, 0.3f, 0.03f, 0.001f);
+            w.Metal(back, 420f, 0.1f, 0.07f, 0.7f);
+            if (bar % 8 == 7)   // 마디 묶음 끝: 태엽이 감기며 다음으로
+                w.Ratchet(t0 + 2f * beat, 16, beat * 0.14f, beat * 0.1f, 1500f, 0.25f, 0.6f);
+
+            // 괘종: 네 마디마다 크게, 그 사이 두 마디째에 작게
+            if (bar % 2 == 0) w.Bell(t0, Wave.Note(ch.root - 12), bar % 4 == 0 ? 0.24f : 0.12f, beat * 2f);
+
+            if (melody)
+            {
+                int k = (bar - 8) * 3;
+                w.MusicBox(t0, Wave.Note(song[k]), 0.4f);
+                w.MusicBox(t0 + beat * 1.5f, Wave.Note(song[k + 1]), 0.34f);
+                w.MusicBox(t0 + beat * 3f, Wave.Note(song[k + 2]), 0.34f);
+            }
+
+            // 깔리는 화음 (낮고 거칠게)
+            foreach (int step in new[] { 0, ch.third, ch.fifth })
+            {
+                float f = Wave.Note(ch.root + step - 12);
+                w.Tone(t0, beat * 4f, f, f * 1.003f, drive ? 0.05f : 0.04f, 0f, beat, Wave.Triangle, beat * 0.5f);
             }
         }
         return w.Normalize(0.7f);

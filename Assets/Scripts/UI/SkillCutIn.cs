@@ -81,7 +81,7 @@ public class SkillCutIn : MonoBehaviour
         float t = 0f;
         while (t < total)
         {
-            t += Time.unscaledDeltaTime;
+            t += GameTime.FxDelta;
             float open = Ease(Mathf.Clamp01(t / 0.14f));
             float close = Mathf.Clamp01((total - t) / 0.22f);
 
@@ -122,7 +122,7 @@ public class SkillCutIn : MonoBehaviour
         CanvasScaler scaler = go.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
         RectTransform root = UIBuilder.Rect("Root", go.transform);
         UIBuilder.Stretch(root);

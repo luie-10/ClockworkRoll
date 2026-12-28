@@ -22,6 +22,7 @@ public class MultiTestBot : MonoBehaviour
     private float retryIn = 5f;
     private static int rematches;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD   // 시험용 조종은 출시 빌드에서 켜지지 않는다
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Boot()
     {
@@ -42,6 +43,7 @@ public class MultiTestBot : MonoBehaviour
         if (auto) { QualitySettings.vSyncCount = 0; Application.targetFrameRate = 20; TutorialCoach.Suppressed = true; }   // 한 컴퓨터에 여럿 띄워도 버티게
         Debug.Log($"[시험 봇] 방 {code ?? "-"} · 자동 {auto} · 방장 {host ?? "-"} · {(NetClient.Direct ? "직접 연결" : "Relay")}");
     }
+#endif
 
     private static string Arg(string name)
     {

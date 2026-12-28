@@ -25,7 +25,7 @@ public class NetClient : MonoBehaviour
 {
     public enum Link { Idle, Connecting, Online, Reconnecting, Closed }
 
-    private const float PingEvery = 10f, DeadAfter = 40f, ConnectTimeout = 15f, KickDelay = 0.5f;
+    private const float PingEvery = 10f, DeadAfter = 40f, ConnectTimeout = 8f, KickDelay = 0.5f;
     private const int RetryFirst = 2, RetryInRoom = 6;
     public const string DirectCode = "LOCAL";
 

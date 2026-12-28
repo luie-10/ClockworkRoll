@@ -327,18 +327,17 @@ public static class CardSignatures
         Prop.SetOrder(hand, Prop.BehindOrder + 2);
         c.host.StartCoroutine(Prop.PopIn(clock, 0.25f));
         Sfx.Play(SfxId.ClockStart, 1f, 0f);
-        float before = Time.timeScale;
-        Time.timeScale = 0.25f;
+        GameTime.Slow = 0.25f;
         float t = 0f;
         int ticks = 0;
         while (t < 0.9f)
         {
-            t += Time.unscaledDeltaTime;
+            t += GameTime.FxDelta;
             int now = Mathf.FloorToInt(t / 0.3f);
             if (now > ticks) { ticks = now; Sfx.Play(SfxId.Tock, 1f, 0f); Prop.SetRoll(hand, -6f * ticks); }
             yield return null;
         }
-        if (Mathf.Approximately(Time.timeScale, 0.25f)) Time.timeScale = before > 0.01f ? before : 1f;
+        GameTime.Slow = 1f;
         FxQuad.Spawn(ImpactFX.RingTexture(), pos, Color.white, 0.5f, Vector2.one, Vector2.one * 6f);
     }
 
@@ -872,7 +871,7 @@ public static class CardSignatures
         void Update()
         {
             if (image == null) return;
-            age += Time.unscaledDeltaTime;
+            age += GameTime.FxDelta;
             float k = age < 0.15f ? age / 0.15f : Mathf.Clamp01((time - age) / 0.4f);
             image.color = new Color(color.r, color.g, color.b, color.a * Mathf.Clamp01(k));
         }

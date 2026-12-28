@@ -24,6 +24,8 @@ public class UnitTooltip : MonoBehaviour
 
     private RectTransform canvasRect, panel;
     private Text text;
+    private LayoutElement width;
+    private const float MaxWidth = 640f;
     private Unit current;
     private string lastText;
 
@@ -49,7 +51,7 @@ public class UnitTooltip : MonoBehaviour
         CanvasScaler scaler = go.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
         UnitTooltip tip = go.AddComponent<UnitTooltip>();
         tip.canvasRect = (RectTransform)go.transform;
@@ -71,7 +73,7 @@ public class UnitTooltip : MonoBehaviour
 
         tip.text = UIBuilder.Label("Text", bg.transform, "", 20, UITheme.TextMain, TextAnchor.UpperLeft);
         UIPrefs.BindText(tip.text, 20);
-        tip.text.horizontalOverflow = HorizontalWrapMode.Overflow;   // 줄바꿈 없이 가장 긴 줄에 맞춰 폭 결정
+        tip.width = tip.text.gameObject.AddComponent<LayoutElement>();   // 폭은 가장 긴 줄에 맞추되 MaxWidth에서 줄바꿈
         tip.text.lineSpacing = 1.1f;
 
         UITheme.Elevate(bg, 0.7f);
@@ -88,11 +90,13 @@ public class UnitTooltip : MonoBehaviour
         if (!show) return;
 
         string content = BuildText(current);
+        // 글자를 키우면 폭도 따라 넓히되 화면 밖으로는 안 나가게
         if (content != lastText)
         {
             text.text = content;
             lastText = content;
         }
+        width.preferredWidth = Mathf.Min(text.preferredWidth, MaxWidth * UIPrefs.TextScale, canvasRect.rect.width - 48f);
 
         // 마우스 오른쪽 아래에 띄우되, 화면 밖으로 나가면 반대쪽으로
         RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, Input.mousePosition, null, out Vector2 local);
@@ -131,7 +135,7 @@ public class UnitTooltip : MonoBehaviour
                 int h0 = bm.PreviewHourAgainst(u);
                 if (h0 > 0)
                 {
-                    s += $"\n\n<color={UITheme.HexKi}><b>누르면 [{bm.PendingCard.cardName}]을(를) {h0}시부터 놓는다</b></color>";
+                    s += $"\n\n<color={UITheme.HexKi}><b>누르면 {Josa.Eul("[" + bm.PendingCard.cardName + "]")} {h0}시부터 놓는다</b></color>";
                     int len = TimedAction.LengthOf(bm.PendingCard);
                     for (int h = h0; h < h0 + len && h <= BattleManager.ClockHours; h++)
                     {

@@ -120,6 +120,8 @@ public static class UIBuilder
         cb.pressedColor = new Color(0.8f, 0.8f, 0.8f);
         cb.disabledColor = UITheme.Spent;
         button.colors = cb;
+        // 누른 버튼이 선택된 채 남으면 다음 Enter · Space가 그 버튼을 또 누른다
+        button.navigation = new Navigation { mode = Navigation.Mode.None };
 
         Text t = Label("Label", img.transform, label, fontSize, UITheme.TextMain, TextAnchor.MiddleCenter);
         Stretch(t.rectTransform);

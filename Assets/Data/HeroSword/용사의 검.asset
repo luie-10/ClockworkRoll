@@ -17,7 +17,7 @@ MonoBehaviour:
   - "\uC8FC\uC778 \uC5C6\uB294 \uB300\uAC80"
   - "\uB9C8\uC9C0\uB9C9 \uC6A9\uC0AC\uC758 \uCE7C"
   - "\uBA48\uCD98 \uC2DC\uAC01\uC758 \uAC80"
-  maxHp: 74
+  maxHp: 60
   resistance:
     slash: 0
     thrust: 1
@@ -37,7 +37,7 @@ MonoBehaviour:
   actionsPerRound: 1
   behavior: 2
   trait: 11
-  traitAmount: 3
+  traitAmount: 2
   extraTraits:
   - trait: 1
     amount: 3

@@ -127,9 +127,9 @@ public static class CustomContent
 {
     public const string BuiltinPrefix = "b:", CustomPrefix = "c:";
 
-    public static string FilePath { get { return Path.Combine(Application.persistentDataPath, "custom_content.json"); } }
+    public static string FilePath { get { return Path.Combine(SafeFile.Root, "custom_content.json"); } }
     /// <summary>2D 적 그림(PNG)을 넣는 폴더</summary>
-    public static string ImageFolder { get { return Path.Combine(Application.persistentDataPath, "CustomImages"); } }
+    public static string ImageFolder { get { return Path.Combine(SafeFile.Root, "CustomImages"); } }
 
     private static CustomLibrary library;
     public static CustomLibrary Library
@@ -141,21 +141,34 @@ public static class CustomContent
         }
     }
 
+    private static bool blocked;   // 못 읽은 파일을 치우지도 못했다: 그 위에 저장하지 않는다
+
     public static void Load()
     {
-        library = null;
-        try
+        blocked = false;
+        library = Read(FilePath);
+        if (library == null && File.Exists(FilePath))
         {
-            if (File.Exists(FilePath)) library = JsonUtility.FromJson<CustomLibrary>(File.ReadAllText(FilePath));
+            // 못 읽은 파일을 빈 목록으로 덮어쓰지 않게 먼저 옆으로 치운다
+            blocked = !SafeFile.SetAside(FilePath, ".broken");
+            PauseMenu.Toast(blocked ? "직접 만든 자료를 읽지 못했다. 이번에는 저장하지 않는다."
+                                    : "직접 만든 자료를 읽지 못했다. 원래 파일은 custom_content.json.broken으로 남겨 두었다.", 6f);
         }
-        catch (Exception e) { Debug.LogWarning($"편집기: {FilePath} 를 읽지 못했습니다 — {e.Message}"); }
+        if (library == null) library = Read(FilePath + SafeFile.Backup);
         if (library == null) library = new CustomLibrary();
     }
 
-    public static void Save()
+    private static CustomLibrary Read(string path)
     {
-        try { File.WriteAllText(FilePath, JsonUtility.ToJson(Library, true)); }
-        catch (Exception e) { Debug.LogWarning($"편집기: 저장하지 못했습니다 — {e.Message}"); }
+        try { return File.Exists(path) ? JsonUtility.FromJson<CustomLibrary>(File.ReadAllText(path)) : null; }
+        catch (Exception e) { Debug.LogWarning($"편집기: {path} 를 읽지 못했습니다 — {e.Message}"); return null; }
+    }
+
+    /// <summary>디스크에 닿았으면 true</summary>
+    public static bool Save()
+    {
+        CustomLibrary lib = Library;
+        return !blocked && SafeFile.Write(FilePath, JsonUtility.ToJson(lib, true));
     }
 
     public static string NewId() { return Guid.NewGuid().ToString("N").Substring(0, 12); }

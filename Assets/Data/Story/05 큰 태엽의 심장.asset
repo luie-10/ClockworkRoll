@@ -63,6 +63,7 @@ MonoBehaviour:
     text: "녹이 엄청나게 뿜어져 나와! 오래 끌면 태엽판이 전부 못 쓰게 될 거야!"
     portrait: {fileID: 0}
   battle: {fileID: 11400000, guid: 3beaff666506ec68d9b75472d4de31f2, type: 2}
+  enemyHpScale: 0.7
   outroLines:
   - speaker: "―"
     text: "녹 덩어리가 갈라진다. 박혀 있던 태엽판들이 하나씩 빠져나와 종루 창밖으로 흩어진다."

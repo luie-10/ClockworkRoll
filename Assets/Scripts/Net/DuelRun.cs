@@ -251,7 +251,7 @@ public class DuelResult : MonoBehaviour
         string want;
         if (DuelRun.OpponentGone) want = $"<color={UITheme.HexBad}>상대가 나갔다</color>";
         else if (voted && !DuelRun.Voted(o)) want = $"<color={UITheme.HexKi}>상대를 기다리는 중…</color>";
-        else if (!voted && DuelRun.Voted(o)) want = $"<color={UITheme.HexGold}>{DuelRun.NameOf(o)}이(가) 한 판 더 하자고 한다</color>";
+        else if (!voted && DuelRun.Voted(o)) want = $"<color={UITheme.HexGold}>{Josa.I(DuelRun.NameOf(o))} 한 판 더 하자고 한다</color>";
         else if (voted) want = $"<color={UITheme.HexGood}>다시 시작한다…</color>";
         else want = "";
         if (status.text != want) status.text = want;
@@ -262,7 +262,6 @@ public class DuelResult : MonoBehaviour
     {
         if (voted) return;
         voted = true;
-        Sfx.Play(SfxId.Click);
         DuelRun.VoteRematch();
     }
 
@@ -275,7 +274,7 @@ public class DuelResult : MonoBehaviour
         CanvasScaler scaler = go.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         go.AddComponent<GraphicRaycaster>();
         DuelResult r = go.AddComponent<DuelResult>();
 
@@ -314,7 +313,7 @@ public class DuelResult : MonoBehaviour
         Button leave = UIBuilder.Button("Leave", window.transform, "나가기", UITheme.InkSolid, 22);
         UITheme.StyleButton(leave, false, 22);
         TL((RectTransform)leave.transform, Pad, by, 200f, 56f);
-        leave.onClick.AddListener(() => { Sfx.Play(SfxId.Click); GameManager.Instance.QuitToTitle(); });
+        leave.onClick.AddListener(() => GameManager.Instance.QuitToTitle());
 
         r.againButton = UIBuilder.Button("Again", window.transform, "다시 하기", UITheme.BrassFill, 24);
         UITheme.StyleButton(r.againButton, true, 24);

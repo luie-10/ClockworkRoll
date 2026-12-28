@@ -51,6 +51,7 @@ MonoBehaviour:
     text: "말로는 안 되겠군. 틱, 뒤로 물러나 있어."
     portrait: {fileID: 0}
   battle: {fileID: 11400000, guid: c5d80f702ce2f5be5d92a4c57314bc87, type: 2}
+  enemyHpScale: 0.7
   outroLines:
   - speaker: "떠돌이 시계공"
     text: "크윽... 손이, 손이 안 움직여..."

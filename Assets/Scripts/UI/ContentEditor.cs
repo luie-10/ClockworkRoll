@@ -114,7 +114,7 @@ public class ContentEditor : MonoBehaviour
         CanvasScaler scaler = go.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         UIScale.Limit(scaler, UIScale.FullScreenMax);   // 화면을 꽉 채우는 배치라 더 키우면 잘린다
         go.AddComponent<GraphicRaycaster>();
 
@@ -136,7 +136,7 @@ public class ContentEditor : MonoBehaviour
             int k = i;
             Button b = UIBuilder.Button("Tab" + i, root, tabNames[i], UITheme.InkSolid, 24);
             UIBuilder.Place((RectTransform)b.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(240f + i * 176f, -20f), new Vector2(164f, 52f));
-            b.onClick.AddListener(() => { Sfx.Play(SfxId.Click); ed.ShowTab((Tab)k); });
+            b.onClick.AddListener(() => ed.ShowTab((Tab)k));
             ed.tabButtons[i] = b;
         }
 
@@ -146,7 +146,7 @@ public class ContentEditor : MonoBehaviour
         Button close = UIBuilder.Button("Close", root, "닫기 (Esc)", UITheme.InkSolid, 22);
         UITheme.StyleButton(close, false, 22);
         UIBuilder.Place((RectTransform)close.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -20f), new Vector2(164f, 52f));
-        close.onClick.AddListener(() => { Sfx.Play(SfxId.Click); Close(); });
+        close.onClick.AddListener(Close);
 
         // 왼쪽: 만든 것 목록
         Image listPanel = UIBuilder.Panel("ListPanel", root, UITheme.Window);
@@ -281,7 +281,7 @@ public class ContentEditor : MonoBehaviour
             t.fontSize = 21;
             t.fontStyle = FontStyle.Normal;
             t.color = selected ? UITheme.Gold : UITheme.TextMain;
-            t.text = $"{name}\n<size=16><color={UITheme.HexDim}>{sub}</color></size>";
+            t.text = $"{name}\n<size=18><color={UITheme.HexDim}>{sub}</color></size>";
         }
 
         switch (tab)
@@ -576,15 +576,16 @@ public class ContentEditor : MonoBehaviour
             int k = i;
             DiceEffect fx = effects[i];
             RectTransform r = Row(showTrigger ? "효과" : $"효과 {i + 1}");
-            if (showTrigger && !DiceEffect.IsRollTime(fx.effect))
+            if (showTrigger && AlwaysOnUse(fx.effect)) fx.trigger = DiceTrigger.OnUse;   // 올인 · 물살은 발동 시점을 고를 수 없다
+            if (showTrigger && !DiceEffect.IsRollTime(fx.effect) && !AlwaysOnUse(fx.effect))
                 Cycle(r, TriggerLabels, (int)fx.trigger, v => fx.trigger = (DiceTrigger)v, 120f);
-            Btn(r, EffectLabel(fx.effect), 190f, () => PickEffect(t => { fx.effect = t; Rebuild(); }));
+            Btn(r, EffectLabel(fx.effect), 190f, () => PickEffect(!showTrigger, t => { fx.effect = t; Rebuild(); }));
             IntField(r, fx.amount, 0, 30, v => fx.amount = v, 1, 50f);
-            if (DiceEffect.IsStatus(fx.effect)) Toggle(r, fx.nextTurn, "다음 턴", v => fx.nextTurn = v);
+            if (DiceEffect.IsStatus(fx.effect)) Toggle(r, fx.nextTurn, "다음 라운드", v => fx.nextTurn = v);
             Spacer(r);
             Btn(r, "×", 40f, () => { effects.RemoveAt(k); Rebuild(); });
         }
-        Btn(Row(null), "+ 효과", 160f, () => PickEffect(t =>
+        Btn(Row(null), "+ 효과", 160f, () => PickEffect(!showTrigger, t =>
         {
             effects.Add(new DiceEffect { trigger = showTrigger ? DiceTrigger.OnHit : DiceTrigger.OnUse, effect = t, amount = 1 });
             Rebuild();
@@ -598,13 +599,23 @@ public class ContentEditor : MonoBehaviour
         return s.Replace(" 1", " n").Replace("+1", "+n").Replace("x1", "xn");
     }
 
-    private void PickEffect(Action<DiceEffectType> onPick)
+    private static bool AlwaysOnUse(DiceEffectType t) { return t == DiceEffectType.AllIn || t == DiceEffectType.Torrent; }
+
+    /// <summary>즉발 태엽판에서는 아무 일도 안 하는 효과: 주사위를 굴릴 때 · 칸이 있어야 되는 것, 시계가 시작하면 지워지는 것</summary>
+    private static bool DeadOnInstant(DiceEffectType t)
+    {
+        return DiceEffect.IsRollTime(t) || AlwaysOnUse(t) || t == DiceEffectType.Overwind
+            || t == DiceEffectType.PowerNextDie || t == DiceEffectType.DestroyNextDie;
+    }
+
+    private void PickEffect(bool instant, Action<DiceEffectType> onPick)
     {
         List<PickItem> items = new List<PickItem>();
         foreach (DiceEffectType t in Enum.GetValues(typeof(DiceEffectType)))
         {
             DiceEffectType tt = t;
-            string when = DiceEffect.IsRollTime(t) ? "굴릴 때의 상황으로 위력이 바뀐다" : DiceEffect.IsStatus(t) ? "상태 (다음 턴에 걸 수 있음)" : "";
+            if (instant && DeadOnInstant(t)) continue;
+            string when = DiceEffect.IsRollTime(t) ? "굴릴 때의 상황으로 위력이 바뀐다" : DiceEffect.IsStatus(t) ? "상태 (다음 라운드에 걸 수 있음)" : "";
             items.Add(new PickItem { label = EffectLabel(t), sub = when, pick = () => onPick(tt) });
         }
         OpenPicker("효과 고르기", items);
@@ -856,7 +867,7 @@ public class ContentEditor : MonoBehaviour
             CardData built = CustomContent.FindBuiltinCard(refs[i]);
             CustomCard custom = CustomContent.FindCard(refs[i]);
             string sub = built != null ? $"기력 {built.cost} · {DiceInfo.Summary(built)}" : custom != null ? $"기력 {custom.cost} · 직접 만든 것" : "";
-            Text t = Label(r, $"{CustomContent.CardName(refs[i])}  <size=16><color={UITheme.HexDim}>{sub}</color></size>", -1f);
+            Text t = Label(r, $"{CustomContent.CardName(refs[i])}  <size=18><color={UITheme.HexDim}>{sub}</color></size>", -1f);
             t.supportRichText = true;
             Btn(r, "×", 40f, () => { refs.RemoveAt(k); Rebuild(); });
         }
@@ -981,7 +992,7 @@ public class ContentEditor : MonoBehaviour
                 void Write()
                 {
                     int have = item.count != null ? item.count() : 0;
-                    bt.text = $"{item.label}{(have > 0 ? $"   <color={UITheme.HexGold}>{have}장 넣음</color>" : "")}\n<size=16><color={UITheme.HexDim}>{item.sub}</color></size>";
+                    bt.text = $"{item.label}{(have > 0 ? $"   <color={UITheme.HexGold}>{have}장 넣음</color>" : "")}\n<size=18><color={UITheme.HexDim}>{item.sub}</color></size>";
                 }
                 Button b = Btn(list, "", -1f, () =>
                 {
@@ -1084,7 +1095,7 @@ public class ContentEditor : MonoBehaviour
                 for (int i = 0; i < names.Length; i++)
                 {
                     string n = names[i];
-                    Btn(anims, labels[i], -1f, () => PlayPreview(n), false, 17);
+                    Btn(anims, labels[i], -1f, () => PlayPreview(n), false, 18);
                 }
                 previewText = PreviewText(-592f, 110f);
                 TestButton("이 적과 시험 전투 ▶", TestEnemy, "뒷골목에서 이 적 하나와 싸웁니다");
@@ -1128,7 +1139,7 @@ public class ContentEditor : MonoBehaviour
         Button b = UIBuilder.Button("Test", previewRoot, label, UITheme.BrassFill, 26);
         UITheme.StyleButton(b, true, 26);
         UIBuilder.Place((RectTransform)b.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 48f), new Vector2(560f, 60f));
-        b.onClick.AddListener(() => { Sfx.Play(SfxId.Click); onClick(); });
+        b.onClick.AddListener(() => onClick());
     }
 
     private Texture2D cardTex;
@@ -1233,18 +1244,18 @@ public class ContentEditor : MonoBehaviour
 
     private string DescribeEnemy(CustomEnemy e)
     {
-        string s = $"<size=24><b>{Safe(e.name)}</b></size>   <color={UITheme.HexGood}>체력 {e.maxHp}</color> · 라운드당 행동 {e.actions}";
+        string s = $"<size=24><b>{Safe(e.name)}</b></size>   <color={UITheme.HexGood}>체력 {e.maxHp}</color>, 라운드당 행동 {e.actions}";
         string b = EnemyTypeInfo.Name(e.behavior);
         s += $"\n<color={UITheme.HexBrass}>행동</color> {(b.Length > 0 ? b : "무작위")} <color={UITheme.HexDim}>  {(EnemyTypeInfo.Describe(e.behavior).Length > 0 ? EnemyTypeInfo.Describe(e.behavior) : "아무 시각에나")}</color>";
         if (e.trait != EnemyTrait.None) s += $"\n<color={UITheme.HexBrass}>특성</color> {EnemyTypeInfo.Name(e.trait)} <color={UITheme.HexDim}>  {EnemyTypeInfo.Describe(e.trait, e.traitAmount)}</color>";
         foreach (EnemyTraitEntry x in e.extraTraits)
             if (x.trait != EnemyTrait.None) s += $"\n<color={UITheme.HexBrass}>특성</color> {EnemyTypeInfo.Name(x.trait)} <color={UITheme.HexDim}>  {EnemyTypeInfo.Describe(x.trait, x.amount)}</color>";
-        s += $"\n<color={UITheme.HexBrass}>내성</color> 절단 <color={ResistanceSet.ColorHex(e.resistance.slash)}>{ResistanceSet.Label(e.resistance.slash)}</color> · " +
-             $"천공 <color={ResistanceSet.ColorHex(e.resistance.thrust)}>{ResistanceSet.Label(e.resistance.thrust)}</color> · " +
+        s += $"\n<color={UITheme.HexBrass}>내성</color> 절단 <color={ResistanceSet.ColorHex(e.resistance.slash)}>{ResistanceSet.Label(e.resistance.slash)}</color>, " +
+             $"천공 <color={ResistanceSet.ColorHex(e.resistance.thrust)}>{ResistanceSet.Label(e.resistance.thrust)}</color>, " +
              $"충격 <color={ResistanceSet.ColorHex(e.resistance.blunt)}>{ResistanceSet.Label(e.resistance.blunt)}</color>";
         List<string> deck = e.deck.ConvertAll(CustomContent.CardName);
         s += $"\n<color={UITheme.HexBrass}>덱</color> {(deck.Count > 0 ? string.Join(", ", deck) : $"<color={UITheme.HexBad}>비어 있음</color>")}";
-        s += $"\n<color={UITheme.HexBrass}>외형</color> {LookLabel(e.look)}" + (e.look == CustomLook.Parts3D ? $" · 부품 {e.parts.Count}개" : "");
+        s += $"\n<color={UITheme.HexBrass}>외형</color> {LookLabel(e.look)}" + (e.look == CustomLook.Parts3D ? $", 부품 {e.parts.Count}개" : "");
         return s;
     }
 
@@ -1284,7 +1295,7 @@ public class ContentEditor : MonoBehaviour
         Vector2 size = new Vector2(580f, 300f);
         Vector2 ToMap(float x, float z) { return new Vector2((x - minX) / (maxX - minX) * size.x, (z - minZ) / (maxZ - minZ) * size.y); }
 
-        Text label = UIBuilder.Label("Label", mapArea, "", 15, UITheme.TextDim, TextAnchor.UpperLeft, false);
+        Text label = UIBuilder.Label("Label", mapArea, "", 18, UITheme.TextDim, TextAnchor.UpperLeft, false);
         UIBuilder.Place(label.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -8f), new Vector2(400f, 24f));
 
         void Dot(Vector2 p, Color c, string txt)
@@ -1294,7 +1305,7 @@ public class ContentEditor : MonoBehaviour
             d.color = c;
             d.raycastTarget = false;
             UIBuilder.Place(d.rectTransform, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), p, new Vector2(36f, 36f));
-            Text t = UIBuilder.Label("T", d.transform, txt, 17, UITheme.TextOnBrass, TextAnchor.MiddleCenter, false);
+            Text t = UIBuilder.Label("T", d.transform, txt, 18, UITheme.TextOnBrass, TextAnchor.MiddleCenter, false);
             t.fontStyle = FontStyle.Bold;
             UIBuilder.Stretch(t.rectTransform);
         }
@@ -1379,7 +1390,7 @@ public class ContentEditor : MonoBehaviour
     private void Note(string text)
     {
         if (string.IsNullOrEmpty(text) || !text.StartsWith("<color=")) return;   // 회색 도움말은 두지 않는다 — 색 있는 경고만
-        Text t = UIBuilder.Label("Note", cur, text, 17, UITheme.TextDim, TextAnchor.UpperLeft, false);
+        Text t = UIBuilder.Label("Note", cur, text, 18, UITheme.TextDim, TextAnchor.UpperLeft, false);
         t.supportRichText = true;
         LayoutElement le = t.gameObject.AddComponent<LayoutElement>();
         le.minHeight = 22f;
@@ -1455,7 +1466,7 @@ public class ContentEditor : MonoBehaviour
         Button b = UIBuilder.Button("Button", parent, label, primary ? UITheme.BrassFill : UITheme.InkSolid, size);
         UITheme.StyleButton(b, primary, size);
         LE(b.gameObject, width > 0f ? width : 40f, -1f, width > 0f ? 0f : 1f);
-        b.onClick.AddListener(() => { Sfx.Play(SfxId.Click); onClick(); });
+        b.onClick.AddListener(() => onClick());
         return b;
     }
 
@@ -1469,7 +1480,7 @@ public class ContentEditor : MonoBehaviour
         txt.horizontalOverflow = multiline ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
         txt.rectTransform.anchorMin = Vector2.zero; txt.rectTransform.anchorMax = Vector2.one;
         txt.rectTransform.offsetMin = new Vector2(12f, 4f); txt.rectTransform.offsetMax = new Vector2(-12f, -4f);
-        Text ph = UIBuilder.Label("Placeholder", bg.transform, placeholder, 17, UITheme.TextDim, txt.alignment, false);
+        Text ph = UIBuilder.Label("Placeholder", bg.transform, placeholder, 18, UITheme.TextDim, txt.alignment, false);
         ph.fontStyle = FontStyle.Italic;
         ph.rectTransform.anchorMin = Vector2.zero; ph.rectTransform.anchorMax = Vector2.one;
         ph.rectTransform.offsetMin = new Vector2(12f, 4f); ph.rectTransform.offsetMax = new Vector2(-12f, -4f);

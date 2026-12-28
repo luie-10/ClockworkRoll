@@ -25,5 +25,9 @@ MonoBehaviour:
     effect: 38
     amount: 2
     nextTurn: 0
+  - trigger: 3
+    effect: 5
+    amount: 2
+    nextTurn: 0
   cardDescription: 
   diceList: []

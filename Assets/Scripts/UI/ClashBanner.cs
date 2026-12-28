@@ -38,7 +38,7 @@ public class ClashBanner : MonoBehaviour
         float t = 0f, total = PopTime + Hold + FadeTime;
         while (t < total)
         {
-            t += Time.unscaledDeltaTime;
+            t += GameTime.FxDelta;
             float pop = Mathf.Clamp01(t / PopTime);
             panel.localScale = new Vector3(1f, Mathf.Lerp(0.2f, 1f, 1f - (1f - pop) * (1f - pop)), 1f) * (1f + 0.08f * (1f - pop));
             group.alpha = Mathf.Clamp01((total - t) / FadeTime);
@@ -57,7 +57,7 @@ public class ClashBanner : MonoBehaviour
         CanvasScaler scaler = go.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         UIScale.Limit(scaler, 1f);   // 더 크면 바로 아래 맞물림 무대의 주사위를 덮는다
 
         RectTransform root = UIBuilder.Rect("Root", go.transform);

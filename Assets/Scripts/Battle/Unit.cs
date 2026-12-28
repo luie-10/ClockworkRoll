@@ -156,6 +156,21 @@ public class Unit : MonoBehaviour
         Hp = Mathf.Clamp(newHp, 1, maxHp);
     }
 
+    /// <summary>쓰러진 유닛을 다시 일으켜 세운다 — Die()가 바꾼 자세 · 색 · 클릭 · 빛을 되돌린다. 체력은 부르는 쪽이 먼저 정한다 (RestoreVitals)</summary>
+    public void Revive()
+    {
+        if (Hp <= 0) Hp = 1;
+
+        SpriteCharacter sc = GetComponent<SpriteCharacter>();
+        if (sc != null) sc.ResetPose();
+        if (animator != null && animator.runtimeAnimatorController != null) animator.Rebind();
+        if (bodyRenderer != null) SetBodyColor(originalColor);
+
+        Collider col = GetComponent<Collider>();
+        if (col != null) col.enabled = true;
+        foreach (Light l in GetComponentsInChildren<Light>()) l.enabled = true;
+    }
+
     /// <summary>공격 주사위 피해에 내성 배율을 적용한 최종 피해 (반올림).</summary>
     public int ApplyResistance(int rawDamage, DiceDetail attackType, out Resistance applied)
     {

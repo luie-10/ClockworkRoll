@@ -34,7 +34,7 @@ MonoBehaviour:
     down: {fileID: 0}
   modelPrefab: {fileID: 0}
   tintColor: {r: 0.62, g: 0.42, b: 0.3, a: 1}
-  actionsPerRound: 2
+  actionsPerRound: 1
   behavior: 1
   trait: 17
   traitAmount: 2

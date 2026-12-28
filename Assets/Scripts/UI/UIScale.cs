@@ -78,7 +78,7 @@ public class UIScale : MonoBehaviour
         {
             if (Input.GetKeyDown(KeyCode.Equals) || Input.GetKeyDown(KeyCode.KeypadPlus)) Change(Step);
             else if (Input.GetKeyDown(KeyCode.Minus) || Input.GetKeyDown(KeyCode.KeypadMinus)) Change(-Step);
-            else if (Input.GetKeyDown(KeyCode.Alpha0) || Input.GetKeyDown(KeyCode.Keypad0)) { Value = 1f; PauseMenu.Toast("화면 배율 100%"); }
+            else if (Input.GetKeyDown(KeyCode.Alpha0) || Input.GetKeyDown(KeyCode.Keypad0)) { Value = 1f; PauseMenu.Toast("UI 크기 100%"); }
         }
 
         scanTimer -= Time.unscaledDeltaTime;
@@ -92,7 +92,7 @@ public class UIScale : MonoBehaviour
     private static void Change(float delta)
     {
         Value = Value + delta;
-        PauseMenu.Toast($"화면 배율 {Mathf.RoundToInt(Value * 100f)}%  (Ctrl + 0 = 100%)");
+        PauseMenu.Toast($"UI 크기 {Mathf.RoundToInt(Value * 100f)}%  (Ctrl + 0 = 100%)");
     }
 
     private void ApplyAll(bool force)

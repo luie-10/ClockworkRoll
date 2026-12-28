@@ -21,6 +21,10 @@ public class UIButtonFeel : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
     private float factor = 1f;
     private bool hovered, pressed;
 
+    private const float ShakeTime = 0.2f, ShakePx = 6f;
+    private float shake = ShakeTime;   // 거절 흔들림이 흐른 시간 (ShakeTime 이상 = 가만히)
+    private float shakeOffset;         // 지금 밀려 있는 만큼 — 레이아웃 위치를 덮어쓰지 않고 차이만 더한다
+
     public static void Ensure(Button b)
     {
         if (b == null || !Application.isPlaying) return;
@@ -33,8 +37,21 @@ public class UIButtonFeel : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
         baseScale = transform.localScale;
     }
 
+    private void Shift(float x)
+    {
+        transform.localPosition += new Vector3(x - shakeOffset, 0f, 0f);
+        shakeOffset = x;
+    }
+
     void Update()
     {
+        if (shake < ShakeTime)
+        {
+            shake += Time.unscaledDeltaTime;
+            float k = Mathf.Clamp01(shake / ShakeTime);
+            Shift(Mathf.Sin(k * Mathf.PI * 4f) * (1f - k) * ShakePx);
+        }
+
         bool live = button == null || button.interactable;
         float target = !live ? 1f : pressed ? pressScale : hovered ? hoverScale : 1f;
         if (Mathf.Approximately(factor, target)) return;
@@ -49,6 +66,8 @@ public class UIButtonFeel : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
         hovered = pressed = false;
         factor = 1f;
         transform.localScale = baseScale;
+        shake = ShakeTime;
+        if (shakeOffset != 0f) Shift(0f);
     }
 
     public void OnPointerEnter(PointerEventData e)
@@ -62,6 +81,12 @@ public class UIButtonFeel : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
     public void OnPointerDown(PointerEventData e)
     {
         if (Live) Sfx.Play(SfxId.Click);
+        else
+        {
+            // 못 누르는 버튼: 조용히 무시하지 않고 살짝 흔들며 거절음
+            Sfx.Play(SfxId.Reject);
+            shake = 0f;
+        }
         pressed = true;
     }
     public void OnPointerUp(PointerEventData e) { pressed = false; }
@@ -187,6 +212,7 @@ public class PhaseBanner : MonoBehaviour
     private Image lineTop, lineBottom;
     private float age = Life;
     private BattleManager.BattlePhase lastPhase = BattleManager.BattlePhase.Ready;
+    private int lastRound;
 
     public static void Ensure()
     {
@@ -199,7 +225,7 @@ public class PhaseBanner : MonoBehaviour
         CanvasScaler scaler = go.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
         instance = go.AddComponent<PhaseBanner>();
         instance.group = go.AddComponent<CanvasGroup>();
@@ -247,10 +273,16 @@ public class PhaseBanner : MonoBehaviour
         if (bm != null && bm.Phase != lastPhase)
         {
             lastPhase = bm.Phase;
+            if (lastPhase == BattleManager.BattlePhase.Ready || lastPhase == BattleManager.BattlePhase.End) lastRound = 0;   // 다음 전투는 다시 1부터
             bool inBattle = GameManager.Instance == null || GameManager.Instance.State == GameManager.GameState.Battle;
             if (inBattle && !VictoryScreen.IsOpen)
             {
-                // 계획 단계는 배너 없이 바로 (시계 진행만 알린다)
+                // 새 라운드의 계획 단계가 열리면 몇 라운드인지, 시계가 돌기 시작하면 진행을 알린다
+                if (lastPhase == BattleManager.BattlePhase.PlayerTurn && bm.Round != lastRound)
+                {
+                    lastRound = bm.Round;
+                    Play($"{lastRound} 라 운 드", UITheme.Brass);
+                }
                 if (lastPhase == BattleManager.BattlePhase.EnemyTurn) Play("시 계  진 행", UITheme.Brass);
             }
         }

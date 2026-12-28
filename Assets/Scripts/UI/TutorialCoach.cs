@@ -75,6 +75,12 @@ public class TutorialCoach : MonoBehaviour
     {
         new Step
         {
+            id = "hover", title = "태엽판 읽기",
+            body = "손패의 태엽판에 <b>마우스를 올리면</b> 주사위와 효과, 용어 풀이가 옆에 뜬다.",
+            when = () => PlayerTurn,
+        },
+        new Step
+        {
             id = "pick", title = "태엽판 고르기",
             body = "손패에서 <b>테두리가 깜빡이는 태엽판</b>을 누른다.\n태엽판 한 장이 이번 라운드에 할 행동 하나다.",
             when = () => PlayerTurn,
@@ -107,8 +113,14 @@ public class TutorialCoach : MonoBehaviour
         },
         new Step
         {
+            id = "undo", title = "놓은 태엽판 거두기", ordered = false,
+            body = "시계판의 내 칸을 누르면 그 태엽판이 손패로 돌아오고 기력도 돌려받는다.\n<b>자동 배치</b>(A)는 남은 태엽판을 알아서 놓는다.",
+            when = () => PlayerTurn && Bm.PlayerActions.Count > 0,
+        },
+        new Step
+        {
             id = "clash", title = "시각 고르기", ordered = false,
-            body = "<b>정밀</b> 이상의 태엽판은 시각을 직접 고른다. 적의 칸과 같은 시각을 누르면 맞물림,\n" +
+            body = "<b>정밀</b>(태엽판 등급의 하나) 이상은 시각을 직접 고른다. 적의 칸과 같은 시각을 누르면 맞물림,\n" +
                    "빈 시각을 누르면 막히지 않는 <b>일방 공격</b>이다. 적을 누르면 그 적의 칸에 맞춰 놓인다.",
             when = () => PlayerTurn && Bm.PendingChoosesTime,
             done = () => !PlayerTurn || Bm.PendingCard == null,
@@ -117,13 +129,13 @@ public class TutorialCoach : MonoBehaviour
         new Step
         {
             id = "tension", title = "장력",
-            body = "적이 태엽판(스킬)을 쓸 때마다 기력 위의 <b>장력 게이지</b>가 차오른다.\n" +
+            body = "적이 태엽판을 쓸 때마다 기력 위의 <b>장력 게이지</b>가 차오른다.\n" +
                    "한 칸을 채울 때마다 단계가 오르고, 장력이 필요한 태엽판을 낼 수 있다.",
             when = () => InBattle && Bm.TensionPoints > 0,
         },
         new Step
         {
-            id = "victory", title = "기억 삼키기 · 뒤틀림",
+            id = "victory", title = "기억 삼키기와 뒤틀림",
             body = "이긴 뒤엔 쓰러진 적의 태엽판(기억) <b>한 장</b>을 골라 덱에 삼킬 수 있다. 강하지만 <b>뒤틀림</b>이 붙는다. 싫으면 <b>건너뛰기</b>.\n" +
                    "같은 기억을 또 삼키면 뒤틀림이 깊어지고, 뒤틀린 태엽판은 가끔 뜻대로 움직이지 않는다.",
             when = () => VictoryScreen.IsOpen,
@@ -131,14 +143,21 @@ public class TutorialCoach : MonoBehaviour
         new Step
         {
             id = "route", title = "갈래길 지도",
-            body = "큰 싸움 사이엔 지도를 걷는다. 칸마다 <b>전투, 강적, 이벤트, 휴식, 보물</b>이 있다.\n" +
-                   "칸에 마우스를 올리면 무엇이 있는지 보인다. 꼭대기의 보스까지 길을 골라 오르자.",
+            body = "큰 싸움 사이엔 지도를 걷는다. 꼭대기의 보스까지 길을 골라 오르자.\n" +
+                   "<b>지면 거기서 끝이다.</b> 이어 할 저장도 사라진다.",
             when = () => RouteScreen.IsOpen && !LoadingScreen.IsOpen,
         },
         new Step
         {
-            id = "time", title = "아침 · 밤", ordered = false,
-            body = "<b>[아침] · [밤]</b>이 붙은 태엽판을 골랐다. 이제 시계판이 1~6시는 <b>아침</b>, 7~12시는 <b>밤</b>으로 나뉘어 보인다.\n" +
+            id = "nodes", title = "지도의 칸", ordered = false,
+            body = "<b>전투</b>와 <b>강적</b>은 싸움(강적이 더 세고 보상이 좋다), <b>휴식</b>은 회복이나 덱 손질,\n" +
+                   "<b>보물</b>은 챙길 것, <b>이벤트</b>는 고르는 대로 달라지는 일이다.",
+            when = () => RouteScreen.IsOpen && !LoadingScreen.IsOpen,
+        },
+        new Step
+        {
+            id = "time", title = "아침과 밤", ordered = false,
+            body = "<b>[아침]</b>이나 <b>[밤]</b>이 붙은 태엽판을 골랐다. 이제 시계판이 1~6시는 <b>아침</b>, 7~12시는 <b>밤</b>으로 나뉘어 보인다.\n" +
                    "맞는 시간대에 놓으면 위력이 오른다. 관련 부품도 있다.",
             when = () => PlayerTurn && ClockDial.UsesTime(Bm.PendingCard),
         },
@@ -231,7 +250,6 @@ public class TutorialCoach : MonoBehaviour
     private RectTransform rootRect, ring, arrow;
     private CanvasGroup ringGroup;
     private Text okLabel;
-    private Button okButton;
     private bool holding;          // 이 상자가 시간을 멈춰 두고 있는가
     private int closedFrame = -1;
 
@@ -254,7 +272,7 @@ public class TutorialCoach : MonoBehaviour
         CanvasScaler scaler = go.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         go.AddComponent<GraphicRaycaster>();
         instance = go.AddComponent<TutorialCoach>();
         instance.Build(go.transform);
@@ -302,29 +320,33 @@ public class TutorialCoach : MonoBehaviour
         UIBuilder.Place(edge.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(4f, 0f));
 
         stepText = UIBuilder.Label("Step", bg.transform, "", 18, UITheme.TextMuted, TextAnchor.UpperRight);
+        UIPrefs.BindText(stepText, 18);
         UIBuilder.Place(stepText.rectTransform, Vector2.one, Vector2.one, Vector2.one, new Vector2(-20f, -16f), new Vector2(200f, 24f));
 
         titleText = UIBuilder.Label("Title", bg.transform, "", 26, UITheme.Brass, TextAnchor.UpperLeft);
         titleText.fontStyle = FontStyle.Bold;
         UIBuilder.Place(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(28f, -16f), new Vector2(-252f, 36f));
+        UIPrefs.BindText(titleText, 26);
 
-        bodyText = UIBuilder.Label("Body", bg.transform, "", 19, UITheme.TextMain, TextAnchor.UpperLeft);
+        bodyText = UIBuilder.Label("Body", bg.transform, "", 20, UITheme.TextMain, TextAnchor.UpperLeft);
         bodyText.supportRichText = true;
         bodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
         bodyText.verticalOverflow = VerticalWrapMode.Overflow;
         bodyText.lineSpacing = 1.1f;
         UIBuilder.Place(bodyText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(28f, -56f), new Vector2(-52f, 92f));
+        UIPrefs.BindText(bodyText, 20);
 
         Button ok = UIBuilder.Button("Ok", bg.transform, "알겠어", UITheme.BrassFill, 20);
         UITheme.StyleButton(ok, true, 20);
         okLabel = ok.GetComponentInChildren<Text>();
+        UIPrefs.BindText(okLabel, 20);
         UIBuilder.Place((RectTransform)ok.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-20f, 16f), new Vector2(152f, 40f));
-        ok.onClick.AddListener(Dismiss);
-        okButton = ok;
+        // 뜨자마자 누른 클릭 · Enter는 읽지도 않고 넘기므로 받지 않는다
+        ok.onClick.AddListener(() => { if (Time.unscaledTime - shownAt > 0.6f) Dismiss(); });
 
-        Button off = UIBuilder.Button("Off", bg.transform, "튜토리얼 끄기", UITheme.InkSolid, 17);
-        UITheme.StyleButton(off, false, 17);
-        UIBuilder.Place((RectTransform)off.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-180f, 16f), new Vector2(152f, 40f));
+        Button off = UIBuilder.Button("Off", bg.transform, "튜토리얼 끄기", UITheme.InkSolid, 18);
+        UITheme.StyleButton(off, false, 18);
+        UIBuilder.Place((RectTransform)off.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-180f, 16f), new Vector2(168f, 40f));
         off.onClick.AddListener(() => Enabled = false);
 
         root.SetActive(false);
@@ -373,14 +395,14 @@ public class TutorialCoach : MonoBehaviour
     {
         if (!holding) return;
         holding = false;
-        if (!PauseMenu.IsOpen) Time.timeScale = 1f;
+        GameTime.Pause(this, false);
     }
 
     private void Hold()
     {
         if (MultiSession.Active) return;   // 멀티: 혼자 시간을 멈출 수 없다 (설명 상자만 띄운다)
         holding = true;
-        Time.timeScale = 0f;   // 히트스톱 등이 1로 돌려놓아도 매 프레임 다시 멈춘다
+        GameTime.Pause(this, true);
     }
 
     private void Dismiss()
@@ -440,10 +462,9 @@ public class TutorialCoach : MonoBehaviour
             if (Time.unscaledTime - shownAt > 0.6f &&
                 (Input.GetKeyDown(KeyCode.F1) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space)))
                 Dismiss();
-            // 뒤 화면의 버튼이 키보드 선택을 쥐고 있으면 Space · Enter가 그 버튼을 누른다 — 알겠어로 옮겨 둔다
+            // 선택된 버튼이 있으면 Space · Enter가 그 버튼을 눌러 버린다 (위의 0.6초 보호를 건너뛴다)
             var es = UnityEngine.EventSystems.EventSystem.current;
-            if (showing != null && es != null && okButton != null && es.currentSelectedGameObject != okButton.gameObject)
-                es.SetSelectedGameObject(okButton.gameObject);
+            if (es != null && es.currentSelectedGameObject != null) es.SetSelectedGameObject(null);
             return;
         }
 
@@ -489,9 +510,12 @@ public class TutorialCoach : MonoBehaviour
         bodyText.text = s.body;
         int total = Steps.FindAll(x => x.ordered).Count;
         string kind = s.Guided ? "해 보기" : (s.ordered ? "배우기" : "알아 두기");
-        stepText.text = s.ordered ? $"{kind} {Steps.FindAll(x => x.ordered).IndexOf(s) + 1} / {total}  ·  F1 넘기기" : $"{kind}  ·  F1 넘기기";
+        stepText.text = s.ordered ? $"{kind} {Steps.FindAll(x => x.ordered).IndexOf(s) + 1} / {total}   F1 넘기기" : $"{kind}   F1 넘기기";
         shadeGo.SetActive(!s.Guided);
-        ((RectTransform)box.transform).sizeDelta = new Vector2(760f, s.Guided ? 180f : 196f);
+        // 글자를 키워도 본문이 버튼을 덮지 않게 높이는 글에 맞춘다
+        float bodyH = Mathf.Max(64f, bodyText.preferredHeight);
+        bodyText.rectTransform.sizeDelta = new Vector2(-52f, bodyH);
+        ((RectTransform)box.transform).sizeDelta = new Vector2(760f, 56f + bodyH + 68f);
         if (okLabel != null) okLabel.text = s.Guided ? "건너뛰기" : "알겠어";
         ring.gameObject.SetActive(false);
         root.SetActive(true);

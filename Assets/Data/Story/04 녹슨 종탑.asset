@@ -60,6 +60,7 @@ MonoBehaviour:
     text: "병정들아, 막아라."
     portrait: {fileID: 0}
   battle: {fileID: 11400000, guid: 33c3333e343b0afc00fc05edfa34c747, type: 2}
+  enemyHpScale: 0.7
   outroLines:
   - speaker: "종지기"
     text: "...네 손에서 내 기억 냄새가 나는군. 그걸로 무엇을 할 셈이냐."

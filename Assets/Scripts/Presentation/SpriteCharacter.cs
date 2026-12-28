@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -166,7 +167,8 @@ public class SpriteCharacter : MonoBehaviour
     /// <summary>맞는 순간: 그림 전체가 하얗게 번쩍였다가 금방 돌아온다 (Unit.TakeDamage가 부름)</summary>
     public void HitFlash()
     {
-        if (bodyMaterial != null) flash = 1f;
+        // 셰이더에는 flash²이 들어가므로 제곱근을 넣으면 번쩍임 줄이기의 배율 그대로 옅어진다
+        if (bodyMaterial != null) flash = Mathf.Sqrt(GraphicsOptions.FlashScale);
     }
 
     /// <summary>지금 모습 그대로 옅은 잔상을 남긴다 (돌진할 때 Unit이 부름)</summary>
@@ -193,8 +195,8 @@ public class SpriteCharacter : MonoBehaviour
     {
         if (flash > 0f)
         {
-            // 히트스톱(시간 정지) 중에도 번쩍임은 흘러간다
-            flash = Mathf.Max(0f, flash - Time.unscaledDeltaTime / Mathf.Max(0.01f, hitFlashTime));
+            // 히트스톱 중에도 번쩍임은 흘러간다 (일시정지 · 배속은 따른다)
+            flash = Mathf.Max(0f, flash - GameTime.FxDelta / Mathf.Max(0.01f, hitFlashTime));
             if (bodyMaterial != null) bodyMaterial.SetFloat(FlashId, flash * flash);
         }
 
@@ -207,8 +209,8 @@ public class SpriteCharacter : MonoBehaviour
     {
         if (body == null) return;
 
-        // 포즈: 목표 자세로 부드럽게 (히트스톱 중에도 자세가 잡히도록 unscaled)
-        poseNow = Vector4.Lerp(poseNow, poseTarget, 1f - Mathf.Exp(-poseSpeed * Time.unscaledDeltaTime));
+        // 포즈: 목표 자세로 부드럽게 (히트스톱 중에도 자세가 잡히도록 FxDelta)
+        poseNow = Vector4.Lerp(poseNow, poseTarget, 1f - Mathf.Exp(-poseSpeed * GameTime.FxDelta));
 
         // 빌보드: 카메라의 좌우 회전만 따라간다 (위에서 내려다봐도 캐릭터가 눕지 않게)
         // + 포즈 기울기: 바라보는 쪽으로 숙인다 (오른쪽을 보면 시계 방향)
@@ -361,6 +363,90 @@ public class SpriteCharacter : MonoBehaviour
         shadowSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
         shadowSprite.name = "BlobShadow";
         return shadowSprite;
+    }
+}
+
+/// <summary>
+/// 3D 적(신의 손 · 검 · 시간 영감)의 피격 번쩍임. 스프라이트 셰이더가 없어서 재질의 발광을 잠깐 올렸다가 되돌린다.
+/// ImpactFX.Hit이 부른다 — 맞은 자리에 가장 가까운 적이 3D일 때만 걸린다.
+/// </summary>
+public class ModelHitFlash : MonoBehaviour
+{
+    private const float Life = 0.16f;
+    private static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
+
+    private readonly List<Material> materials = new List<Material>();
+    private readonly List<Color> emission = new List<Color>();
+    private readonly List<bool> glowing = new List<bool>();   // 원래 발광이 켜져 있던 재질인가
+    private float flash;
+
+    public static void At(Vector3 pos)
+    {
+        BattleManager bm = BattleManager.Instance;
+        if (bm == null) return;
+
+        Unit target = null;
+        float best = 1.5f * 1.5f;   // 이보다 멀면 적이 맞은 게 아니다
+        foreach (Unit u in bm.Enemies)
+        {
+            if (u == null) continue;
+            Vector3 d = u.transform.position - pos;
+            d.y = 0f;
+            if (d.sqrMagnitude >= best) continue;
+            best = d.sqrMagnitude;
+            target = u;
+        }
+        if (target == null || target.GetComponent<SpriteCharacter>() != null) return;
+
+        ModelHitFlash fx = target.GetComponent<ModelHitFlash>();
+        if (fx == null)
+        {
+            fx = target.gameObject.AddComponent<ModelHitFlash>();
+            fx.Collect();
+        }
+        fx.flash = 1f;
+        fx.enabled = true;
+        fx.Apply();
+    }
+
+    private void Collect()
+    {
+        foreach (Renderer r in GetComponentsInChildren<Renderer>())
+        {
+            if (r is SpriteRenderer || r is ParticleSystemRenderer) continue;
+            foreach (Material m in r.materials)
+            {
+                if (m == null || !m.HasProperty(EmissionId)) continue;
+                materials.Add(m);
+                emission.Add(m.GetColor(EmissionId));
+                glowing.Add(m.IsKeywordEnabled("_EMISSION"));
+            }
+        }
+    }
+
+    void Update()
+    {
+        flash = Mathf.Max(0f, flash - GameTime.FxDelta / Life);
+        Apply();
+        if (flash <= 0f) enabled = false;
+    }
+
+    private void Apply()
+    {
+        Color add = Color.white * (flash * flash * 0.8f * GraphicsOptions.FlashScale);
+        for (int i = 0; i < materials.Count; i++)
+        {
+            Material m = materials[i];
+            if (m == null) continue;
+            if (flash > 0f) m.EnableKeyword("_EMISSION");
+            else if (!glowing[i]) m.DisableKeyword("_EMISSION");
+            m.SetColor(EmissionId, flash > 0f ? (glowing[i] ? emission[i] : Color.black) + add : emission[i]);
+        }
+    }
+
+    void OnDestroy()
+    {
+        foreach (Material m in materials) if (m != null) Destroy(m);   // renderer.materials가 만든 사본
     }
 }
 

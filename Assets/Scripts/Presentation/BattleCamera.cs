@@ -53,8 +53,15 @@ public class BattleCamera : MonoBehaviour
     [Tooltip("당겨진 시야가 돌아오는 빠르기")]
     public float punchRecover = 9f;
 
+    [Header("시작 화면")]
+    [Tooltip("시작 화면에서 주인공 기준의 카메라 자리와 각도, 시야각")]
+    public Vector3 titleOffset = new Vector3(-3.6f, 1.6f, -5f);
+    public Vector3 titleAngles = new Vector3(-2f, 27f, 0f);
+    public float titleFov = 54f;
+
     private Camera cam;
     private float baseFov, fovKick;
+    private bool titleView;   // 지난 프레임에 시작 화면 시점이었나
 
     private Vector3 homePos;
     private Quaternion homeRot;
@@ -133,10 +140,10 @@ public class BattleCamera : MonoBehaviour
         shakeTimeLeft = shakeDuration;
     }
 
-    /// <summary>충격 순간 화면을 훅 당긴다 (0~1). 금방 원래 시야로 돌아온다.</summary>
+    /// <summary>충격 순간 화면을 훅 당긴다 (0~1, 가장 센 일격은 1.5까지). 금방 원래 시야로 돌아온다.</summary>
     public void Punch(float strength)
     {
-        fovKick = Mathf.Max(fovKick, Mathf.Clamp01(strength) * punchFov);
+        fovKick = Mathf.Max(fovKick, Mathf.Clamp(strength, 0f, 1.5f) * punchFov);
     }
 
     void Update()
@@ -199,8 +206,33 @@ public class BattleCamera : MonoBehaviour
         pos.y = Mathf.Max(pos.y, 0.6f);   // 땅 밑으로 내려가지 않게
     }
 
+    /// <summary>시작 화면: 주인공 어깨너머로 골목을 본다. 마우스와 느린 흔들림만큼 살짝 움직인다. 다루었으면 true</summary>
+    private bool TitleView()
+    {
+        Unit hero = GameManager.Instance != null ? GameManager.Instance.playerUnit : null;
+        if (!TitleScreen.ShowsStage || hero == null)
+        {
+            if (titleView) fovKick = baseFov - titleFov;   // 나갈 때는 지금 자리에서 원래 시점으로 미끄러진다
+            return titleView = false;
+        }
+        titleView = true;
+        float t = Time.unscaledTime;
+        float mx = Mathf.Clamp(Input.mousePosition.x / Mathf.Max(1, Screen.width) * 2f - 1f, -1f, 1f);
+        float my = Mathf.Clamp(Input.mousePosition.y / Mathf.Max(1, Screen.height) * 2f - 1f, -1f, 1f);
+        Vector3 goal = hero.transform.position + titleOffset
+                     + new Vector3(mx * 0.12f + (Mathf.PerlinNoise(t * 0.09f, 0.5f) - 0.5f) * 0.3f, my * 0.06f + (Mathf.PerlinNoise(0.5f, t * 0.08f) - 0.5f) * 0.14f, 0f);
+        bool first = (smoothPos - goal).sqrMagnitude > 1f;
+        smoothPos = first ? goal : Vector3.Lerp(smoothPos, goal, Time.unscaledDeltaTime * 2f);
+        transform.position = smoothPos;
+        transform.rotation = Quaternion.Euler(titleAngles);
+        if (cam != null) cam.fieldOfView = titleFov;
+        return true;
+    }
+
     void LateUpdate()
     {
+        if (TitleView()) return;
+
         // smoothPos = 흔들림을 뺀 '원래' 카메라 위치. 흔들림이 이동 계산에 섞이지 않게 따로 관리한다.
         if (focusTarget != null)
         {
@@ -224,17 +256,17 @@ public class BattleCamera : MonoBehaviour
         Vector3 shakeOffset = Vector3.zero;
         if (shakeTimeLeft > 0f)
         {
-            // 히트스톱(시간 정지) 중에도 흔들리도록 unscaledDeltaTime 사용
-            shakeTimeLeft -= Time.unscaledDeltaTime;
+            // 히트스톱 중에도 흔들리고, 일시정지 중에는 멈춘다
+            shakeTimeLeft -= GameTime.FxDelta;
             float fade = Mathf.Clamp01(shakeTimeLeft / shakeDuration);
-            shakeOffset = Random.insideUnitSphere * shakeStrength * fade;
+            if (!GameTime.Paused) shakeOffset = Random.insideUnitSphere * shakeStrength * fade;
         }
 
         transform.position = smoothPos + shakeOffset;
 
         if (cam != null && !cam.orthographic && (fovKick > 0f || cam.fieldOfView != baseFov))
         {
-            fovKick = fovKick < 0.01f ? 0f : fovKick * Mathf.Exp(-punchRecover * Time.unscaledDeltaTime);
+            fovKick = fovKick < 0.01f ? 0f : fovKick * Mathf.Exp(-punchRecover * GameTime.FxDelta);
             cam.fieldOfView = baseFov - fovKick;
         }
     }

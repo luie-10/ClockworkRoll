@@ -26,8 +26,8 @@ MonoBehaviour:
   - diceName: 
     diceType: 0
     diceDetail: 0
-    minRoll: 5
-    maxRoll: 9
+    minRoll: 4
+    maxRoll: 7
     diceEffectDescription: 
     effects:
     - trigger: 0
@@ -37,8 +37,8 @@ MonoBehaviour:
   - diceName: 
     diceType: 0
     diceDetail: 0
-    minRoll: 4
-    maxRoll: 7
+    minRoll: 3
+    maxRoll: 6
     diceEffectDescription: 
     effects:
     - trigger: 0

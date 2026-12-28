@@ -56,7 +56,7 @@ public class TrailerDirector : MonoBehaviour
         CanvasScaler scaler = go.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
         // 사전을 띄울 아래층 (자막보다 아래)
         GameObject under = new GameObject("TrailerPanels");
@@ -67,7 +67,7 @@ public class TrailerDirector : MonoBehaviour
         CanvasScaler us = under.AddComponent<CanvasScaler>();
         us.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         us.referenceResolution = new Vector2(1920f, 1080f);
-        us.matchWidthOrHeight = 0.5f;
+        us.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         under.AddComponent<GraphicRaycaster>();
         RectTransform underRoot = UIBuilder.Rect("Root", under.transform);
         UIBuilder.Stretch(underRoot);
@@ -182,7 +182,7 @@ public class TrailerDirector : MonoBehaviour
         yield return Wait(3.4f);
 
         // 3) 무한 모드 → 지도
-        TitleScreen.Endless();
+        TitleScreen.EndlessAs(CharacterData.Default);   // 캐릭터 선택과 저장 확인 창에 막히지 않게
         yield return Until(() => RouteScreen.IsOpen && !LoadingScreen.IsOpen, 20f);
         Caption("갈래길을 골라 오른다", "전투, 강적, 이벤트, 휴식, 보물. 꼭대기의 보스는 ???");
         yield return Wait(3.2f);

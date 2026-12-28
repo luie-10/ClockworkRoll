@@ -75,14 +75,14 @@ public class ClockDial : MonoBehaviour
     private RawImage blur;
     private RenderTexture rtFull, rtHalf, rtSmall;
 
-    private float rewindUntil, rewindLength = 1f;
+    private float rewindLeft, rewindLength = 1f;
+    private bool wasCovered;   // 지난 프레임에 덱 보기 · 확인 창이 위에 떠 있었는가
 
     /// <summary>[역행] 시작 연출: 바늘이 거꾸로 (반시계 방향으로) 두 바퀴쯤 휘감긴다</summary>
     public static void PlayRewind(float seconds)
     {
         if (instance == null) return;
-        instance.rewindLength = seconds;
-        instance.rewindUntil = Time.unscaledTime + seconds;
+        instance.rewindLength = instance.rewindLeft = seconds;
     }
 
     /// <summary>시계를 화면 가운데로 꺼낸다 (카드를 고르거나 시계를 누를 때)</summary>
@@ -116,7 +116,10 @@ public class ClockDial : MonoBehaviour
     {
         bool inBattle = GameManager.Instance == null || GameManager.Instance.State == GameManager.GameState.Battle;
         if (open && !inBattle) SetOpen(false);
-        if (open && Input.GetKeyDown(KeyCode.Escape) && !PauseMenu.IsOpen && !PauseMenu.EscConsumed) OnOutsideClick();
+        // 위에 뜬 창이 Esc를 먼저 쓴다 (그 창이 이번 프레임에 이 Esc로 닫혔어도 — Update 순서와 상관없이)
+        bool covered = DeckViewer.IsOpen || ConfirmBox.IsOpen;
+        if (open && Input.GetKeyDown(KeyCode.Escape) && !PauseMenu.IsOpen && !PauseMenu.EscConsumed && !covered && !wasCovered) OnOutsideClick();
+        wasCovered = covered;
 
         focus = Mathf.MoveTowards(focus, open ? 1f : 0f, Time.unscaledDeltaTime / MoveTime);
         float t = focus * focus * (3f - 2f * focus);
@@ -275,7 +278,7 @@ public class ClockDial : MonoBehaviour
             CanvasScaler scaler = canvasGO.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             canvasGO.AddComponent<GraphicRaycaster>();
             parent = canvasGO.transform;
         }
@@ -489,10 +492,14 @@ public class ClockDial : MonoBehaviour
         // 바늘: 진행 중이면 그 시각, 계획 중이면 12시. 역행 연출 중이면 거꾸로(반시계) 빠르게 휘감긴다
         float targetAngle = -(bm.CurrentHour % Hours) * 30f;
         float z;
-        if (Time.unscaledTime < rewindUntil)
-            z = hand.localEulerAngles.z + Time.unscaledDeltaTime * 720f / Mathf.Max(0.1f, rewindLength) * Mathf.Clamp01((rewindUntil - Time.unscaledTime) / rewindLength + 0.3f);
+        float dt = GameTime.FxDelta;   // 배속이면 바늘도 같이 빨라진다
+        if (rewindLeft > 0f)
+        {
+            rewindLeft -= dt;
+            z = hand.localEulerAngles.z + dt * 720f / Mathf.Max(0.1f, rewindLength) * Mathf.Clamp01(rewindLeft / rewindLength + 0.3f);
+        }
         else
-            z = Mathf.MoveTowardsAngle(hand.localEulerAngles.z, targetAngle, Time.unscaledDeltaTime * 110f);   // 바늘이 칸을 천천히 훑는다
+            z = Mathf.MoveTowardsAngle(hand.localEulerAngles.z, targetAngle, dt * 110f);   // 바늘이 칸을 천천히 훑는다
         hand.localEulerAngles = new Vector3(0f, 0f, z);
         handShadow.localEulerAngles = hand.localEulerAngles;
         UpdateNowArrow(bm);

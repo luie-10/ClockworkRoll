@@ -2,12 +2,13 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
 /// 스토리 상태의 대사 재생을 담당.
 /// 좌클릭 / Space / Enter로 진행. Ctrl을 누르고 있으면 빨리 넘긴다. 타이핑 중 클릭하면 문장 전체가 먼저 나온다.
-/// 건너뛰기 버튼 / Esc로 남은 대사를 통째로 넘긴다.
+/// 건너뛰기 버튼으로 남은 대사를 통째로 넘긴다. Esc는 멈춤 메뉴 몫이다 (실수로 이야기를 날리지 않게).
 /// 재생이 끝나면 GameManager가 넘겨준 콜백(전투 시작 등)이 실행된다.
 /// </summary>
 public class DialogueManager : MonoBehaviour
@@ -44,6 +45,7 @@ public class DialogueManager : MonoBehaviour
     private bool isTyping;
     private Button skipButton;
     private bool deckWasOpen;
+    private static readonly List<RaycastResult> hits = new List<RaycastResult>();
     private float fastTimer;
 
     public bool IsPlaying { get; private set; }
@@ -133,7 +135,7 @@ public class DialogueManager : MonoBehaviour
         skipButton = existing != null ? existing.GetComponent<Button>() : null;
         if (skipButton == null)
         {
-            skipButton = UIBuilder.Button("SkipButton", dialoguePanel.transform, "건너뛰기 (Esc)", UITheme.InkSolid, 18);
+            skipButton = UIBuilder.Button("SkipButton", dialoguePanel.transform, "건너뛰기", UITheme.InkSolid, 18);
             UIBuilder.Place((RectTransform)skipButton.transform, Vector2.one, Vector2.one, new Vector2(1f, 0.5f),
                 new Vector2(-36f, 0f), new Vector2(170f, 44f));
             UITheme.StyleButton(skipButton, false, 18);
@@ -141,13 +143,14 @@ public class DialogueManager : MonoBehaviour
         skipButton.onClick.AddListener(Skip);
     }
 
-    /// <summary>마우스가 건너뛰기 버튼 위에 있는가 (그 클릭은 '다음 줄'로 치지 않는다).</summary>
-    private bool PointerOverSkipButton()
+    /// <summary>마우스가 어떤 버튼 위에 있는가 (그 클릭은 '다음 줄'로 치지 않는다).</summary>
+    private static bool PointerOverButton()
     {
-        if (skipButton == null || !skipButton.gameObject.activeInHierarchy) return false;
-        Canvas canvas = skipButton.GetComponentInParent<Canvas>();
-        Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
-        return RectTransformUtility.RectangleContainsScreenPoint((RectTransform)skipButton.transform, Input.mousePosition, cam);
+        EventSystem es = EventSystem.current;
+        if (es == null) return false;
+        hits.Clear();
+        es.RaycastAll(new PointerEventData(es) { position = Input.mousePosition }, hits);
+        return hits.Count > 0 && hits[0].gameObject.GetComponentInParent<Selectable>() != null;   // 맨 위의 것만 본다
     }
 
     /// <summary>남은 대사를 모두 건너뛰고 바로 다음 단계(전투 · 다음 챕터)로 넘어간다.</summary>
@@ -232,15 +235,11 @@ public class DialogueManager : MonoBehaviour
     {
         if (!IsPlaying || PauseMenu.IsOpen || PauseMenu.EscConsumed) return;   // 멈춤 메뉴의 버튼 · Esc가 대사까지 넘기지 않게
 
-        // Esc = 건너뛰기. 덱 보기가 열려 있으면 Esc는 그 창을 닫는 데 쓰인다.
-        if (Input.GetKeyDown(KeyCode.Escape) && !DeckViewer.IsOpen && !deckWasOpen)
-        {
-            Skip();
-            return;
-        }
+        // 덱 보기 · 확인 창이 떠 있는 동안(닫은 그 프레임 포함)의 입력은 그 창 몫
+        if (DeckViewer.IsOpen || deckWasOpen || ConfirmBox.IsOpen) return;
 
         if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)
-            || (Input.GetMouseButtonDown(0) && !PointerOverSkipButton()))
+            || (Input.GetMouseButtonDown(0) && !PointerOverButton()))
         {
             Advance();
             return;
@@ -257,7 +256,7 @@ public class DialogueManager : MonoBehaviour
 
     void LateUpdate()
     {
-        // 같은 프레임에 덱 보기가 Esc로 먼저 닫혀도 스킵까지 되지 않게, 직전 프레임의 상태를 기억한다
+        // 덱 보기를 닫은 클릭이 대사까지 넘기지 않게, 직전 프레임의 상태를 기억한다
         deckWasOpen = DeckViewer.IsOpen;
     }
 

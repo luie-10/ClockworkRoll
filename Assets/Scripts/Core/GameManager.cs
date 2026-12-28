@@ -48,7 +48,9 @@ public class GameManager : MonoBehaviour
     public int routeRows = 6;
     [Tooltip("챕터 전투(보스)를 이기면 최대 체력의 이만큼 회복 (0 = 회복 없음). 갈래길 위의 전투에는 적용되지 않는다")]
     [Range(0f, 1f)]
-    public float chapterClearHealRatio = 0.35f;
+    public float chapterClearHealRatio = 0.5f;
+    [Tooltip("큰 싸움(챕터 보스, 무한 모드 회차 보스)을 넘길 때마다 최대 체력 +. 뒤로 갈수록 적만 강해지지 않게")]
+    public int bossMaxHpGain = 8;
 
     [Header("시작 화면 · 로딩 화면")]
     [Tooltip("체크: 게임을 켜면 시작 화면부터 (패배 뒤 '다시 시작'은 건너뛴다)")]
@@ -90,14 +92,16 @@ public class GameManager : MonoBehaviour
     public bool IsEndless { get { return Mode == RunMode.Endless; } }
 
     [Header("무한 모드 (스토리 없이 지도 → ??? 보스를 끝없이 되풀이)")]
+    [Tooltip("1회차 적 체력 배율")]
+    public float endlessBaseHp = 0.7f;
     [Tooltip("회차가 하나 오를 때마다 적 체력 배율 +")]
-    public float endlessHpPerLoop = 0.25f;
+    public float endlessHpPerLoop = 0.2f;
     [Tooltip("회차가 이만큼 오를 때마다 적의 모든 칸 위력 +1")]
     [Min(1)] public int endlessPowerEvery = 2;
     [Tooltip("보스는 같은 회차의 잡몹보다 체력 배율을 이만큼 더")]
-    public float endlessBossHpBonus = 0.2f;
+    public float endlessBossHpBonus = 0.1f;
     [Tooltip("보스를 쓰러뜨린 뒤 회복하는 체력 비율")]
-    public float endlessLoopHealRatio = 0.3f;
+    public float endlessLoopHealRatio = 0.5f;
 
     [Tooltip("무한 모드 랭킹 서버 주소 (Server/ranking-server.js). 비우면 랭킹을 쓰지 않는다")]
     public string rankingServerUrl = "https://clockworkroll-ranking.clockworkroll-ranking-worker.workers.dev";
@@ -164,6 +168,8 @@ public class GameManager : MonoBehaviour
             Debug.Log($"―― 스토리: {story.storyTitle} ――");
         }
 
+        SaveSystem.Prefix = Harness ? "test." : "";   // 시험용 씬은 플레이어의 저장을 건드리지 않는다
+
         MaxKi = startingMaxKi;
         OwnedDeck = new List<DeckEntry>();
         if (startingDeck != null)
@@ -176,6 +182,7 @@ public class GameManager : MonoBehaviour
 
         BattleManager.DressUnit(playerUnit);   // 그림이 비어 있으면 자동 일러스트 (스토리 장면부터 보이게)
         PauseMenu.Ensure();                    // 오른쪽 위 [메뉴] — 저장하고 나가기
+        if (SafeFile.Root != Application.persistentDataPath) rankingServerUrl = "";   // 에디터 시험 (save.root): 진짜 랭킹에 기록을 올리지 않는다
         Ranking.ServerUrl = rankingServerUrl;
         GameStatePanel.ExtraLine = null;      // 지난 판(무한 모드)의 랭킹 줄이 남지 않게
         UIScale.Ensure();                      // 화면 배율 (멈춤 메뉴 · Ctrl + '+' / '-')
@@ -187,14 +194,22 @@ public class GameManager : MonoBehaviour
         if (DuelRun.ConsumeRematch()) StartDuel();   // 대전 [다시 하기]: 시작 화면 없이 바로 다음 판
         else if (showTitleScreen && !restarted)
         {
-            // 저장이 있으면 시작 화면에 '이어하기'가 생긴다
-            SaveData save = SaveSystem.Load(StoryKey);
+            // 저장이 있으면 시작 화면에 '이어하기'가 생긴다. 읽히기는 해도 이 게임에서 이어갈 수 없는 저장은 못 읽은 것으로 친다
+            SaveData save = SaveSystem.Load(StoryKey, out SaveState storyState);
+            if (save != null && !Usable(save)) { save = null; storyState = SaveState.Unreadable; }
+            EndlessSave run = SaveSystem.LoadEndless(StoryKey, out SaveState endlessState);
+            if (run != null && (!Usable(run) || CharacterNamed(run.character) == null)) { run = null; endlessState = SaveState.Unreadable; }
+
             int best = EndlessBest;
             TitleScreen.Show(gameTitle, story != null ? story.storyTitle : "", titleTagline, () => { Mode = RunMode.Story; BeginGame(false); },
                              save != null ? DescribeSave(save) : null,
                              save != null ? (Action)(() => { Mode = RunMode.Story; resume = save; BeginGame(false); }) : null,
                              () => { Mode = RunMode.Endless; BeginGame(false); },
-                             best > 0 ? $"최고 기록 {best}회차" : null);
+                             best > 0 ? $"최고 기록 {best}회차" : null,
+                             run != null ? DescribeEndless(run) : null,
+                             run != null ? (Action)(() => { Mode = RunMode.Endless; resumeEndless = run; BeginGame(false); }) : null,
+                             storyState == SaveState.Unreadable, endlessState == SaveState.Unreadable);
+            if (titleNotice != null) { PauseMenu.Toast(titleNotice, 6f); titleNotice = null; }
             if (ContentEditor.ReopenOnTitle) ContentEditor.Open();   // 편집기에서 시험 전투를 하고 나왔으면 편집기로
         }
         else
@@ -204,12 +219,16 @@ public class GameManager : MonoBehaviour
     // ─────────────────────────── 시작 화면 · 로딩 ───────────────────────────
 
     private static bool skipTitleOnce;   // RestartScene이 켠다 (씬을 다시 불러도 남는다)
+    private static string titleNotice;   // 시작 화면으로 돌아가서 알릴 말 (씬을 다시 불러도 남는다)
+
+    /// <summary>에셋 없이 코드로 돌리는 시험용 씬인가 (TestBoot)</summary>
+    private bool Harness { get { return story == null; } }
 
     private void BeginGame(bool coverInstantly)
     {
         Action start = StartRun;
         if (!showLoadingScreen) { start(); return; }
-        LoadingScreen.Play(IsEndless ? "무한 모드" : story != null ? story.storyTitle : gameTitle, IsEndless ? "끝나지 않는 태엽을 감는 중…" : resume != null ? "멈춰 둔 태엽을 다시 감는 중…" : "태엽을 감는 중…",
+        LoadingScreen.Play(IsEndless ? "무한 모드" : story != null ? story.storyTitle : gameTitle, resume != null || resumeEndless != null ? "멈춰 둔 태엽을 다시 감는 중…" : IsEndless ? "끝나지 않는 태엽을 감는 중…" : "태엽을 감는 중…",
                            Prewarm(), start, 1.6f, coverInstantly);
     }
 
@@ -217,12 +236,71 @@ public class GameManager : MonoBehaviour
     private void StartRun()
     {
         SaveData save = resume;
+        EndlessSave run = resumeEndless;
         resume = null;
+        resumeEndless = null;
+        if (run != null) ChosenCharacter = CharacterNamed(run.character);   // 이어하는 판의 캐릭터가 먼저다 (이름 · 내성 · 그림)
+        RunStats.Reset();
+        seenEvents.Clear();
         ApplyCharacter();
         if (TestStage != null) { EnterBattle(TestStage, testCaption ?? "시험 전투 (디버그)"); return; }
+
+        if (save != null || run != null)
+        {
+            bool ok = false;
+            try { ok = run != null ? RestoreEndless(run) : Restore(save); }
+            catch (Exception e) { Debug.LogException(e); }
+            if (ok) return;
+            // 이어갈 수 없는 저장 위에 새 판을 시작하지 않는다: 파일은 그대로 두고 돌아가서 알린다
+            titleNotice = "저장을 이어갈 수 없다. 저장 파일은 그대로 남겨 두었다.";
+            QuitToTitle();
+            return;
+        }
+
         if (IsEndless) { StartEndless(); return; }
-        if (save != null && Restore(save)) return;
+        SaveSystem.Retire();   // 덮어쓰기 전에 지난 저장을 치워 둔다
         NextChapter();
+    }
+
+    void Update()
+    {
+        // 결과 화면에 적을 플레이 시간 (시작 · 로딩 · 멈춤 · 결과 화면은 빼고)
+        if (State == GameState.Clear || State == GameState.GameOver || TitleScreen.IsOpen || LoadingScreen.IsOpen || GameTime.Paused) return;
+        RunStats.Tick(Mathf.Min(Time.unscaledDeltaTime, 1f));
+    }
+
+    // ─────────────────────────── 화면 전환 ───────────────────────────
+
+    /// <summary>시작 화면으로 나가거나 다시 시작하는 중. 이때부터 끝난 전투가 저장을 고치거나 지우지 못한다</summary>
+    public bool Leaving { get; private set; }
+
+    /// <summary>검은 막 뒤에서 화면을 바꾼다 (나가는 중이면 하지 않는다)</summary>
+    private void Cover(Action atDark)
+    {
+        if (!Leaving) ScreenCover.Through(atDark);
+    }
+
+    /// <summary>코루틴용 Cover. 나가는 중이면 씬이 사라질 때까지 기다리기만 한다 (나가는 막을 가로채지 않게)</summary>
+    public static IEnumerator SwapScreen(Action atDark)
+    {
+        while (Instance != null && Instance.Leaving) yield return null;
+        yield return ScreenCover.Swap(atDark);
+    }
+
+    /// <summary>막으로 덮고 씬을 다시 부른다. skipTitle = 시작 화면 없이 바로 새 판</summary>
+    private void Reload(bool skipTitle, Action atDark = null)
+    {
+        if (Leaving) return;
+        Leaving = true;
+        GameTime.Pause(this, true);   // 덮이는 동안 전투가 더 흘러가지 않게
+        ScreenCover.Through(() =>
+        {
+            if (atDark != null) atDark();
+            GameTime.Reset();
+            skipTitleOnce = skipTitle;
+            UnityEngine.SceneManagement.SceneManager.LoadScene(
+                UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+        });
     }
 
     /// <summary>
@@ -233,6 +311,11 @@ public class GameManager : MonoBehaviour
     {
         RouteIcons.Warm();
         yield return null;
+        foreach (DiceDetail die in Enum.GetValues(typeof(DiceDetail)))
+        {
+            Illustrator.DieArt(die);   // 첫 손패를 받는 순간 그리면 멈칫한다
+            yield return null;
+        }
 
         HashSet<EnemyData> seen = new HashSet<EnemyData>();
         foreach (ChapterData chapter in chapters)
@@ -276,6 +359,7 @@ public class GameManager : MonoBehaviour
         {
             SetState(GameState.Battle);
             battleManager.StartBattle(stage, playerUnit);
+            if (showLoadingScreen) Resources.UnloadUnusedAssets();   // 지난 전투의 그림을 놓아준다 (긴 무한 모드에서 쌓이지 않게)
         };
         string title = IsEndless && endlessBossBattle && !DemoReveal ? BattleManager.HiddenName : stage.stageName;   // 무한 모드 보스는 정체를 숨긴다
         if (showLoadingScreen) LoadingScreen.Play(title, caption, null, begin, 0.9f);
@@ -302,10 +386,21 @@ public class GameManager : MonoBehaviour
         PlayChapterIntro();
     }
 
+    /// <summary>대사 뒤의 무대: 지난 전투의 적을 치우고 이 챕터(없으면 다음 싸움)의 배경을 편다</summary>
+    private void SetStoryStage(ChapterData chapter)
+    {
+        if (battleManager != null)
+            foreach (Unit e in battleManager.Enemies) if (e != null) Destroy(e.gameObject);
+
+        ChapterData next = chapter.battle != null ? chapter : NextBattleChapter();
+        if (next != null) StageBackdrop.Show(next.battle.backdrop, next.battle.backdropVariant);
+    }
+
     private void PlayChapterIntro()
     {
         SetState(GameState.Story);
         ChapterData chapter = chapters[ChapterIndex];
+        SetStoryStage(chapter);
 
         if (dialogueManager == null)
         {
@@ -358,6 +453,7 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void OnBattleWon(List<CardData> absorbed = null)
     {
+        if (Leaving) return;
         if (IsTestBattle) { Debug.Log("시험 전투 승리 — 시작 화면으로"); QuitToTitle(); return; }
         if (IsEndless) { OnEndlessWon(absorbed); return; }
         ChapterData chapter = chapters[ChapterIndex];
@@ -368,6 +464,7 @@ public class GameManager : MonoBehaviour
         // 1-1) 부품: 전투에서 이길 때마다 발동하는 효과 (전투 없는 챕터는 건너뛴다)
         if (chapter.battle != null || routeBattleWon != null)
         {
+            RunStats.FightWon();
             foreach (RunItem item in OwnedItems)
             {
                 if (item != null && item.onBattleWon != null) item.onBattleWon(this);
@@ -379,30 +476,53 @@ public class GameManager : MonoBehaviour
         {
             Action back = routeBattleWon;
             routeBattleWon = null;
-            SetState(GameState.Route);
-            back();
+            Cover(() => { SetState(GameState.Route); back(); });
             return;
         }
 
         // 1-2) 챕터의 큰 싸움을 넘겼으면 한숨 돌린다 — 다섯 장을 이어 가려면 장마다 숨 쉴 틈이 있어야 한다
+        int healed = 0, grown = 0;
+        if (chapter.battle != null) grown = GrowFromBoss();
         if (chapter.battle != null && playerUnit != null && chapterClearHealRatio > 0f)
         {
-            int healed = playerUnit.Heal(Mathf.CeilToInt(playerUnit.MaxHp * chapterClearHealRatio));
+            healed = playerUnit.Heal(Mathf.CeilToInt(playerUnit.MaxHp * chapterClearHealRatio));
             if (healed > 0) Debug.Log($"챕터 클리어! 체력 +{healed}");
         }
 
         // 2) 기존 보상 카드 지급 (뒤틀림 없는 순수 획득)
+        List<CardData> gained = new List<CardData>();
         if (chapter.rewardCards != null)
         {
             foreach (CardData reward in chapter.rewardCards)
             {
                 if (reward == null) continue;
                 OwnedDeck.Add(new DeckEntry(reward, false, 0));
+                gained.Add(reward);
                 Debug.Log($"보상 태엽판 획득: [{reward.cardName}]");
             }
         }
 
-        // 3) 아웃트로 대사 → (전투를 이겼고 앞에 전투가 남았으면 갈림길) → 다음 챕터
+        // 3) 이긴 것과 받은 것을 바로 저장한다 (다음 지도가 열리기 전에 꺼도 큰 싸움을 다시 하지 않게)
+        SaveCheckpoint(false, 0, null, true);
+
+        // 4) 무엇을 얻었는지 보여 준 뒤 마무리 대사로
+        if ((healed > 0 || grown > 0 || gained.Count > 0) && !Harness)
+            Cover(() => { SetState(GameState.Route); RouteScreen.ShowRewards(chapter.chapterTitle, grown, healed, gained, PlayOutro); });
+        else PlayOutro();
+    }
+
+    /// <summary>큰 싸움을 넘긴 몫: 최대 체력이 오른다 (오른 만큼 체력도 찬다). 실제로 오른 양</summary>
+    private int GrowFromBoss()
+    {
+        if (playerUnit == null || bossMaxHpGain <= 0) return 0;
+        playerUnit.ChangeMaxHp(bossMaxHpGain);
+        return bossMaxHpGain;
+    }
+
+    /// <summary>아웃트로 대사 → (전투를 이겼고 앞에 전투가 남았으면 갈림길) → 다음 챕터</summary>
+    private void PlayOutro()
+    {
+        ChapterData chapter = chapters[ChapterIndex];
         if (chapter.outroLines != null && chapter.outroLines.Count > 0)
         {
             SetState(GameState.Story);
@@ -421,13 +541,16 @@ public class GameManager : MonoBehaviour
         ChapterData next = NextBattleChapter();
         if (foughtHere && routeRows > 0 && next != null)
         {
-            SetState(GameState.Route);
-            ChapterData here = chapters[ChapterIndex];
-            RouteScreen.Play(routeRows, here.battle, here.routeFights, here.routeElites, next.battle.stageName, NextChapter, backdrops: here.routeBackdrops);
+            Cover(() =>
+            {
+                SetState(GameState.Route);
+                ChapterData here = chapters[ChapterIndex];
+                RouteScreen.Play(routeRows, here.battle, here.routeFights, here.routeElites, next.battle.stageName, NextChapter, backdrops: here.routeBackdrops, resumeSeen: seenEvents);
+            });
         }
         else
         {
-            NextChapter();
+            Cover(NextChapter);
         }
     }
 
@@ -524,6 +647,7 @@ public class GameManager : MonoBehaviour
     /// <summary>BattleManager가 패배 시 호출.</summary>
     public void OnBattleLost()
     {
+        if (Leaving) return;   // 나가는 막이 덮이는 사이에 쓰러진 것은 세지 않는다 (저장이 지워지지 않게)
         SetState(GameState.GameOver);
         if (IsTestBattle)
         {
@@ -533,8 +657,9 @@ public class GameManager : MonoBehaviour
         if (IsEndless)
         {
             Debug.Log($"무한 모드 {EndlessLoop}회차에서 쓰러졌다 (최고 기록 {EndlessBest}회차)");
+            if (soloEndless) SaveSystem.Delete(SaveSlot.Endless);   // 스토리 저장은 다른 파일이라 그대로다
             EndEndlessRun();
-            return;   // 무한 모드는 저장을 쓰지 않는다 (스토리 저장을 지우지 않게)
+            return;
         }
         SaveSystem.Delete();   // 쓰러진 판은 이어할 수 없다 (처음부터 다시)
         Debug.Log("패배했습니다. 재시작 버튼 등으로 RestartScene()을 호출하세요.");
@@ -595,6 +720,7 @@ public class GameManager : MonoBehaviour
     // ─────────────────────────── 저장 · 이어하기 ───────────────────────────
 
     private SaveData resume;   // 시작 화면에서 '이어하기'를 고르면 채워진다
+    private EndlessSave resumeEndless;
 
     /// <summary>어느 이야기의 저장인지 가리는 이름</summary>
     private string StoryKey { get { return story != null ? story.storyTitle : gameTitle; } }
@@ -604,48 +730,96 @@ public class GameManager : MonoBehaviour
     {
         string where = string.IsNullOrEmpty(s.chapterTitle) ? $"{s.chapterIndex + 1}번째 장" : s.chapterTitle;
         if (s.onRoute) where += " 뒤 갈래길";
+        else if (s.cleared) where += " 돌파";
         return $"{where}   체력 {s.hp}/{s.maxHp}   태엽판 {s.deck.Count}장";
     }
 
-    /// <summary>갈래길 지도에서 칸 하나를 마칠 때마다 RouteScreen이 부른다 (seed = 지도의 씨앗, path = 지나온 칸)</summary>
-    public void SaveRouteCheckpoint(int seed, List<int> path)
+    private static string DescribeEndless(EndlessSave s)
     {
-        SaveCheckpoint(true, seed, path);
+        return $"{s.character}   {s.loop}회차   체력 {s.hp}/{s.maxHp}   태엽판 {s.deck.Count}장";
     }
 
-    private void SaveCheckpoint(bool onRoute, int routeSeed, List<int> routePath)
-    {
-        if (IsEndless) return;   // 무한 모드는 한 번에 끝까지 (스토리 저장을 덮어쓰지 않는다)
-        if (playerUnit == null || OwnedDeck == null || ChapterIndex < 0 || ChapterIndex >= chapters.Count) return;
+    private static CharacterData CharacterNamed(string name) { return CharacterData.All.Find(c => c.characterName == name); }
 
-        SaveData s = new SaveData
-        {
-            story = StoryKey,
-            chapterIndex = ChapterIndex,
-            chapterTitle = chapters[ChapterIndex] != null ? chapters[ChapterIndex].chapterTitle : "",
-            onRoute = onRoute,
-            routeSeed = routeSeed,
-            hp = playerUnit.Hp,
-            maxHp = playerUnit.MaxHp,
-            maxKi = MaxKi,
-        };
-        if (routePath != null) s.routePath.AddRange(routePath);
-        foreach (RunItem item in OwnedItems) if (item != null) s.items.Add(item.name);
-        s.deck.AddRange(SavedDeck());   // 흡수한 태엽판은 실행 중에 만든 복제본이라 원본의 카드 이름으로 적어 둔다
+    /// <summary>지금 게임에서 이어갈 수 있는 저장인가 (챕터가 있고, 태엽판이 한 장이라도 남아 있다)</summary>
+    private bool Usable(SaveData s)
+    {
+        return s.chapterIndex >= 0 && s.chapterIndex < chapters.Count && DeckFromSaved(s.deck).Count > 0;
+    }
+
+    private readonly List<string> seenEvents = new List<string>();   // 이번 판에서 본 이벤트: 다음 지도에서도 되도록 다시 나오지 않게
+
+    /// <summary>갈래길 지도에서 칸 하나를 마칠 때마다 RouteScreen이 부른다 (seed = 지도의 씨앗, path = 지나온 칸, seen = 이번 판에서 본 이벤트)</summary>
+    public void SaveRouteCheckpoint(int seed, List<int> path, IEnumerable<string> seen)
+    {
+        List<string> latest = new List<string>(seen);
+        seenEvents.Clear();
+        seenEvents.AddRange(latest);
+        if (IsEndless) SaveEndless(seed, path, null);
+        else SaveCheckpoint(true, seed, path);
+    }
+
+    private void SaveCheckpoint(bool onRoute, int routeSeed, List<int> routePath, bool cleared = false)
+    {
+        if (Leaving || IsEndless || playerUnit == null || OwnedDeck == null || ChapterIndex < 0 || ChapterIndex >= chapters.Count) return;
+        SaveData s = new SaveData { onRoute = onRoute, cleared = cleared };
+        FillSave(s, routeSeed, routePath);
         SaveSystem.Write(s);
     }
 
-    /// <summary>저장해 둔 지점으로 돌아간다. 저장 내용이 지금 게임과 맞지 않으면 false (새 판으로 시작)</summary>
-    private bool Restore(SaveData s)
+    /// <summary>무한 모드의 저장 지점. offer = 회차를 넘기고 고르는 중인 제약들 (지도 위면 null)</summary>
+    private void SaveEndless(int routeSeed, List<int> routePath, List<EndlessConstraint> offer)
     {
-        if (s.chapterIndex < 0 || s.chapterIndex >= chapters.Count || playerUnit == null) return false;
+        if (Leaving || !soloEndless || playerUnit == null || OwnedDeck == null) return;   // 협동 모험은 혼자 이어할 수 없다
+        EndlessSave s = new EndlessSave
+        {
+            onRoute = offer == null,
+            choosing = offer != null,
+            runKey = endlessKey,
+            character = Character != null ? Character.characterName : "",
+            loop = EndlessLoop,
+            pendingBoss = pendingEndlessBoss != null ? pendingEndlessBoss.name : "",
+            lastBoss = lastEndlessBoss != null ? lastEndlessBoss.name : "",
+        };
+        FillSave(s, routeSeed, routePath);
+        foreach (KeyValuePair<EndlessConstraint, int> kv in Constraints) s.constraints.Add(new SavedConstraint { id = kv.Key.id, stacks = kv.Value });
+        if (offer != null) foreach (EndlessConstraint c in offer) s.offer.Add(c.id);
+        if (Ranking.Ticket(endlessKey, out string runId, out string nonce)) { rankRunId = runId; rankNonce = nonce; }
+        s.rankRunId = rankRunId;
+        s.rankNonce = rankNonce;
+        SaveSystem.Write(s);
+    }
 
+    /// <summary>두 모드가 같이 쓰는 내용: 몸 · 덱 · 부품 · 지도 · 기록</summary>
+    private void FillSave(SaveData s, int routeSeed, List<int> routePath)
+    {
+        s.story = StoryKey;
+        s.chapterIndex = ChapterIndex;
+        s.chapterTitle = chapters[ChapterIndex] != null ? chapters[ChapterIndex].chapterTitle : "";
+        s.routeSeed = routeSeed;
+        s.hp = playerUnit.Hp;
+        s.maxHp = playerUnit.MaxHp;
+        s.maxKi = MaxKi;
+        s.stats = RunStats.Copy();
+        s.seenEvents.AddRange(seenEvents);
+        if (routePath != null) s.routePath.AddRange(routePath);
+        foreach (RunItem item in OwnedItems) if (item != null) s.items.Add(item.name);
+        s.deck.AddRange(SavedDeck());   // 흡수한 태엽판은 실행 중에 만든 복제본이라 원본의 카드 이름으로 적어 둔다
+    }
+
+    /// <summary>몸 · 덱 · 부품 · 기록을 저장대로 되돌린다. 덱을 하나도 못 찾으면 아무것도 건드리지 않고 false</summary>
+    private bool RestoreBelongings(SaveData s)
+    {
+        if (playerUnit == null) return false;
         List<DeckEntry> deck = DeckFromSaved(s.deck);
         if (deck.Count == 0) return false;
 
         OwnedDeck = deck;
         MaxKi = Mathf.Max(1, s.maxKi);
         playerUnit.RestoreVitals(s.maxHp, s.hp);
+        RunStats.Restore(s.stats);
+        seenEvents.Clear();
+        if (s.seenEvents != null) seenEvents.AddRange(s.seenEvents);   // 옛 저장에는 없다
 
         // 부품: 얻을 때의 효과(최대 체력 · 기력)는 위의 숫자에 이미 들어 있으니 목록에만 되돌린다
         OwnedItems.Clear();
@@ -654,6 +828,13 @@ public class GameManager : MonoBehaviour
             RunItem item = RunItems.All.Find(i => i.name == itemName);
             if (item != null && !OwnedItems.Contains(item)) OwnedItems.Add(item);
         }
+        return true;
+    }
+
+    /// <summary>저장해 둔 지점으로 돌아간다. 저장 내용이 지금 게임과 맞지 않으면 false (시작 화면으로 돌아가 알린다)</summary>
+    private bool Restore(SaveData s)
+    {
+        if (s.chapterIndex < 0 || s.chapterIndex >= chapters.Count || !RestoreBelongings(s)) return false;
 
         Debug.Log($"―― 이어하기: {DescribeSave(s)} ――");
 
@@ -664,13 +845,59 @@ public class GameManager : MonoBehaviour
             if (here != null && here.battle != null && next != null && routeRows > 0)
             {
                 SetState(GameState.Route);
-                RouteScreen.Play(routeRows, here.battle, here.routeFights, here.routeElites, next.battle.stageName, NextChapter, s.routeSeed, s.routePath, here.routeBackdrops);
+                RouteScreen.Play(routeRows, here.battle, here.routeFights, here.routeElites, next.battle.stageName, NextChapter, s.routeSeed, s.routePath, here.routeBackdrops, seenEvents);
                 return true;
             }
         }
 
+        if (s.cleared)
+        {
+            // 싸움은 이겼고 보상도 받았다: 마무리 대사부터
+            ChapterIndex = s.chapterIndex;
+            SetStoryStage(chapters[ChapterIndex]);
+            PlayOutro();
+            return true;
+        }
+
         ChapterIndex = s.chapterIndex - 1;   // NextChapter가 하나 올린다
         NextChapter();
+        return true;
+    }
+
+    /// <summary>저장해 둔 무한 모드로 돌아간다. 제약의 '고르는 순간' 효과는 저장된 체력에 이미 들어 있으니 다시 부르지 않는다</summary>
+    private bool RestoreEndless(EndlessSave s)
+    {
+        if (Character == null || Character.characterName != s.character || !RestoreBelongings(s)) return false;
+
+        soloEndless = true;
+        endlessKey = s.runKey;
+        rankRunId = s.rankRunId;
+        rankNonce = s.rankNonce;
+        EndlessLoop = Mathf.Max(1, s.loop);
+        ChapterIndex = Mathf.Max(0, chapters.FindIndex(c => c != null && c.battle != null));
+        constraintStacks.Clear();
+        constraintOrder.Clear();
+        foreach (SavedConstraint saved in s.constraints)
+        {
+            EndlessConstraint c = EndlessConstraints.Find(saved.id);
+            if (c == null || saved.stacks <= 0 || constraintStacks.ContainsKey(c)) continue;
+            constraintOrder.Add(c);
+            constraintStacks[c] = Mathf.Min(saved.stacks, c.maxStacks);
+        }
+        lastEndlessBoss = EndlessBosses().Find(b => b.name == s.lastBoss);
+        if (!string.IsNullOrEmpty(rankingServerUrl)) Ranking.ResumeRun(endlessKey, rankRunId, rankNonce);
+        Debug.Log($"―― 무한 모드 이어하기: {DescribeEndless(s)} ――");
+
+        if (s.choosing)
+        {
+            List<EndlessConstraint> offer = s.offer.ConvertAll(id => EndlessConstraints.Find(id)).FindAll(c => c != null && ConstraintStacks(c) < c.maxStacks);
+            ChooseNextConstraint(offer.Count > 0 ? offer : OfferConstraints(3));
+            return true;
+        }
+        BattleStageData fallback = PickEndlessBoss(false);
+        pendingEndlessBoss = EndlessBosses().Find(b => b.name == s.pendingBoss);
+        if (pendingEndlessBoss == null) pendingEndlessBoss = PickEndlessBoss(true);
+        OpenEndlessMap(fallback, s.routeSeed, s.routePath);
         return true;
     }
 
@@ -696,14 +923,27 @@ public class GameManager : MonoBehaviour
             if (!byAsset.ContainsKey(card.name)) byAsset[card.name] = card;
             if (!string.IsNullOrEmpty(card.cardName) && !byName.ContainsKey(card.cardName)) byName[card.cardName] = card;
         }
+        // 흡수한 태엽판은 적의 것이다: 이름이 같은 내 태엽판이 있어도([물기둥]) 적의 것을 먼저 찾는다
+        Dictionary<string, CardData> byFoe = new Dictionary<string, CardData>();
+        foreach (EnemyData enemy in CatalogEnemies())
+        {
+            if (enemy.deck == null) continue;
+            foreach (CardData card in enemy.deck)
+                if (card != null && !string.IsNullOrEmpty(card.cardName) && !byFoe.ContainsKey(card.cardName)) byFoe[card.cardName] = card;
+        }
         List<DeckEntry> deck = new List<DeckEntry>();
         if (saved == null) return deck;
         foreach (SavedCard sc in saved)
         {
             if (sc == null || string.IsNullOrEmpty(sc.card)) continue;
             CardData card;
-            if (sc.absorbed ? !byName.TryGetValue(sc.card, out card) && !byAsset.TryGetValue(sc.card, out card)
-                            : !byAsset.TryGetValue(sc.card, out card) && !byName.TryGetValue(sc.card, out card))
+            bool found = sc.absorbed
+                ? byFoe.TryGetValue(sc.card, out card) || byName.TryGetValue(sc.card, out card) || byAsset.TryGetValue(sc.card, out card)
+                : byAsset.TryGetValue(sc.card, out card) || byName.TryGetValue(sc.card, out card);
+            // 정화한 태엽판은 흡수할 때 만든 복제본의 이름("○○ ❖")으로 적혀 있다: 원본 이름으로 다시 찾는다
+            if (!found && !string.IsNullOrEmpty(sc.sourceName))
+                found = byFoe.TryGetValue(sc.sourceName, out card) || byName.TryGetValue(sc.sourceName, out card);
+            if (!found)
             {
                 Debug.LogWarning($"태엽판 [{sc.card}]을(를) 찾지 못해 덱에서 뺐습니다.");
                 continue;
@@ -823,13 +1063,7 @@ public class GameManager : MonoBehaviour
     }
 
     /// <summary>대전 [다시 하기]: 씬을 다시 불러 깨끗한 무대에서 다음 판 (방은 그대로)</summary>
-    public void RestartDuel()
-    {
-        Time.timeScale = 1f;
-        skipTitleOnce = true;
-        UnityEngine.SceneManagement.SceneManager.LoadScene(
-            UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
-    }
+    public void RestartDuel() { Reload(true); }
 
     /// <summary>멀티 판에서 나간다 (방을 떠나고 판 정보를 비운다)</summary>
     private static void LeaveMulti()
@@ -839,21 +1073,29 @@ public class GameManager : MonoBehaviour
         MultiSession.End();
     }
 
-    /// <summary>[저장하고 나가기] — 시작 화면으로 돌아간다. 진행은 이미 저장돼 있다 (챕터 시작 · 갈래길 칸마다)</summary>
-    public void QuitToTitle()
+    /// <summary>시작 화면으로 돌아간다. 진행은 이미 저장돼 있다 (챕터 시작 · 큰 싸움을 이긴 뒤 · 갈래길 칸마다)</summary>
+    public void QuitToTitle() { Reload(false, () => { LeaveMulti(); TestStage = null; }); }
+
+    /// <summary>게임을 끈다</summary>
+    public static void QuitToDesktop()
     {
         LeaveMulti();
-        TestStage = null;
-        Time.timeScale = 1f;
-        skipTitleOnce = false;
-        UnityEngine.SceneManagement.SceneManager.LoadScene(
-            UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
     }
 
     // ─────────────────────────── 무한 모드 ───────────────────────────
     // 스토리 대사 없이: 지도(모든 챕터의 적 무리 · 모든 배경) → 꼭대기의 ??? 보스 → 다음 회차 … 를 끝없이.
     // 회차마다 적의 체력 배율 · 칸 위력이 오른다. 보스는 챕터 보스 중 하나가 무작위로 나오고, 이름은 ???로 감춘다.
 
+    /// <summary>지금 판의 진행이 디스크에 남는가 (시험 전투 · 대전 · 협동은 남지 않는다)</summary>
+    public bool SavesRun { get { return !IsTestBattle && !MultiSession.Active && (!IsEndless || soloEndless); } }
+
+    private bool soloEndless;                // 혼자 하는 도전 = 저장한다 (판을 열 때 정한다: 협동하다 연결이 끊겨도 혼자 하던 저장을 덮지 않게)
+    private string endlessKey, rankRunId, rankNonce;   // 이 도전의 이름과, 저장에 적어 둘 랭킹 표
     private bool endlessBossBattle;          // 지금 들어가는 전투가 회차의 보스인가
     private BattleStageData lastEndlessBoss;
     private BattleStageData pendingEndlessBoss;   // 이번 회차 꼭대기의 보스 (회차를 열 때 미리 정한다)
@@ -917,7 +1159,11 @@ public class GameManager : MonoBehaviour
         lastEndlessBoss = null;
         constraintStacks.Clear();
         constraintOrder.Clear();
-        if (!string.IsNullOrEmpty(rankingServerUrl) && !CoopRun.Active) Ranking.BeginRun();   // 협동 모험은 랭킹에 올리지 않는다   // 서버에 판을 연다 (기록은 이 판의 회차 통과로만 오른다)
+        soloEndless = !CoopRun.Active;
+        endlessKey = Guid.NewGuid().ToString("N");
+        rankRunId = rankNonce = null;
+        if (soloEndless) SaveSystem.Retire(SaveSlot.Endless);
+        if (!string.IsNullOrEmpty(rankingServerUrl) && !CoopRun.Active) Ranking.BeginRun(endlessKey);   // 협동 모험은 랭킹에 올리지 않는다   // 서버에 판을 연다 (기록은 이 판의 회차 통과로만 오른다)
         ChapterIndex = Mathf.Max(0, chapters.FindIndex(c => c != null && c.battle != null));
         NextEndlessLoop();
     }
@@ -926,23 +1172,26 @@ public class GameManager : MonoBehaviour
     {
         EndlessLoop++;
         Debug.Log($"―― 무한 모드 {EndlessLoop}회차 ――");
+        BattleStageData fallback = PickEndlessBoss(false);   // 적 무리 목록이 비었을 때 지도 전투가 데려올 적
+        pendingEndlessBoss = PickEndlessBoss(true);
+        OpenEndlessMap(fallback, CoopRun.Active ? CoopRun.MapSeed(EndlessLoop) : 0, null);   // 협동: 모두 같은 지도
+    }
 
+    /// <summary>이번 회차의 지도를 편다 (seed · path = 이어하기: 저장해 둔 지도와 걸어온 길)</summary>
+    private void OpenEndlessMap(BattleStageData fallback, int seed, List<int> path)
+    {
         List<BattleStageData> fights = new List<BattleStageData>(), elites = new List<BattleStageData>();
-        foreach (ChapterData ch in chapters)
+        foreach (ChapterData ch in EndlessChapters())
         {
-            if (ch == null) continue;
             if (ch.routeFights != null) foreach (BattleStageData st in ch.routeFights) if (st != null && !fights.Contains(st)) fights.Add(st);
             if (ch.routeElites != null) foreach (BattleStageData st in ch.routeElites) if (st != null && !elites.Contains(st)) elites.Add(st);
         }
         List<BackdropType> backdrops = new List<BackdropType>((BackdropType[])Enum.GetValues(typeof(BackdropType)));
 
-        BattleStageData fallback = PickEndlessBoss(false);   // 적 무리 목록이 비었을 때 지도 전투가 데려올 적
-        pendingEndlessBoss = PickEndlessBoss(true);
         string bossLabel = DemoReveal && pendingEndlessBoss != null ? pendingEndlessBoss.stageName : BattleManager.HiddenName;
         SetState(GameState.Route);
-        string label = CoopRun.Active ? $"함께 {EndlessLoop}회차 · {bossLabel}" : $"{EndlessLoop}회차 · {bossLabel}";
-        RouteScreen.Play(routeRows, fallback, fights, elites, label, EndlessBoss,
-                         resumeSeed: CoopRun.Active ? CoopRun.MapSeed(EndlessLoop) : 0, backdrops: backdrops);   // 협동: 모두 같은 지도
+        string label = $"{EndlessLoop}회차 보스 {bossLabel}";
+        RouteScreen.Play(routeRows, fallback, fights, elites, label, EndlessBoss, seed, path, backdrops, seenEvents);
     }
 
     /// <summary>모두가 같아야 하는 무작위 (협동 모험이면 판의 공용 난수, 아니면 보통 난수)</summary>
@@ -951,16 +1200,38 @@ public class GameManager : MonoBehaviour
         return CoopRun.Active ? CoopRun.Range(min, max) : UnityEngine.Random.Range(min, max);
     }
 
-    /// <summary>챕터 보스 무대 중 하나 (방금 나온 보스는 되도록 피한다)</summary>
-    private BattleStageData PickEndlessBoss(bool remember)
+    /// <summary>
+    /// 이번 회차에 적과 보스를 내주는 챕터들. 1 · 2회차는 싸움이 있는 앞의 두 장, 그 뒤로 회차마다 한 장씩 늘어 끝에는 모두.
+    /// 처음부터 다 섞으면 1회차에 마지막 보스가 나온다
+    /// </summary>
+    private List<ChapterData> EndlessChapters()
     {
-        List<BattleStageData> bosses = new List<BattleStageData>();
+        List<ChapterData> open = new List<ChapterData>();
+        int battles = 0, limit = Mathf.Max(2, EndlessLoop);
         foreach (ChapterData ch in chapters)
         {
             if (ch == null) continue;
+            if (ch.battle != null && ++battles > limit) break;
+            open.Add(ch);
+        }
+        return open;
+    }
+
+    private List<BattleStageData> EndlessBosses()
+    {
+        List<BattleStageData> bosses = new List<BattleStageData>();
+        foreach (ChapterData ch in EndlessChapters())
+        {
             if (ch.battle != null && !bosses.Contains(ch.battle)) bosses.Add(ch.battle);
             if (ch.endlessBosses != null) foreach (BattleStageData st in ch.endlessBosses) if (st != null && !bosses.Contains(st)) bosses.Add(st);
         }
+        return bosses;
+    }
+
+    /// <summary>챕터 보스 무대 중 하나 (방금 나온 보스는 되도록 피한다)</summary>
+    private BattleStageData PickEndlessBoss(bool remember)
+    {
+        List<BattleStageData> bosses = EndlessBosses();
         if (bosses.Count == 0) return null;
         if (bosses.Count > 1 && lastEndlessBoss != null) bosses.Remove(lastEndlessBoss);
         BattleStageData pick = bosses[SharedRange(0, bosses.Count)];
@@ -982,7 +1253,7 @@ public class GameManager : MonoBehaviour
     /// <summary>쓰러졌을 때: 서버의 판을 닫고 순위를 패배 화면에 덧붙인다</summary>
     private void EndEndlessRun()
     {
-        if (CoopRun.Active) { GameStatePanel.ExtraLine = $"<color={UITheme.HexMuted}>함께 {EndlessLoop}회차까지 올라갔다</color>"; return; }
+        if (!soloEndless) return;   // 협동은 랭킹에 올리지 않는다
         if (string.IsNullOrEmpty(rankingServerUrl)) return;
         GameStatePanel.ExtraLine = $"<color={UITheme.HexMuted}>랭킹 서버에 기록을 올리는 중…</color>";
         Ranking.EndRun(r =>
@@ -999,7 +1270,7 @@ public class GameManager : MonoBehaviour
     private void ApplyEndlessBoost(bool boss)
     {
         int tier = Mathf.Max(0, EndlessLoop - 1);
-        float hp = 1f + endlessHpPerLoop * tier + (boss ? endlessBossHpBonus : 0f);
+        float hp = endlessBaseHp + endlessHpPerLoop * tier + (boss ? endlessBossHpBonus : 0f);
         int power = tier / Mathf.Max(1, endlessPowerEvery) + (boss && tier > 0 ? 1 : 0);
 
         // 고른 제약: 체력 · 위력 · 모든 적에게 거는 특성
@@ -1020,10 +1291,12 @@ public class GameManager : MonoBehaviour
     /// <summary>무한 모드에서 이겼을 때: 지도 전투면 지도로, 보스면 기록 · 회복하고 다음 회차</summary>
     private void OnEndlessWon(List<CardData> absorbed)
     {
+        RunStats.FightWon();
         // 협동: 싸우다 쓰러진 사람은 편이 이기면 체력 30%로 일어난다
         if (CoopRun.Active && playerUnit != null && !playerUnit.IsAlive)
         {
             playerUnit.RestoreVitals(playerUnit.MaxHp, Mathf.Max(1, Mathf.CeilToInt(playerUnit.MaxHp * 0.3f)));
+            playerUnit.Revive();   // 체력만 돌려주면 누운 채로 다음 전투를 한다
             Debug.Log($"[모험] 쓰러졌던 {playerUnit.unitName}이(가) 일어났다 (체력 {playerUnit.Hp})");
         }
         if (absorbed != null && absorbed.Count > 0) AbsorbCards(absorbed);
@@ -1034,8 +1307,7 @@ public class GameManager : MonoBehaviour
         {
             Action back = routeBattleWon;
             routeBattleWon = null;
-            SetState(GameState.Route);
-            back();
+            Cover(() => { SetState(GameState.Route); back(); });
             return;
         }
 
@@ -1044,21 +1316,29 @@ public class GameManager : MonoBehaviour
         if (CoopRun.Active)
         {
             // 협동: 기록 · 제약 없이 회복하고 다음 회차 (쓰러진 사람은 위에서 이미 일어났다)
+            GrowFromBoss();
             if (playerUnit != null && endlessLoopHealRatio > 0f) playerUnit.Heal(Mathf.CeilToInt(playerUnit.MaxHp * endlessLoopHealRatio));
-            NextEndlessLoop();
+            Cover(NextEndlessLoop);
             return;
         }
         if (EndlessLoop > EndlessBest) { try { PlayerPrefs.SetInt(EndlessBestKey, EndlessLoop); PlayerPrefs.Save(); } catch { } }
         if (!string.IsNullOrEmpty(rankingServerUrl)) Ranking.Checkpoint(EndlessLoop);   // 보스를 넘길 때마다 서명해서 올린다 (도중에 꺼도 기록이 남게)
+        int grown = GrowFromBoss();
         float healRatio = endlessLoopHealRatio;
         foreach (KeyValuePair<EndlessConstraint, int> kv in Constraints) healRatio *= Mathf.Max(0f, 1f - kv.Key.healCutPerStack * kv.Value);
         if (playerUnit != null && healRatio > 0f) playerUnit.Heal(Mathf.CeilToInt(playerUnit.MaxHp * healRatio));
 
         // 제약 3개 중 1개를 고른 뒤 다음 회차 (고를 것이 없으면 바로)
         List<EndlessConstraint> offer = OfferConstraints(3);
-        if (offer.Count == 0) { NextEndlessLoop(); return; }
+        SaveEndless(0, null, offer);   // 고르는 중에 나가도 보스를 넘긴 것과 나온 제약이 그대로다
+        Cover(() => ChooseNextConstraint(offer, grown));
+    }
+
+    private void ChooseNextConstraint(List<EndlessConstraint> offer, int grown = 0)
+    {
+        if (offer.Count == 0) { if (grown > 0) PauseMenu.Toast($"최대 체력 +{grown}"); NextEndlessLoop(); return; }
         SetState(GameState.Route);
-        RouteScreen.ChooseConstraint(EndlessLoop, offer, c => { AddConstraint(c); NextEndlessLoop(); });
+        RouteScreen.ChooseConstraint(EndlessLoop, offer, c => { AddConstraint(c); NextEndlessLoop(); }, grown);
     }
 
     // ─────────────────────────── 시험 전투 (디버그) ───────────────────────────
@@ -1130,10 +1410,7 @@ public class GameManager : MonoBehaviour
     public void RestartScene()
     {
         if (MultiSession.Active) { QuitToTitle(); return; }   // 멀티 판은 혼자 다시 시작할 수 없다 — 시작 화면으로
-        Time.timeScale = 1f;   // 히트스톱 중에 끝났어도 멈춘 시간이 다음 판으로 넘어가지 않게
-        skipTitleOnce = true;  // 다시 시작은 시작 화면 없이 바로
-        UnityEngine.SceneManagement.SceneManager.LoadScene(
-            UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+        Reload(true);   // 다시 시작은 시작 화면 없이 바로
     }
 
     private void SetState(GameState state)

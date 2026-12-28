@@ -1,10 +1,12 @@
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
 /// 덱 보기 — 전투 화면 왼쪽 아래 [덱 보기] 버튼 (또는 Tab 키)으로 연다.
+/// 지도 · 이벤트 · 승리 화면에서도 그 화면 위에 열린다 (보기만. 네 칸에 덱 전체를 나눠 담는다).
 ///
 ///   ┌ 보유 덱 14장 ──────────────────────────────────────────────────┐
 ///   │ 뽑을 더미 (6)     손패 (5)         시계판 위 (1)    버림패 (2)   │
@@ -16,7 +18,7 @@ using UnityEngine.UI;
 ///
 /// 뽑을 더미는 순서를 감추려고 이름순으로 묶어서 보여준다. ◈ = 흡수한 태엽판 (뒤틀림 수치 함께 표시).
 /// 칸마다 마우스 휠로 스크롤된다.
-/// 직접 붙일 필요 없음 — BattleManager가 전투 시작 때 DeckViewer.Ensure()로 전투 HUD 안에 버튼을 만든다.
+/// 직접 붙일 필요 없음 — 창은 씬이 열릴 때 생기고, 전투 HUD 안 버튼은 BattleManager의 DeckViewer.Ensure()가 만든다.
 /// </summary>
 public class DeckViewer : MonoBehaviour
 {
@@ -26,6 +28,7 @@ public class DeckViewer : MonoBehaviour
 
     private GameObject panelRoot;
     private Text titleText;
+    private GameObject hudButton, outsideButton;
     private readonly Column[] columns = new Column[4];
 
     private class Column
@@ -37,33 +40,72 @@ public class DeckViewer : MonoBehaviour
 
     public static bool IsOpen { get { return instance != null && instance.panelRoot.activeSelf; } }
 
-    /// <summary>버튼(전투 HUD 안)과 창(전용 Canvas)을 없으면 만든다.</summary>
-    public static void Ensure()
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void Boot()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+        EnsureWindow();   // 이어하기로 지도부터 시작해도 Tab이 먹도록
+    }
+
+    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode) { EnsureWindow(); }
+
+    /// <summary>창(전용 Canvas)을 없으면 만든다</summary>
+    private static void EnsureWindow()
     {
         if (instance != null) return;
 
-        // 창: 모든 전투 UI 위에 뜨는 전용 Canvas
+        // 창: 전투 UI · 지도 · 승리 화면(600) 위, 튜토리얼(640) 아래
         GameObject canvasGO = new GameObject("DeckViewerCanvas");
         Canvas canvas = canvasGO.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 550;
+        canvas.sortingOrder = 620;
         CanvasScaler scaler = canvasGO.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         UIScale.Limit(scaler, UIScale.FullScreenMax);   // 화면을 꽉 채우는 배치라 더 키우면 잘린다
         canvasGO.AddComponent<GraphicRaycaster>();
 
         instance = canvasGO.AddComponent<DeckViewer>();
+
+        // 지도 · 승리 화면용 버튼 (전투 HUD가 가려진 곳). 창보다 먼저 만들어 창이 덮게 한다
+        Button outside = UIBuilder.Button("DeckButtonOutside", canvasGO.transform, "덱 보기 (Tab)", UITheme.InkSolid, 22);
+        UITheme.StyleButton(outside, false, 22);
+        UIBuilder.Place((RectTransform)outside.transform, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(UITheme.S6, 48f), new Vector2(220f, 52f));
+        outside.onClick.AddListener(Toggle);
+        instance.outsideButton = outside.gameObject;
+        outside.gameObject.SetActive(false);
+
         instance.Build(canvasGO.transform);
+    }
+
+    /// <summary>창과 전투 HUD 안 버튼을 없으면 만든다.</summary>
+    public static void Ensure()
+    {
+        EnsureWindow();
+        if (instance.hudButton != null) return;
 
         // 버튼: 전투 HUD 안 (스토리 중엔 같이 숨겨짐). HUD가 없으면 창 Canvas에 둔다
         BattleHUD hud = FindAnyObjectByType<BattleHUD>();
-        Transform buttonParent = hud != null ? hud.transform : canvasGO.transform;
+        Transform buttonParent = hud != null ? hud.transform : instance.transform;
         Button open = UIBuilder.Button("DeckButton", buttonParent, "덱 보기 (Tab)", UITheme.InkSolid, 26);
         UITheme.StyleButton(open, false, 22);
         HudLayout.Put(HudLayout.Part.Deck, (RectTransform)open.transform, Vector2.zero, new Vector2(252f, 52f));   // 기력 · 장력 바로 위 (오른쪽 아래 버튼 단과 짝)
         open.onClick.AddListener(Toggle);
+        if (hud == null) open.transform.SetAsFirstSibling();   // 창보다 아래에
+        instance.hudButton = open.gameObject;
+    }
+
+    /// <summary>지도 · 이벤트 · 승리 화면: 덱 전체를 보는 때</summary>
+    private static bool Outside
+    {
+        get
+        {
+            GameManager gm = GameManager.Instance;
+            if (gm == null || TitleScreen.IsOpen || LoadingScreen.IsOpen) return false;
+            return VictoryScreen.IsOpen || (gm.State == GameManager.GameState.Route && RouteScreen.IsOpen);
+        }
     }
 
     public static void Toggle()
@@ -75,8 +117,11 @@ public class DeckViewer : MonoBehaviour
 
     void Update()
     {
-        bool inBattle = GameManager.Instance == null || GameManager.Instance.State == GameManager.GameState.Battle;
-        if (!inBattle)
+        bool outside = Outside;
+        bool inBattle = !TitleScreen.IsOpen && (GameManager.Instance == null || GameManager.Instance.State == GameManager.GameState.Battle);
+        bool button = outside && !IsOpen;
+        if (outsideButton.activeSelf != button) outsideButton.SetActive(button);
+        if (!inBattle && !outside)
         {
             if (panelRoot.activeSelf) panelRoot.SetActive(false);
             return;
@@ -99,6 +144,8 @@ public class DeckViewer : MonoBehaviour
 
     private void Refresh()
     {
+        if (Outside) { RefreshOwned(); return; }
+
         BattleManager bm = BattleManager.Instance;
         HandManager hm = bm != null ? bm.handManager : null;
         if (hm == null) return;
@@ -115,6 +162,28 @@ public class DeckViewer : MonoBehaviour
         Fill(columns[1], "손패", hand);
         Fill(columns[2], "시계판 위", onClock);
         Fill(columns[3], "버림패", hm.DiscardPile);
+    }
+
+    /// <summary>덱 전체를 이름순으로 네 칸에 고르게 나눈다 (같은 태엽판은 한 칸에)</summary>
+    private void RefreshOwned()
+    {
+        List<DeckEntry> all = new List<DeckEntry>();
+        if (GameManager.Instance != null && GameManager.Instance.OwnedDeck != null)
+            foreach (DeckEntry e in GameManager.Instance.OwnedDeck) if (e != null && e.data != null) all.Add(e);
+        all.Sort((a, b) => string.CompareOrdinal(a.data.cardName, b.data.cardName));
+        titleText.text = $"보유 덱 {all.Count}장";
+
+        SortedDictionary<string, List<DeckEntry>> groups = new SortedDictionary<string, List<DeckEntry>>();
+        foreach (DeckEntry e in all)
+        {
+            string key = (e.absorbed ? "❖ " : "") + e.data.cardName;
+            if (!groups.TryGetValue(key, out List<DeckEntry> g)) groups[key] = g = new List<DeckEntry>();
+            g.Add(e);
+        }
+        List<DeckEntry>[] parts = { new List<DeckEntry>(), new List<DeckEntry>(), new List<DeckEntry>(), new List<DeckEntry>() };
+        int per = Mathf.Max(1, Mathf.CeilToInt(groups.Count / 4f)), k = 0;
+        foreach (List<DeckEntry> g in groups.Values) parts[Mathf.Min(3, k++ / per)].AddRange(g);
+        for (int i = 0; i < 4; i++) Fill(columns[i], "태엽판", parts[i]);
     }
 
     /// <summary>같은 태엽판은 "이름 ×장수" 상자 하나로 묶어 이름순으로 쌓는다.</summary>
@@ -144,6 +213,7 @@ public class DeckViewer : MonoBehaviour
         if (counts.Count == 0)
         {
             Text empty = UIBuilder.Label("Empty", column.content, "(없음)", 20, UITheme.TextDim, TextAnchor.MiddleCenter, false);
+            UIPrefs.BindText(empty, 20);
             empty.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
             return;
         }
@@ -174,10 +244,22 @@ public class DeckViewer : MonoBehaviour
         Text top = UIBuilder.Label("Name", box.transform, line1, 21, UITheme.TextMain, TextAnchor.MiddleLeft, false);
         UIBuilder.Place(top.rectTransform, new Vector2(0f, 0.5f), Vector2.one, new Vector2(0f, 0.5f), new Vector2(20f, 0f), new Vector2(-24f, 0f));
         top.horizontalOverflow = HorizontalWrapMode.Overflow;
+        FitLine(top, 21);
 
         Text dice = UIBuilder.Label("Dice", box.transform, DiceInfo.Summary(e.data), 19, UITheme.TextMain, TextAnchor.MiddleLeft, false);
         UIBuilder.Place(dice.rectTransform, Vector2.zero, new Vector2(1f, 0.5f), new Vector2(0f, 0.5f), new Vector2(20f, 0f), new Vector2(-24f, 0f));
         dice.horizontalOverflow = HorizontalWrapMode.Overflow;
+        FitLine(dice, 19);
+    }
+
+    /// <summary>글자 크기 설정을 따르되, 칸을 넘는 긴 줄은 18까지 줄인다</summary>
+    private static void FitLine(Text t, int size)
+    {
+        t.horizontalOverflow = HorizontalWrapMode.Wrap;
+        t.verticalOverflow = VerticalWrapMode.Truncate;
+        t.resizeTextForBestFit = true;
+        t.resizeTextMinSize = 18;
+        UIPrefs.BindText(t, size);
     }
 
     // ─────────────────────────── 생성 ───────────────────────────
@@ -192,7 +274,8 @@ public class DeckViewer : MonoBehaviour
         dimClose.onClick.AddListener(() => panelRoot.SetActive(false));   // 바깥 클릭 = 닫기
         panelRoot = dim.gameObject;
 
-        Image window = UIBuilder.Panel("Window", dim.transform, UITheme.Window);
+        RectTransform fitRoom = UIFit.Wrap(dim.transform, new Vector2(1640f, 860f));   // 4:3 · 5:4에서도 잘리지 않게
+        Image window = UIBuilder.Panel("Window", fitRoom, UITheme.Window);
         UIBuilder.Place(window.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1640f, 860f));
         window.raycastTarget = true;
         UITheme.Elevate(window, 0.7f);
@@ -200,6 +283,7 @@ public class DeckViewer : MonoBehaviour
 
         titleText = UIBuilder.Label("Title", window.transform, "", 34, UITheme.Brass, TextAnchor.MiddleLeft);
         UIBuilder.Place(titleText.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(-60f, 56f));
+        UIPrefs.BindText(titleText, 34);
 
         // 네 칸: 뽑을 더미 / 손패 / 시계판 위 / 버림패
         for (int i = 0; i < 4; i++)
@@ -229,6 +313,7 @@ public class DeckViewer : MonoBehaviour
         // 제목 줄 (위 46px)
         col.title = UIBuilder.Label("Title", frame.transform, "", 24, UITheme.TextMain, TextAnchor.MiddleLeft);
         UIBuilder.Place(col.title.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(-28f, 44f));
+        UIPrefs.BindText(col.title, 24);
 
         // 목록 영역 (제목 아래 ~ 바닥): 이 밖으로 나간 상자는 잘린다
         RectTransform viewport = UIBuilder.Rect("Viewport", frame.transform);

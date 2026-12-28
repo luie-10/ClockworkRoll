@@ -148,7 +148,7 @@ public class CompendiumPanel : MonoBehaviour
                 title = it.name,
                 body = $"{it.description}"
                      + $"\n\n<color={UITheme.HexBrass}><b>얻는 곳</b></color>\n  지도의 궤짝 (3개 중 1개)\n  일부 이벤트"
-                     + $"\n\n<color={UITheme.HexDim}>한 판에 같은 부품은 한 번만 나온다 · 스토리 / 무한 모드 공통</color>",
+                     + $"\n\n<color={UITheme.HexDim}>한 판에 같은 부품은 한 번만 나온다 (스토리와 무한 모드 공통)</color>",
                 color = UITheme.Brass,
                 icon = it.icon,
             });
@@ -161,23 +161,24 @@ public class CompendiumPanel : MonoBehaviour
         string endlessTag = $"<color={UITheme.HexAbsorb}>무한 모드</color>";
 
         // ── 무한 모드 규칙 (GameManager의 수치를 그대로 읽는다) ──
-        float hpPer = gm != null ? gm.endlessHpPerLoop : 0.25f;
+        float hpBase = gm != null ? gm.endlessBaseHp : 0.7f;
+        float hpPer = gm != null ? gm.endlessHpPerLoop : 0.2f;
         int powerEvery = gm != null ? Mathf.Max(1, gm.endlessPowerEvery) : 2;
-        float bossHp = gm != null ? gm.endlessBossHpBonus : 0.2f;
-        float heal = gm != null ? gm.endlessLoopHealRatio : 0.3f;
+        float bossHp = gm != null ? gm.endlessBossHpBonus : 0.1f;
+        float heal = gm != null ? gm.endlessLoopHealRatio : 0.5f;
         int rows = gm != null ? gm.routeRows : 6;
 
         AddGimmick(endlessTag, "회차", IconPainter.Start, UITheme.Absorb,
             $"지도 {rows}층 → 꼭대기 보스 → 다음 회차",
-            $"스토리 대사 없이 지도와 보스를 끝없이 되풀이한다.\n\n  · 지도에는 <color={UITheme.HexGold}>모든 챕터의 적 무리와 모든 배경</color>이 섞여 나온다\n  · 꼭대기의 보스를 쓰러뜨리면 <color={UITheme.HexGold}>제약 3개 중 1개</color>를 고르고 다음 회차로 넘어간다\n  · 쓰러지면 그 판은 끝 (무한 모드는 저장되지 않는다)");
+            $"스토리 대사 없이 지도와 보스를 끝없이 되풀이한다.\n\n  · 1, 2회차에는 <color={UITheme.HexGold}>2장까지의 적</color>이 나오고, 회차마다 한 장씩 늘어 5회차부터 모두 섞인다\n  · 꼭대기의 보스를 쓰러뜨리면 <color={UITheme.HexGold}>제약 3개 중 1개</color>를 고르고 다음 회차로 넘어간다\n  · 쓰러지면 그 판은 끝");
 
         // 회차별 표 — GameManager.ApplyEndlessBoost와 같은 식
         StringBuilder table = new StringBuilder();
-        table.Append($"<color={UITheme.HexBrass}><b>회차별 기본 강화 (잡몹 / 보스 · 제약 제외)</b></color>");
+        table.Append($"<color={UITheme.HexBrass}><b>회차별 기본 강화 (잡몹 / 보스, 제약 제외)</b></color>");
         for (int loop = 1; loop <= 12; loop++)
         {
             int tier = loop - 1;
-            float hpN = 1f + hpPer * tier, hpB = hpN + bossHp;
+            float hpN = hpBase + hpPer * tier, hpB = hpN + bossHp;
             int pwN = tier / powerEvery, pwB = pwN + (tier > 0 ? 1 : 0);
             table.Append($"\n  <color={UITheme.HexGold}>{loop}회차</color>  체력 x{hpN:0.##} / x{hpB:0.##}  ·  위력 +{pwN} / +{pwB}");
         }
@@ -193,12 +194,12 @@ public class CompendiumPanel : MonoBehaviour
             $"회차 보스를 쓰러뜨리면 제약 3개 중 <color={UITheme.HexGold}>하나를 반드시 고른다</color> (건너뛸 수 없다).\n\n  · 고른 제약은 이번 판이 끝날 때까지 남고, 다음 전투부터 모든 적에게 걸린다\n  · 같은 제약을 다시 고르면 단계가 오른다 (제약마다 최대 단계가 있다)\n  · 최대 단계에 이른 제약은 더 나오지 않는다\n  · 지금 걸린 제약은 멈춤 메뉴에서 볼 수 있다\n\n<color={UITheme.HexBrass}><b>제약 목록 (1단계 기준)</b></color>{pool}");
 
         AddGimmick(endlessTag, "정체 불명의 보스 ???", IconPainter.Boss, UITheme.Brass,
-            "챕터 보스 중 하나 · 이름을 감춘다",
-            $"지도 꼭대기의 보스는 스토리 챕터 보스 중 하나가 무작위로 나온다 (방금 나온 보스는 되도록 피한다).\n\n  · 이름이 <color={UITheme.HexGold}>???</color>로 감춰져, 싸워 보기 전에는 누군지 모른다\n  · 배경도 무작위\n  · 같은 회차의 잡몹보다 체력 · 위력이 높다");
+            "챕터 보스 중 하나, 이름을 감춘다",
+            $"지도 꼭대기의 보스는 그 회차에 열린 챕터의 보스 중 하나가 무작위로 나온다 (방금 나온 보스는 되도록 피한다).\n\n  · 이름이 <color={UITheme.HexGold}>???</color>로 감춰져, 싸워 보기 전에는 누군지 모른다\n  · 배경도 무작위\n  · 같은 회차의 잡몹보다 체력과 위력이 높다");
 
         AddGimmick(endlessTag, "회복, 기록, 랭킹", IconPainter.Rest, UITheme.Good,
-            $"보스를 넘기면 최대 체력의 {Mathf.RoundToInt(heal * 100)}% 회복",
-            $"  · 보스를 쓰러뜨릴 때마다 최대 체력의 {Mathf.RoundToInt(heal * 100)}%를 회복한다\n  · 보스를 넘긴 회차가 최고 기록으로 남는다 (시작 화면의 무한 모드 버튼 아래)\n  · 온라인 랭킹: 보스를 넘길 때마다 기록이 올라간다 (시작 화면 [랭킹 보기])");
+            $"보스를 넘기면 최대 체력이 오르고 {Mathf.RoundToInt(heal * 100)}% 회복",
+            $"  · 보스를 쓰러뜨릴 때마다 최대 체력의 {Mathf.RoundToInt(heal * 100)}%를 회복한다\n  · 보스를 넘긴 회차가 최고 기록으로 남는다 (시작 화면의 무한 모드 버튼 옆)\n  · 온라인 랭킹: 보스를 넘길 때마다 기록이 올라간다 (시작 화면 [랭킹 보기])");
 
         // ── 제약 하나하나 ──
         string pactTag = $"<color={UITheme.HexGold}>제약</color>";
@@ -215,7 +216,7 @@ public class CompendiumPanel : MonoBehaviour
         string mapTag = $"<color={UITheme.HexBrass}>지도 칸</color>";
         int rest = Mathf.RoundToInt(RouteScreen.RestHealRatio * 100);
         AddGimmick(mapTag, "전투", IconPainter.Fight, UITheme.Enemy, "갈래길 적 무리 하나와 싸운다", "갈래길 적 무리 하나와 싸운다.\n이기면 쓰러뜨린 적의 태엽판을 흡수할 수 있다.");
-        AddGimmick(mapTag, "강적", IconPainter.Elite, new Color(1f, 0.32f, 0.6f), "더 센 적 · 이기면 태엽판 3장 중 1장", "더 센 강적 무리와 싸운다.\n이기면 흡수에 더해, 태엽판 3장 중 1장을 덱에 넣는다.");
+        AddGimmick(mapTag, "강적", IconPainter.Elite, new Color(1f, 0.32f, 0.6f), "더 센 적, 이기면 태엽판 3장 중 1장", "더 센 강적 무리와 싸운다.\n이기면 흡수에 더해, 태엽판 3장 중 1장을 덱에 넣는다.");
         AddGimmick(mapTag, "휴식", IconPainter.Rest, UITheme.Good, $"최대 체력 {rest}% 회복 / 태엽판 버리기", $"둘 중 하나를 고른다.\n  · 최대 체력의 {rest}% 회복\n  · 덱에서 태엽판 1장 버리기\n\n꼭대기 바로 아래층은 언제나 휴식이다.");
         AddGimmick(mapTag, "이벤트", IconPainter.Event, UITheme.Absorb, "무작위 사건, 선택지마다 결과가 다르다", "무작위 사건이 일어난다. 선택지마다 결과가 다르다 (체력, 태엽판, 부품, 전투 …).\n같은 지도에서는 본 사건이 되도록 다시 나오지 않는다.");
         AddGimmick(mapTag, "고철 수거상", IconPainter.Remove, UITheme.Ki, "덱에서 태엽판 1장을 버린다", "덱에서 쓸모없는 태엽판 1장을 버린다 (덱이 너무 작으면 버릴 수 없다).");
@@ -241,7 +242,7 @@ public class CompendiumPanel : MonoBehaviour
             b.Append($"\n  <color={UITheme.HexMuted}>수치 2: {EnemyTypeInfo.Describe(t, 2)}</color>");
             b.Append($"\n\n<color={UITheme.HexBrass}><b>가진 적</b></color>\n  ");
             b.Append(who != null && who.Count > 0 ? $"<color={UITheme.HexEnemy}>{string.Join(", ", who)}</color>" : $"<color={UITheme.HexDim}>처음부터 가진 적은 없다</color>");
-            if (random) b.Append($"\n\n{endlessTag}에서 제약 [특성: {EnemyTypeInfo.Name(t)}]을(를) 고르면 모든 적이 이 특성을 가진다.");
+            if (random) b.Append($"\n\n{endlessTag}에서 제약 {Josa.Eul("[특성: " + EnemyTypeInfo.Name(t) + "]")} 고르면 모든 적이 이 특성을 가진다.");
             AddGimmick(traitTag, EnemyTypeInfo.Name(t), IconPainter.Gear, UITheme.Gold,
                 EnemyTypeInfo.Describe(t, 1) + (random ? $"  <color={UITheme.HexAbsorb}>제약으로 나옴</color>" : ""), b.ToString());
         }
@@ -529,7 +530,7 @@ public class CompendiumPanel : MonoBehaviour
 
         Button b = bg.gameObject.AddComponent<Button>();
         b.targetGraphic = bg;
-        b.onClick.AddListener(() => { ShowKeywords(false); onClick(bg); Sfx.Play(SfxId.Click); });
+        b.onClick.AddListener(() => { ShowKeywords(false); onClick(bg); });
         if (selected) Highlight(bg);
         return icon;
     }
@@ -630,7 +631,7 @@ public class CompendiumPanel : MonoBehaviour
                 foreach (DiceData die in c.diceList)
                     if (die != null && die.effects != null)
                         foreach (DiceEffect fx in die.effects)
-                            if (fx != null) sb.Append($"  <size=16><color=#ff8fa6>{fx.Describe()}</color></size>");
+                            if (fx != null) sb.Append($"  <size=18><color=#ff8fa6>{fx.Describe()}</color></size>");
             }
         }
         if (info.places.Count > 0) sb.Append($"\n\n<color={UITheme.HexBrass}><b>나오는 곳</b></color>\n  {string.Join("\n  ", info.places)}\n  <color={UITheme.HexDim}>무한 모드에서도 나온다</color>");
@@ -735,7 +736,7 @@ public class CompendiumPanel : MonoBehaviour
         for (int i = 0; i < names.Length; i++)
         {
             int idx = i;
-            Button f = UIBuilder.Button("Filter" + i, filters, names[i], UITheme.InkSolid, 17);
+            Button f = UIBuilder.Button("Filter" + i, filters, names[i], UITheme.InkSolid, 18);
             UIBuilder.Place((RectTransform)f.transform, topLeft, topLeft, topLeft, new Vector2(i * 140f, 4f), new Vector2(132f, 48f));
             f.onClick.AddListener(() => { panel.filter = (CardFilter)idx; panel.ShowTab(Tab.Cards); });
             panel.filterButtons.Add(f);
@@ -827,7 +828,7 @@ public class CompendiumPanel : MonoBehaviour
         panel.searchBox = SearchBox.Create(window.transform, s => { panel.searchText = s; panel.Rebuild(); });
         panel.keywordButton = UIBuilder.Button("KeywordButton", window.transform, "키워드와 정렬", UITheme.InkSolid, 22);
         UIBuilder.Place((RectTransform)panel.keywordButton.transform, topLeft, topLeft, topLeft, new Vector2(848f, -92f), new Vector2(232f, 48f));
-        panel.keywordButton.onClick.AddListener(() => { Sfx.Play(SfxId.Click); panel.ShowKeywords(!panel.keywordRoot.activeSelf); });
+        panel.keywordButton.onClick.AddListener(() => { panel.ShowKeywords(!panel.keywordRoot.activeSelf); });
         Image keywordBg = UIBuilder.Panel("KeywordPanel", window.transform, UITheme.Alpha(UITheme.Window, 1f));   // 뒤의 설명이 비치지 않게
         UIBuilder.Place(keywordBg.rectTransform, topLeft, topLeft, topLeft, new Vector2(848f, -152f), new Vector2(DetailW, 700f));
         keywordBg.raycastTarget = true;
@@ -839,7 +840,7 @@ public class CompendiumPanel : MonoBehaviour
 
         // 아래: 안내 + 닫기
         Vector2 bottom = new Vector2(0.5f, 0f);
-        Text hint = UIBuilder.Label("Hint", window.transform, "", 17, UITheme.TextDim, TextAnchor.MiddleLeft);
+        Text hint = UIBuilder.Label("Hint", window.transform, "", 18, UITheme.TextDim, TextAnchor.MiddleLeft);
         UIBuilder.Place(hint.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(40f, 28f), new Vector2(800f, 32f));
         Button close = UIBuilder.Button("Close", window.transform, "닫기 (Esc)", UITheme.BrassFill, 20);
         UITheme.StyleButton(close, true, 20);

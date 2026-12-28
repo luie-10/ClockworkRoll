@@ -16,7 +16,9 @@ public enum SfxId
     // 결과
     Victory, Defeat,
     // 캐릭터 (초연의 총 · 무령의 방울)
-    Gunshot, Reload, Bells
+    Gunshot, Reload, Bells,
+    // 나중에 더한 것 (앞 번호가 바뀌지 않게 늘 끝에)
+    RoundStart, Draw, Tension, Burn, Water, Coin, Absorb, Reject, HitHuge, Boss
 }
 
 /// <summary>
@@ -66,13 +68,15 @@ public static class Sfx
 
         AudioSource source = AudioDirector.NextSfxSource();
         if (source == null) return;
+        if (id == SfxId.HitBig || id == SfxId.HitHuge) AudioDirector.Duck();   // 큰 한 방은 음악이 잠깐 비켜 준다
 
         AudioClip[] set = Get(id);
         int pick = Random.Range(0, set.Length);
         if (set.Length > 1 && lastVariant.TryGetValue(id, out int prev) && pick == prev) pick = (pick + 1 + Random.Range(0, set.Length - 1)) % set.Length;
         lastVariant[id] = pick;
 
-        source.pitch = 1f + Random.Range(-jitter, jitter);
+        // pitch는 재생기 전체에 걸린다 — 아직 울리는 소리가 있으면 건드리지 않는다 (음이 갑자기 휘지 않게)
+        if (!source.isPlaying) source.pitch = 1f + Random.Range(-jitter, jitter);
         source.PlayOneShot(set[pick], Mathf.Clamp01(gain * Random.Range(0.9f, 1f)) * Volume);
     }
 
@@ -426,6 +430,94 @@ public static class Sfx
                     }
                 w.Bell(0.02f, Wave.Note(76) * w.Rand(0.985f, 1.015f), 0.16f, 0.35f);   // 뒤에 깔리는 낮은 울림
                 return w.Room(0.3f, 1.2f).Hall(0.35f, 1.2f).Compress(0.32f, 2.5f).Normalize(0.52f).Trim(0.12f);
+
+            // ── 나중에 더한 것 ──
+            case SfxId.RoundStart:   // 새 라운드: 태엽이 한 번 감기고 큰 시계가 낮게 '댕'
+                w = new Wave(1.5f, seed);
+                t = w.Ratchet(0f, 4, 0.045f, 0.035f, w.Jit(1400f, 0.05f), 0.4f, 0.2f);
+                w.Thump(t, w.Jit(110f, 0.06f), 55f, 0.6f, 0.09f, 0.02f);
+                w.Knock(t, w.Jit(320f, 0.06f), 0.6f, 0.03f, 8f);
+                w.Bell(t, Wave.Note(57) * w.Rand(0.995f, 1.005f), 0.5f, 0.45f);
+                w.Bell(t, Wave.Note(57) * 1.008f, 0.14f, 0.35f);
+                return w.Room(0.3f, 1.3f).Hall(0.3f, 1.2f).Compress(0.35f, 2.5f).Normalize(0.64f).Trim(0.12f);
+
+            case SfxId.Draw:   // 태엽판 한 장이 스르륵 빠져나온다 (자주 울리니 아주 작게)
+                w = new Wave(0.11f, seed);
+                w.Noise(0f, 0.08f, w.Jit(2200f, 0.12f), w.Jit(5200f, 0.1f), 1.3f, 0.7f, 0.035f, 0.012f);
+                w.Knock(w.Jit(0.06f, 0.1f), w.Jit(2600f, 0.08f), 0.2f, 0.006f, 12f);
+                return w.Normalize(0.2f).Trim();
+
+            case SfxId.Tension:   // 긴장: 태엽 스프링이 팽팽해진다 — 촘촘해지는 래칫 + 올라가는 떨림
+                w = new Wave(0.55f, seed);
+                t = w.Ratchet(0f, 8, 0.055f, 0.022f, w.Jit(1100f, 0.05f), 0.4f, 0.9f);
+                w.Noise(0f, t, w.Jit(500f, 0.08f), w.Jit(1500f, 0.08f), 16f, 0.3f, 0f, 0.1f, Wave.BandPass, 0.05f);
+                w.Metal(t, w.Jit(1250f, 0.05f), 0.25f, 0.06f, 0.7f);
+                return w.Saturate(1.4f).Room(0.25f).Compress(0.35f, 2.5f).Normalize(0.48f).Trim();
+
+            case SfxId.Burn:   // 화상: 짧게 타닥
+                w = new Wave(0.32f, seed);
+                w.Noise(0f, 0.24f, w.Jit(1800f, 0.1f), w.Jit(900f, 0.1f), 0.8f, 0.3f, 0.1f, 0.012f);
+                for (int i = 0; i < 14; i++)
+                    w.Noise(w.Rand(0f, 0.24f), w.Rand(0.004f, 0.012f), w.Rand(1800f, 4800f), w.Rand(1200f, 2600f), 2f, w.Rand(0.3f, 1f), 0.004f, 0.0003f);
+                return w.Saturate(1.5f).Room(0.2f).Normalize(0.46f).Trim();
+
+            case SfxId.Water:   // 물: 부드럽게 첨벙 + 방울 몇 개
+                w = new Wave(0.42f, seed);
+                w.Noise(0f, 0.2f, w.Jit(1400f, 0.1f), w.Jit(500f, 0.1f), 1f, 0.6f, 0.07f, 0.015f, Wave.LowPass);
+                for (int i = 0; i < 4; i++)
+                {
+                    float f = w.Rand(600f, 1300f);
+                    w.Tone(w.Rand(0.02f, 0.2f), 0.06f, f, f * 1.5f, w.Rand(0.12f, 0.26f), 0.018f, 0.002f);   // 방울은 음이 살짝 올라간다
+                }
+                return w.Room(0.3f).Normalize(0.44f).Trim(0.03f);
+
+            case SfxId.Coin:   // 동전: 튕겨 올라가 팽그르르 돌다 잦아든다
+                w = new Wave(0.7f, seed);
+                w.Metal(0f, w.Jit(2900f, 0.05f), 0.6f, 0.09f, 1f);
+                t = 0.08f;
+                for (int i = 0; i < 9; i++)
+                {
+                    w.Metal(t, w.Jit(3500f, 0.03f), 0.32f * (1f - i * 0.08f), 0.02f, 0.8f);
+                    t += w.Jit(0.06f - i * 0.004f, 0.1f);
+                }
+                return w.Room(0.2f).Compress(0.35f, 2.5f).Normalize(0.46f).Trim(0.03f);
+
+            case SfxId.Absorb:   // 흡수: 낮게 숨을 들이마시듯 차오르다 맑은 종으로 끝난다
+                w = new Wave(1.6f, seed);
+                w.Noise(0f, 0.6f, w.Jit(220f, 0.08f), w.Jit(1500f, 0.08f), 2.5f, 0.55f, 0f, 0.45f, Wave.BandPass, 0.08f);
+                w.Tone(0f, 0.62f, w.Jit(82f, 0.04f), 165f, 0.3f, 0f, 0.35f, Wave.Triangle, 0.08f);
+                w.Knock(0.6f, w.Jit(300f, 0.06f), 0.4f, 0.03f, 8f);
+                w.Bell(0.6f, Wave.Note(76) * w.Rand(0.996f, 1.004f), 0.45f, 0.3f);
+                w.Bell(0.66f, Wave.Note(83) * w.Rand(0.996f, 1.004f), 0.2f, 0.24f);
+                return w.Room(0.3f).Hall(0.3f, 1.1f).Normalize(0.54f).Trim(0.1f);
+
+            case SfxId.Reject:   // 안 된다: 막힌 걸쇠를 두 번 '툭툭' (울림 없이 둔하게)
+                w = new Wave(0.2f, seed);
+                w.Knock(0f, w.Jit(190f, 0.06f), 1f, 0.022f, 6f);
+                w.Thump(0f, w.Jit(110f, 0.06f), 70f, 0.5f, 0.025f, 0.01f);
+                w.Knock(w.Jit(0.07f, 0.08f), w.Jit(160f, 0.06f), 0.7f, 0.022f, 6f);
+                w.Noise(0f, 0.02f, 900f, 500f, 1f, 0.25f, 0.006f, 0.0005f, Wave.LowPass);
+                return w.Saturate(1.4f).Normalize(0.46f).Trim();
+
+            case SfxId.HitHuge:   // 가장 센 한 방: HitBig보다 더 깊고 길게, 쇠가 갈라진다
+                w = new Wave(1.8f, seed);
+                w.Thump(0f, w.Jit(85f, 0.06f), 26f, 1.3f, 0.3f, 0.06f);
+                w.Thump(0.09f, w.Jit(60f, 0.06f), 28f, 0.6f, 0.22f, 0.05f);   // 뒤따라 한 번 더 내려앉는다
+                w.Knock(0f, w.Jit(58f, 0.08f), 1.1f, 0.18f, 2.5f, 0.72f);
+                w.Noise(0f, 0.34f, w.Jit(900f, 0.1f), 110f, 0.7f, 0.9f, 0.11f, 0.001f, Wave.LowPass);
+                w.Noise(0f, 0.05f, 5500f, 2800f, 0.9f, 0.55f, 0.015f, 0.0005f, Wave.HighPass);
+                w.Metal(0.004f, w.Jit(620f, 0.08f), 0.35f, 0.24f, 0.9f);
+                for (int i = 0; i < 10; i++) w.Knock(w.Rand(0.01f, 0.3f), w.Rand(1500f, 3800f), w.Rand(0.06f, 0.18f), 0.012f, 20f);
+                return w.Saturate(3f).Room(0.4f, 1.4f).Hall(0.45f, 1.4f).Compress(0.26f, 3.5f).Normalize(0.92f).Trim(0.2f);
+
+            case SfxId.Boss:   // 보스: 무거운 종 하나가 천천히
+                w = new Wave(3.6f, seed);
+                w.Thump(0f, w.Jit(80f, 0.05f), 36f, 0.8f, 0.25f, 0.05f);
+                w.Knock(0f, w.Jit(130f, 0.06f), 0.6f, 0.09f, 4f);
+                w.Bell(0.005f, Wave.Note(45) * w.Rand(0.996f, 1.004f), 0.6f, 1.2f);
+                w.Bell(0.005f, Wave.Note(45) * 1.011f, 0.35f, 1f);   // 맥놀이
+                w.Bell(0.01f, Wave.Note(57) * w.Rand(0.996f, 1.004f), 0.18f, 0.7f);
+                return w.Room(0.35f, 1.6f).Hall(0.45f, 1.5f).Compress(0.35f, 2.5f).Normalize(0.76f).Trim(0.4f);
 
             default:   // Defeat — 패배: 낮은 종 하나가 멀리서 두 번, 그 사이 시계가 느려지다 멈춘다
                 w = new Wave(3.4f, seed);

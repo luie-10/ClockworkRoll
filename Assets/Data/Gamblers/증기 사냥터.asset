@@ -18,8 +18,6 @@ MonoBehaviour:
   enemies:
   - enemy: {fileID: 11400000, guid: 774a967d973f52967710ba477317dcfa, type: 2}
     spawnPosition: {x: 2.8, y: 0, z: 1.6}
-  - enemy: {fileID: 11400000, guid: 774a967d973f52967710ba477317dcfa, type: 2}
-    spawnPosition: {x: 4.6, y: 0, z: 0}
   - enemy: {fileID: 11400000, guid: 6b502b5ff2b4242c3374b9c319e94e6c, type: 2}
     spawnPosition: {x: 3.2, y: 0, z: -1.6}
   deckOverride: []

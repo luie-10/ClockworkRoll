@@ -95,7 +95,8 @@ public class RouteScreen : MonoBehaviour
     /// </summary>
     /// resumeSeed / resumePath = 이어하기: 저장해 둔 씨앗으로 같은 지도를 다시 만들고, 지나온 칸까지 걸어 둔다.
     public static void Play(int rows, BattleStageData fightStage, List<BattleStageData> fights, List<BattleStageData> elites,
-                            string bossName, Action onDone, int resumeSeed = 0, List<int> resumePath = null, List<BackdropType> backdrops = null)
+                            string bossName, Action onDone, int resumeSeed = 0, List<int> resumePath = null, List<BackdropType> backdrops = null,
+                            List<string> resumeSeen = null)
     {
         if (instance == null) instance = Create();
         instance.fightGroups = fights ?? new List<BattleStageData>();
@@ -103,12 +104,20 @@ public class RouteScreen : MonoBehaviour
         instance.lastGroup = null;
         instance.backdropPool = backdrops != null ? new List<BackdropType>(backdrops) : new List<BackdropType>();
         instance.lastBackdrop = null;
-        instance.StartCoroutine(instance.Walk(rows, fightStage, bossName, onDone, resumeSeed, resumePath));
+        instance.StartCoroutine(instance.Walk(rows, fightStage, bossName, onDone, resumeSeed, resumePath, resumeSeen));
+    }
+
+    private bool settled;   // 지도 말고도, 지금 나가도 잃을 것이 없는 화면 (받은 것 보기 · 제약 고르기)
+
+    /// <summary>지금 보이는 화면까지 저장되어 있는가. 칸 안(휴식 · 이벤트 · 보상)이면 false: 그 칸에 들어오기 전으로 돌아간다</summary>
+    public static bool SavedHere
+    {
+        get { return instance != null && instance.root.gameObject.activeSelf && (instance.settled || instance.mapLayer.gameObject.activeSelf); }
     }
 
     private int mapSeed;                                     // 이 지도를 만든 씨앗 (저장용)
     private readonly List<int> walked = new List<int>();     // 지나온 칸 (층 * 100 + 열)
-    private readonly HashSet<string> seenEvents = new HashSet<string>();   // 이번 지도에서 본 이벤트 (제목)
+    private readonly HashSet<string> seenEvents = new HashSet<string>();   // 이번 판에서 본 이벤트 (제목)
 
     /// <summary>테스트 자동 진행용: 지금 화면에서 기본 선택(갈 수 있는 첫 칸 / 첫 선택지 / 계속)을 고른다</summary>
     /// <summary>자동 진행이 지도에서 전투 칸을 먼저 고르게 한다 (홍보영상 촬영)</summary>
@@ -143,22 +152,24 @@ public class RouteScreen : MonoBehaviour
 
     // ─────────────────────────── 무한 모드 제약 고르기 ───────────────────────────
 
-    /// <summary>회차 보스를 넘긴 뒤: 제약 중 1개를 고른다 (건너뛸 수 없다). 고르면 onPicked</summary>
-    public static void ChooseConstraint(int loop, List<EndlessConstraint> offer, Action<EndlessConstraint> onPicked)
+    /// <summary>회차 보스를 넘긴 뒤: 제약 중 1개를 고른다 (건너뛸 수 없다). 고르면 onPicked. grown = 방금 오른 최대 체력</summary>
+    public static void ChooseConstraint(int loop, List<EndlessConstraint> offer, Action<EndlessConstraint> onPicked, int grown = 0)
     {
         if (instance == null) instance = Create();
-        instance.StartCoroutine(instance.ConstraintRoutine(loop, offer, onPicked));
+        instance.StartCoroutine(instance.ConstraintRoutine(loop, offer, onPicked, grown));
     }
 
-    private IEnumerator ConstraintRoutine(int loop, List<EndlessConstraint> offer, Action<EndlessConstraint> onPicked)
+    private IEnumerator ConstraintRoutine(int loop, List<EndlessConstraint> offer, Action<EndlessConstraint> onPicked, int grown)
     {
         IsOpen = true;
         root.gameObject.SetActive(true);
         SetMapMode(false);
 
         EndlessConstraint picked = null;
-        titleText.text = $"{loop}회차 돌파 · 제약을 하나 고른다";
-        bodyText.text = $"태엽이 더 단단히 감긴다. 고른 제약은 이번 판이 끝날 때까지 쌓인다.\n<color={UITheme.HexMuted}>지금까지: {GameManager.Instance.ConstraintSummary()}</color>";
+        settled = true;
+        titleText.text = $"{loop}회차 돌파";
+        subText.text = "제약을 하나 고른다";
+        bodyText.text = (grown > 0 ? $"<color={UITheme.HexGood}>최대 체력 +{grown}</color>\n" : "") + $"태엽이 더 단단히 감긴다. 고른 제약은 이번 판이 끝날 때까지 쌓인다.\n<color={UITheme.HexMuted}>지금까지: {GameManager.Instance.ConstraintSummary()}</color>";
         foreach (EndlessConstraint c in offer)
         {
             EndlessConstraint item = c;
@@ -169,27 +180,71 @@ public class RouteScreen : MonoBehaviour
         autoAction = () => picked = offer[0];
         while (picked == null) yield return null;
 
-        Sfx.Play(SfxId.Click);
-        Clear();
-        root.gameObject.SetActive(false);
-        IsOpen = false;
-        if (onPicked != null) onPicked(picked);
+        settled = false;
+        Sfx.Play(SfxId.Overwind);
+        yield return GameManager.SwapScreen(() =>
+        {
+            Clear();
+            root.gameObject.SetActive(false);
+            IsOpen = false;
+            if (onPicked != null) onPicked(picked);
+        });
+    }
+
+    // ─────────────────────────── 챕터를 넘긴 뒤 받은 것 ───────────────────────────
+
+    /// <summary>회복한 체력과 덱에 들어온 태엽판을 보여 준다 (이미 받았고 저장도 됐다). [계속]을 누르면 막 뒤에서 onDone</summary>
+    public static void ShowRewards(string title, int grown, int healed, List<CardData> cards, Action onDone)
+    {
+        if (instance == null) instance = Create();
+        instance.StartCoroutine(instance.RewardRoutine(title, grown, healed, cards, onDone));
+    }
+
+    private IEnumerator RewardRoutine(string title, int grown, int healed, List<CardData> cards, Action onDone)
+    {
+        // IsOpen은 켜지 않는다: 그 값을 보고 뜨는 지도 설명이 여기서 먼저 나오지 않게
+        root.gameObject.SetActive(true);
+        SetMapMode(false);
+        settled = true;
+
+        titleText.text = title;
+        List<string> lines = new List<string>();
+        if (grown > 0) lines.Add($"<color={UITheme.HexGood}>최대 체력 +{grown}</color>");
+        if (healed > 0) lines.Add($"<color={UITheme.HexGood}>체력 +{healed}</color>");
+        if (cards.Count > 0) lines.Add($"태엽판 {cards.Count}장이 덱에 들어왔다");
+        bodyText.text = string.Join("\n", lines);
+        foreach (CardData c in cards) CardTile(c, null);
+        Sfx.Play(healed > 0 ? SfxId.Heal : SfxId.CardPick);
+
+        bool done = false;
+        AddButton("계속", true, () => done = true);
+        autoAction = () => done = true;
+        while (!done) yield return null;
+
+        settled = false;
+        yield return GameManager.SwapScreen(() =>
+        {
+            Clear();
+            root.gameObject.SetActive(false);
+            if (onDone != null) onDone();
+        });
     }
 
     public static void AutoPick()
     {
-        if (instance == null || !IsOpen || instance.autoAction == null) return;
+        if (instance == null || !instance.root.gameObject.activeSelf || instance.autoAction == null) return;
         Action a = instance.autoAction;
         instance.autoAction = null;
         a();
     }
 
-    private IEnumerator Walk(int rowCount, BattleStageData stage, string bossName, Action onDone, int resumeSeed, List<int> resumePath)
+    private IEnumerator Walk(int rowCount, BattleStageData stage, string bossName, Action onDone, int resumeSeed, List<int> resumePath, List<string> resumeSeen)
     {
         IsOpen = true;
         fightStage = stage;
         current = null;
         seenEvents.Clear();
+        if (resumeSeen != null) seenEvents.UnionWith(resumeSeen);
         root.gameObject.SetActive(true);
 
         // 지도는 씨앗 하나로 정해진다 — 씨앗을 저장해 두면 이어할 때 똑같은 지도가 나온다 (다른 무작위에는 영향 없게 되돌린다)
@@ -219,7 +274,7 @@ public class RouteScreen : MonoBehaviour
         while (true)
         {
             // 여기가 이어하기 지점: 지금까지 마친 칸과 그 결과(덱 · 체력 · 부품)를 저장한다
-            if (GameManager.Instance != null) GameManager.Instance.SaveRouteCheckpoint(mapSeed, walked);
+            if (GameManager.Instance != null) GameManager.Instance.SaveRouteCheckpoint(mapSeed, walked, seenEvents);
 
             // 지도에서 다음 칸 고르기
             MapNode chosen = null;
@@ -283,10 +338,14 @@ public class RouteScreen : MonoBehaviour
             }
         }
 
-        Clear();
-        root.gameObject.SetActive(false);
-        IsOpen = false;
-        if (onDone != null) onDone();
+        Sfx.Play(SfxId.Boss);
+        yield return GameManager.SwapScreen(() =>
+        {
+            Clear();
+            root.gameObject.SetActive(false);
+            IsOpen = false;
+            if (onDone != null) onDone();
+        });
     }
 
     // ─────────────────────────── 협동: 함께 고르기 ───────────────────────────
@@ -751,7 +810,8 @@ public class RouteScreen : MonoBehaviour
         root.gameObject.SetActive(true);
         if (temporary) Destroy(stage);
 
-        if (elite) yield return PickNewCard("강적을 쓰러뜨렸다", "쓰러진 적의 품에서 젖지 않은 태엽판이 나온다. 한 장을 챙긴다.");
+        if (elite) yield return PickNewCard("강적을 쓰러뜨렸다", "쓰러진 적의 품에서 젖지 않은 태엽판이 나온다. 한 장을 챙긴다.", true);
+        else yield return PickNewCard("싸움이 끝났다", "챙길 태엽판을 고른다.");
     }
 
     /// <summary>이 챕터 지도의 전투 배경 하나 (방금 본 배경은 되도록 피한다). 목록이 비었으면 null = 무대 배경 그대로</summary>
@@ -791,6 +851,7 @@ public class RouteScreen : MonoBehaviour
             if (choice == 1)
             {
                 int healed = p != null ? p.Heal(amount) : 0;
+                Sfx.Play(SfxId.Heal);
                 yield return Message(title, "젖은 외투를 벗어 말리고, 가로등 불빛 아래서 잠시 눈을 붙인다.\n\n" +
                                             $"<color={UITheme.HexGood}>체력 +{healed}</color>");
                 yield break;
@@ -816,7 +877,8 @@ public class RouteScreen : MonoBehaviour
         if (picked == null) yield break;
 
         Deck.Remove(picked);
-        yield return Message(title, $"[{picked.data.cardName}]을(를) 덱에서 뺐다.\n\n<color={UITheme.HexMuted}>덱 {Deck.Count}장</color>");
+        Sfx.Play(SfxId.Break, 0.7f);
+        yield return Message(title, $"{Josa.Eul($"[{picked.data.cardName}]")} 덱에서 뺐다.\n\n<color={UITheme.HexMuted}>덱 {Deck.Count}장</color>");
     }
 
     private IEnumerator Treasure()
@@ -827,7 +889,7 @@ public class RouteScreen : MonoBehaviour
     private IEnumerator Event()
     {
         List<RouteEvent> events = Events().FindAll(e => e.available == null || e.available());
-        // 이번 지도에서 이미 본 이벤트는 되도록 다시 나오지 않게 (다 봤으면 처음부터)
+        // 이번 판에서 이미 본 이벤트는 되도록 다시 나오지 않게 (다 봤으면 처음부터)
         List<RouteEvent> fresh = events.FindAll(e => !seenEvents.Contains(e.title));
         if (fresh.Count == 0) { seenEvents.Clear(); fresh = events; }
         RouteEvent ev = fresh[UnityEngine.Random.Range(0, fresh.Count)];
@@ -1092,7 +1154,7 @@ public class RouteScreen : MonoBehaviour
         RouteEvent shadow = new RouteEvent
         {
             title = "웅덩이 속 그림자",
-            body = "웅덩이에 비친 내 그림자가 혼자 일어선다. 내 태엽판을 그대로 흉내 내며 칼끝을 겨눈다.",
+            body = "웅덩이에 비친 내 그림자가 혼자 일어선다. 그림자는 낯선 모습으로 일그러지더니 칼끝을 겨눈다.",
         };
         shadow.options.Add(new EventOption
         {
@@ -1138,18 +1200,19 @@ public class RouteScreen : MonoBehaviour
     private IEnumerator HealBy(int amount, string text)
     {
         int healed = Player != null ? Player.Heal(amount) : 0;
+        Sfx.Play(SfxId.Heal);
         yield return Message(titleText.text, $"{text}\n\n<color={UITheme.HexGood}>체력 +{healed}</color>");
     }
 
     private IEnumerator GainRandomCard(int hpCost, string text)
     {
         LoseHp(hpCost);
-        List<CardData> pool = GameManager.Instance.RouteCardPool();
+        List<CardData> pool = RewardPool();
         if (pool.Count == 0) { yield return Message(titleText.text, text); yield break; }
 
-        CardData card = pool[UnityEngine.Random.Range(0, pool.Count)];
+        CardData card = TakeByOdds(pool, CommonOdds);
         GameManager.Instance.AddCard(card);
-        yield return Message(titleText.text, $"{text}\n\n<color={UITheme.HexBad}>체력 -{hpCost}</color>   ·   <color={UITheme.HexBrass}>[{card.cardName}] 획득</color>");
+        yield return Message(titleText.text, $"{text}\n\n<color={UITheme.HexBad}>체력 -{hpCost}</color>   <color={UITheme.HexBrass}>[{card.cardName}] 획득</color>");
     }
 
     private IEnumerator KickVending()
@@ -1173,7 +1236,8 @@ public class RouteScreen : MonoBehaviour
 
         int lost = LoseHp(4);
         Deck.Add(new DeckEntry(picked.data, picked.absorbed, picked.corruption, picked.sourceName));
-        yield return Message("물에 비친 시계", $"[{picked.data.cardName}]이(가) 한 장 더 생겼다.\n\n<color={UITheme.HexBad}>체력 -{lost}</color>   ·   <color={UITheme.HexMuted}>덱 {Deck.Count}장</color>");
+        Sfx.Play(SfxId.CardPlace);
+        yield return Message("물에 비친 시계", $"{Josa.I($"[{picked.data.cardName}]")} 한 장 더 생겼다.\n\n<color={UITheme.HexBad}>체력 -{lost}</color>   <color={UITheme.HexMuted}>덱 {Deck.Count}장</color>");
     }
 
     private IEnumerator Purify()
@@ -1184,6 +1248,7 @@ public class RouteScreen : MonoBehaviour
 
         picked.absorbed = false;
         picked.corruption = 0;
+        Sfx.Play(SfxId.Buff);
         yield return Message(titleText.text, $"[{picked.data.cardName}]의 ❖ 표식이 지워졌다. 이제 온전히 내 것이다.");   // 여러 이벤트가 같이 쓴다
     }
 
@@ -1202,7 +1267,7 @@ public class RouteScreen : MonoBehaviour
         CardData card = pool[UnityEngine.Random.Range(0, pool.Count)];
         GameManager.Instance.AddCard(card);
         yield return Message(titleText.text, "손끝이 붉게 물든다. 웅덩이 바닥에서 녹이 잔뜩 슨 태엽판 한 장을 건져 낸다.\n\n" +
-                                             $"<color={UITheme.HexBad}>체력 -{lost}</color>   ·   <color={UITheme.HexBrass}>[{card.cardName}] 획득</color>");
+                                             $"<color={UITheme.HexBad}>체력 -{lost}</color>   <color={UITheme.HexBrass}>[{card.cardName}] 획득</color>");
     }
 
     private IEnumerator RobOfferingBox()
@@ -1214,7 +1279,8 @@ public class RouteScreen : MonoBehaviour
     private IEnumerator GainMaxHp(int amount, string text)
     {
         if (Player != null) Player.ChangeMaxHp(amount);
-        yield return Message(titleText.text, $"{text}\n\n<color={UITheme.HexGood}>최대 체력 +{amount}</color>   ·   " +
+        Sfx.Play(SfxId.Heal);
+        yield return Message(titleText.text, $"{text}\n\n<color={UITheme.HexGood}>최대 체력 +{amount}</color>   " +
                                              $"<color={UITheme.HexMuted}>체력 {Player.Hp}/{Player.MaxHp}</color>");
     }
 
@@ -1255,7 +1321,7 @@ public class RouteScreen : MonoBehaviour
         if (given == null) yield break;
 
         Deck.Remove(given);
-        yield return PickNewCard(titleText.text, $"인형이 [{given.data.cardName}]을(를) 품에 안고 꾸벅 인사한다.\n그리고 무대 뒤에서 태엽판 몇 장을 꺼내 펼쳐 보인다.");
+        yield return PickNewCard(titleText.text, $"인형이 {Josa.Eul($"[{given.data.cardName}]")} 품에 안고 꾸벅 인사한다.\n그리고 무대 뒤에서 태엽판 몇 장을 꺼내 펼쳐 보인다.");
     }
 
     private IEnumerator ScaleTrade()
@@ -1332,12 +1398,55 @@ public class RouteScreen : MonoBehaviour
         return RunItems.All.FindAll(i => !GameManager.Instance.OwnedItems.Contains(i));
     }
 
-    private static string ItemLine()
+    /// <summary>황동색 [이름] + 조사(을/를). 색 태그가 이름 뒤에 붙으면 받침을 못 읽으니 조사만 따로 붙인다</summary>
+    private static string Named(string name)
     {
-        List<RunItem> items = GameManager.Instance.OwnedItems;
-        if (items.Count == 0) return "";
-        List<string> names = items.ConvertAll(i => i.name);
-        return $"\n<size=18><color={UITheme.HexBrass}>부품</color>  {string.Join(", ", names)}</size>";
+        return $"<color={UITheme.HexBrass}>[{name}]</color>{Josa.Eul(name).Substring(name.Length)}";
+    }
+
+    /// <summary>가진 부품을 오른쪽 위에 문양으로 늘어놓는다. 올리면 이름과 효과가 바로 아래에 뜬다</summary>
+    private void RefreshItems()
+    {
+        List<RunItem> items = GameManager.Instance != null ? GameManager.Instance.OwnedItems : null;
+        int count = items != null ? items.Count : 0;
+        itemGrid.anchoredPosition = new Vector2(-UITheme.S6, -84f - statusText.preferredHeight - UITheme.S3);
+        if (count == shownItems) return;
+        shownItems = count;
+        HideItem(null);
+        for (int i = itemGrid.childCount - 1; i >= 0; i--) Destroy(itemGrid.GetChild(i).gameObject);
+        for (int i = 0; i < count; i++)
+        {
+            RectTransform rt = UIBuilder.Rect("Item", itemGrid);
+            Image img = rt.gameObject.AddComponent<Image>();
+            img.sprite = RouteIcons.Get(string.IsNullOrEmpty(items[i].icon) ? IconPainter.Gear : items[i].icon);
+            img.color = UITheme.Brass;
+            img.preserveAspect = true;
+            img.raycastTarget = true;
+            rt.gameObject.AddComponent<RouteItemHover>().Setup(this, items[i]);
+        }
+    }
+
+    private RectTransform itemGrid, itemTip;
+    private Text itemTipText;
+    private RunItem hoveredItem;
+    private int shownItems = -1;
+
+    public void ShowItem(RunItem item)
+    {
+        hoveredItem = item;
+        itemTipText.text = $"<b><color={UITheme.HexBrass}>{item.name}</color></b>\n{item.description}";
+        itemTip.sizeDelta = new Vector2(itemTip.sizeDelta.x, itemTipText.preferredHeight + UITheme.S4 * 2f);
+        float rows = Mathf.Ceil(shownItems / 10f);
+        itemTip.anchoredPosition = itemGrid.anchoredPosition - new Vector2(0f, rows * 42f + UITheme.S2);
+        itemTip.gameObject.SetActive(true);
+    }
+
+    /// <summary>item = null이면 무엇이 떠 있든 닫는다</summary>
+    public void HideItem(RunItem item)
+    {
+        if (item != null && hoveredItem != item) return;
+        hoveredItem = null;
+        itemTip.gameObject.SetActive(false);
     }
 
     private IEnumerator RaidStorehouse()
@@ -1382,8 +1491,8 @@ public class RouteScreen : MonoBehaviour
         {
             GameManager.Instance.GainItem(picked);
             Sfx.Play(SfxId.Treasure, 1f, 0f);
-            yield return Message(title, $"<color={UITheme.HexBrass}>[{picked.name}]</color>을(를) 몸에 달았다.\n\n{picked.description}\n\n" +
-                                        $"<color={UITheme.HexMuted}>체력 {Player.Hp}/{Player.MaxHp}</color>   ·   <color={UITheme.HexKi}>최대 기력 {GameManager.Instance.MaxKi}</color>");
+            yield return Message(title, $"{Named(picked.name)} 몸에 달았다.\n\n{picked.description}\n\n" +
+                                        $"<color={UITheme.HexMuted}>체력 {Player.Hp}/{Player.MaxHp}</color>   <color={UITheme.HexKi}>최대 기력 {GameManager.Instance.MaxKi}</color>");
         }
     }
 
@@ -1411,6 +1520,7 @@ public class RouteScreen : MonoBehaviour
         Button b = frame.gameObject.AddComponent<Button>();
         b.targetGraphic = frame;
         HoverColors(b);
+        UIButtonFeel.Ensure(b);
         b.onClick.AddListener(() => onClick());
 
         Text n = UIBuilder.Label("Name", frame.transform, title, 28, UITheme.Brass, TextAnchor.MiddleCenter);
@@ -1424,15 +1534,45 @@ public class RouteScreen : MonoBehaviour
     }
 
     /// <summary>새 태엽판 3장 중 1장 (건너뛸 수 있음)</summary>
-    private IEnumerator PickNewCard(string title, string body)
+    // 보상에 나오는 비율 (고철 · 수제 · 정밀 · 걸작 · 금단). 강적은 정밀부터
+    private static readonly int[] CommonOdds = { 3, 3, 2, 1, 1 }, EliteOdds = { 0, 0, 3, 2, 1 };
+
+    /// <summary>등급 비율대로 후보 하나를 꺼낸다 (pool에서 빠진다). 그 비율로 나올 것이 없으면 null</summary>
+    private static CardData TakeByOdds(List<CardData> pool, int[] odds)
     {
-        List<CardData> pool = GameManager.Instance.RouteCardPool();
+        int total = 0;
+        foreach (CardData c in pool) total += odds[Mathf.Clamp((int)c.rarity, 0, odds.Length - 1)];
+        if (total <= 0) return null;
+        int roll = UnityEngine.Random.Range(0, total);
+        foreach (CardData c in pool)
+        {
+            roll -= odds[Mathf.Clamp((int)c.rarity, 0, odds.Length - 1)];
+            if (roll >= 0) continue;
+            pool.Remove(c);
+            return c;
+        }
+        return null;
+    }
+
+    /// <summary>보상 후보: 지금 최대 기력으로 아예 쓸 수 없는 태엽판은 뺀다 (물로 값을 치르는 캐릭터는 그대로)</summary>
+    private static List<CardData> RewardPool()
+    {
+        GameManager gm = GameManager.Instance;
+        List<CardData> all = gm.RouteCardPool();
+        if (gm.Character != null && gm.Character.usesWater) return all;
+        List<CardData> usable = all.FindAll(c => c.cost <= gm.MaxKi);
+        return usable.Count > 0 ? usable : all;
+    }
+
+    private IEnumerator PickNewCard(string title, string body, bool elite = false)
+    {
+        List<CardData> pool = RewardPool();
         List<CardData> offer = new List<CardData>();
         while (offer.Count < 3 && pool.Count > 0)
         {
-            int i = UnityEngine.Random.Range(0, pool.Count);
-            offer.Add(pool[i]);
-            pool.RemoveAt(i);
+            CardData next = TakeByOdds(pool, elite ? EliteOdds : CommonOdds);
+            if (next == null) break;
+            offer.Add(next);
         }
 
         CardData picked = null;
@@ -1452,7 +1592,8 @@ public class RouteScreen : MonoBehaviour
         if (picked != null)
         {
             GameManager.Instance.AddCard(picked);
-            yield return Message(title, $"<color={UITheme.HexBrass}>[{picked.cardName}]</color>을(를) 덱에 넣었다.\n\n<color={UITheme.HexMuted}>덱 {Deck.Count}장</color>");
+            Sfx.Play(SfxId.CardPick);
+            yield return Message(title, $"{Named(picked.cardName)} 덱에 넣었다.\n\n<color={UITheme.HexMuted}>덱 {Deck.Count}장</color>");
         }
     }
 
@@ -1468,18 +1609,19 @@ public class RouteScreen : MonoBehaviour
         Unit p = Player;
         if (p == null) return 0;
         int lost = Mathf.Min(amount, p.Hp - 1);
-        if (lost > 0) p.TakeDamage(lost);
+        if (lost > 0) { p.TakeDamage(lost); Sfx.Play(SfxId.HitBlunt, 0.6f); }
         return Mathf.Max(0, lost);
     }
 
     void Update()
     {
-        if (!IsOpen) return;
+        if (!root.gameObject.activeSelf) return;
         Unit p = Player;
         int deck = GameManager.Instance != null && GameManager.Instance.OwnedDeck != null ? Deck.Count : 0;
         statusText.text = p != null
-            ? $"{p.unitName}   <color={UITheme.HexGood}>체력 {p.Hp} / {p.MaxHp}</color>\n<color={UITheme.HexKi}>최대 기력 {GameManager.Instance.MaxKi}</color>   태엽판 {deck}장" + ItemLine()
+            ? $"{p.unitName}   <color={UITheme.HexGood}>체력 {p.Hp} / {p.MaxHp}</color>\n<color={UITheme.HexKi}>최대 기력 {GameManager.Instance.MaxKi}</color>   태엽판 {deck}장"
             : $"태엽판 {deck}장";
+        RefreshItems();
 
         if (!mapLayer.gameObject.activeSelf) return;
         mapSub.text = statusTitle;
@@ -1534,6 +1676,7 @@ public class RouteScreen : MonoBehaviour
         buttonRow.anchoredPosition = new Vector2(0f, 80f);
     }
 
+    /// <summary>onClick = null이면 고르는 것이 아니라 보여 주기만 한다</summary>
     private void CardTile(CardData card, Action onClick)
     {
         Image frame = UIBuilder.Panel("Card " + card.cardName, choiceRow, UITheme.InkSolid, false);
@@ -1541,10 +1684,14 @@ public class RouteScreen : MonoBehaviour
         frame.raycastTarget = true;
         Color rarity = DiceInfo.RarityColor(card.rarity);
         UITheme.Border(frame, UITheme.Alpha(rarity, 0.8f));
-        Button b = frame.gameObject.AddComponent<Button>();
-        b.targetGraphic = frame;
-        HoverColors(b);
-        b.onClick.AddListener(() => onClick());
+        if (onClick != null)
+        {
+            Button b = frame.gameObject.AddComponent<Button>();
+            b.targetGraphic = frame;
+            HoverColors(b);
+            SoundOnly(b);
+            b.onClick.AddListener(() => onClick());
+        }
 
         string rarityHex = "#" + ColorUtility.ToHtmlStringRGB(rarity);
         string text =
@@ -1569,6 +1716,7 @@ public class RouteScreen : MonoBehaviour
         Button b = tile.gameObject.AddComponent<Button>();
         b.targetGraphic = tile;
         HoverColors(b);
+        SoundOnly(b);
         b.onClick.AddListener(() => onClick());
 
         Color stripe = e.absorbed ? UITheme.Absorb : DiceInfo.RarityColor(e.data.rarity);
@@ -1576,9 +1724,9 @@ public class RouteScreen : MonoBehaviour
         band.raycastTarget = false;
         UIBuilder.Place(band.rectTransform, Vector2.zero, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(8f, 0f), new Vector2(4f, -16f));
 
-        string name = e.absorbed ? $"<color={UITheme.HexAbsorb}>❖ {e.data.cardName}</color>  <size=14><color={UITheme.HexAbsorb}>뒤틀림 {e.corruption}</color></size>" : e.data.cardName;
+        string name = e.absorbed ? $"<color={UITheme.HexAbsorb}>❖ {e.data.cardName}</color>  <size=18><color={UITheme.HexAbsorb}>뒤틀림 {e.corruption}</color></size>" : e.data.cardName;
         Text t = UIBuilder.Label("Text", tile.transform,
-            $"<b>{name}</b>\n<size=15><color={UITheme.HexKi}>기력 {e.data.cost}</color>  {DiceInfo.Summary(e.data)}</size>",
+            $"<b>{name}</b>\n<size=18><color={UITheme.HexKi}>기력 {e.data.cost}</color>  {DiceInfo.Summary(e.data)}</size>",
             19, UITheme.TextMain, TextAnchor.MiddleLeft);
         UIBuilder.Stretch(t.rectTransform);
         t.rectTransform.offsetMin = new Vector2(20f, 8f);
@@ -1601,6 +1749,14 @@ public class RouteScreen : MonoBehaviour
         b.interactable = interactable;
         b.onClick.AddListener(() => onClick());
         return b;
+    }
+
+    /// <summary>올림 · 누름 소리만 붙인다 (크기는 CardHover가 바꾸니 둘이 다투지 않게)</summary>
+    private static void SoundOnly(Button b)
+    {
+        UIButtonFeel.Ensure(b);
+        UIButtonFeel feel = b.GetComponent<UIButtonFeel>();
+        if (feel != null) feel.hoverScale = feel.pressScale = 1f;
     }
 
     private static void HoverColors(Button b)
@@ -1634,7 +1790,7 @@ public class RouteScreen : MonoBehaviour
         CanvasScaler scaler = go.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         UIScale.Limit(scaler, UIScale.FullScreenMax);   // 화면을 꽉 채우는 배치라 더 키우면 잘린다
         go.AddComponent<GraphicRaycaster>();
 
@@ -1655,7 +1811,16 @@ public class RouteScreen : MonoBehaviour
         UIBuilder.Place(screen.subText.rectTransform, center, center, center, new Vector2(0f, 344f), new Vector2(1200f, 36f));
 
         screen.statusText = UIBuilder.Label("Status", dim.transform, "", 22, UITheme.TextMain, TextAnchor.UpperRight);
-        UIBuilder.Place(screen.statusText.rectTransform, Vector2.one, Vector2.one, Vector2.one, new Vector2(-UITheme.S6, -84f), new Vector2(440f, 180f));   // 메뉴 버튼 바로 아래, 지도판 오른쪽 빈자리
+        UIBuilder.Place(screen.statusText.rectTransform, Vector2.one, Vector2.one, Vector2.one, new Vector2(-UITheme.S6, -84f), new Vector2(440f, 72f));   // 메뉴 버튼 바로 아래, 지도판 오른쪽 빈자리
+        UIPrefs.BindText(screen.statusText, 22);
+
+        // 가진 부품: 상태 줄 아래에 문양으로 (자리는 RefreshItems가 상태 줄 높이에 맞춘다)
+        screen.itemGrid = UIBuilder.Rect("Items", dim.transform);
+        UIBuilder.Place(screen.itemGrid, Vector2.one, Vector2.one, Vector2.one, new Vector2(-UITheme.S6, -156f), new Vector2(414f, 168f));
+        GridLayoutGroup parts = screen.itemGrid.gameObject.AddComponent<GridLayoutGroup>();
+        parts.cellSize = new Vector2(36f, 36f);
+        parts.spacing = new Vector2(6f, 6f);
+        parts.childAlignment = TextAnchor.UpperRight;
 
         screen.bodyText = UIBuilder.Label("Body", dim.transform, "", 25, UITheme.TextMain, TextAnchor.MiddleCenter);
         screen.bodyText.lineSpacing = 1.2f;
@@ -1677,7 +1842,7 @@ public class RouteScreen : MonoBehaviour
         screen.gridContent.pivot = new Vector2(0.5f, 1f);
         screen.gridContent.sizeDelta = Vector2.zero;
         GridLayoutGroup grid = screen.gridContent.gameObject.AddComponent<GridLayoutGroup>();
-        grid.cellSize = new Vector2(292f, 84f);
+        grid.cellSize = new Vector2(292f, 108f);   // 주사위가 많은 태엽판은 둘째 줄이 두 줄이 된다
         grid.spacing = new Vector2(16f, 16f);
         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
         grid.constraintCount = 5;
@@ -1696,6 +1861,16 @@ public class RouteScreen : MonoBehaviour
         RowLayout(screen.buttonRow, 24f);
 
         BuildMapLayer(screen, dim.rectTransform);
+
+        // 부품 설명: 지도와 범례 위에 뜬다 (공용 설명 상자는 이 화면보다 아래에 그려진다)
+        Image tip = UIBuilder.Panel("ItemTip", dim.transform, UITheme.Window);
+        tip.raycastTarget = false;
+        screen.itemTip = tip.rectTransform;
+        UIBuilder.Place(screen.itemTip, Vector2.one, Vector2.one, Vector2.one, new Vector2(-UITheme.S6, -200f), new Vector2(414f, 96f));
+        screen.itemTipText = UIBuilder.Label("Text", tip.transform, "", 20, UITheme.TextMain, TextAnchor.UpperLeft);
+        UIBuilder.Stretch(screen.itemTipText.rectTransform, UITheme.S4);
+        UIPrefs.BindText(screen.itemTipText, 20);
+        tip.gameObject.SetActive(false);
 
         // 지도 ↔ 사건 화면이 바뀔 때 툭 튀지 않고 빠르게 스며 나온다
         UIPop.Ensure(screen.mapLayer.gameObject, 1f, 0.15f);
@@ -1760,6 +1935,19 @@ public class RouteScreen : MonoBehaviour
     }
 }
 
+/// <summary>가진 부품의 문양에 마우스를 올리면 이름과 효과를 띄운다</summary>
+public class RouteItemHover : MonoBehaviour, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.IPointerExitHandler
+{
+    private RouteScreen screen;
+    private RunItem item;
+
+    public void Setup(RouteScreen screen, RunItem item) { this.screen = screen; this.item = item; }
+
+    public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData e) { if (screen != null) screen.ShowItem(item); }
+
+    public void OnPointerExit(UnityEngine.EventSystems.PointerEventData e) { if (screen != null) screen.HideItem(item); }
+}
+
 /// <summary>지도 칸에 마우스를 올리면 RouteScreen 아래 설명 줄에 이름/설명을 띄운다</summary>
 public class RouteNodeHover : MonoBehaviour, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.IPointerExitHandler
 {
@@ -1773,7 +1961,13 @@ public class RouteNodeHover : MonoBehaviour, UnityEngine.EventSystems.IPointerEn
         this.desc = desc;
     }
 
-    public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData e) { if (screen != null) screen.ShowHover(title, desc, transform); }
+    public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData e)
+    {
+        if (screen == null) return;
+        screen.ShowHover(title, desc, transform);
+        Button b = GetComponent<Button>();
+        if (b != null && b.interactable) Sfx.Play(SfxId.Hover);   // 갈 수 있는 칸만 소리가 난다
+    }
 
     public void OnPointerExit(UnityEngine.EventSystems.PointerEventData e) { if (screen != null) screen.HideHover(title, transform); }
 }
