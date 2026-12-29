@@ -29,6 +29,10 @@ public static class UpdateHistory
     /// <summary>새것부터</summary>
     public static readonly List<Entry> All = new List<Entry>
     {
+        new Entry("1.0.25", "2026.12.29", "숨 고르고 다시",
+            "쓰러진 뒤 다시 도전하면 체력을 절반까지, 장의 큰 싸움이면 가득 채우고 시작한다",
+            "이야기에서 만난 상대가 전투에서도 제 이름으로 나온다"),
+
         new Entry("1.0.24", "2026.12.29", "다시 도전",
             "스토리에서 쓰러지면 그 전투 앞에서 다시 하거나 처음부터 시작할 수 있다",
             "시작 화면으로 나가도 저장이 남아 [이어하기]로 돌아온다",

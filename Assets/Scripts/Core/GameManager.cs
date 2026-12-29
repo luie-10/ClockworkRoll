@@ -49,6 +49,9 @@ public class GameManager : MonoBehaviour
     [Tooltip("챕터 전투(보스)를 이기면 최대 체력의 이만큼 회복 (0 = 회복 없음). 갈래길 위의 전투에는 적용되지 않는다")]
     [Range(0f, 1f)]
     public float chapterClearHealRatio = 0.5f;
+    [Tooltip("스토리의 갈래길 전투에서 쓰러지면 저장된 체력을 적어도 최대 체력의 이만큼으로 (다시 도전할 때 이길 틈이 있게). 챕터의 큰 싸움에서 쓰러지면 가득 채운다")]
+    [Range(0f, 1f)]
+    public float defeatHealRatio = 0.5f;
     [Tooltip("큰 싸움(챕터 보스, 무한 모드 회차 보스)을 넘길 때마다 최대 체력 +. 뒤로 갈수록 적만 강해지지 않게")]
     public int bossMaxHpGain = 8;
 
@@ -561,6 +564,14 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    /// <summary>지금이 이 장의 큰 싸움이고, 그 앞 대사에서 이 이름이 말을 했다</summary>
+    public bool SpokeInStory(string speaker)
+    {
+        if (IsEndless || IsTestBattle || MultiSession.Active || routeBattleWon != null || ChapterIndex < 0 || ChapterIndex >= chapters.Count) return false;
+        ChapterData chapter = chapters[ChapterIndex];
+        return chapter != null && chapter.introLines != null && chapter.introLines.Exists(l => l != null && l.speaker == speaker);
+    }
+
     /// <summary>앞으로 남은 첫 전투 챕터 (없으면 null) — 지도 꼭대기의 목적지</summary>
     private ChapterData NextBattleChapter()
     {
@@ -668,7 +679,15 @@ public class GameManager : MonoBehaviour
             EndEndlessRun();
             return;
         }
-        // 스토리의 저장은 남긴다: 결과 화면에서 [다시 도전]과 [처음부터]를 고른다 (GameStatePanel)
+        // 스토리의 저장은 남긴다: 결과 화면에서 [다시 도전]과 [처음부터]를 고른다 (GameStatePanel).
+        // 다 죽어 가는 채로 저장됐으면 다시 해도 또 진다 (자동 점검: 체력 25% 아래로 들어간 전투 31번 중 28번 짐, 60% 위로 들어간 39번은 모두 이김)
+        SaveData save = MultiSession.Active ? null : StorySave(out _);
+        int least = save != null ? Mathf.CeilToInt(save.maxHp * (routeBattleWon != null ? defeatHealRatio : 1f)) : 0;
+        if (save != null && save.hp < least)
+        {
+            save.hp = least;
+            SaveSystem.Write(save);
+        }
         Debug.Log("패배했습니다. RetryStory()는 저장해 둔 곳부터, RestartScene()은 처음부터");
     }
 

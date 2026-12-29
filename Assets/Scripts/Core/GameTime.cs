@@ -17,6 +17,13 @@ public static class GameTime
     private static bool hurry;
     private static float speed = -1f;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    /// <summary>자동 점검용 빨리 감기 (AutoStoryRun). 출시 빌드에서는 늘 1배</summary>
+    public static float TestRate = 1f;
+#else
+    private const float TestRate = 1f;
+#endif
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Boot() { speed = -1f; Reset(); }
 
@@ -51,7 +58,7 @@ public static class GameTime
     public static bool Hurry { get { return hurry; } set { if (hurry == value) return; hurry = value; Apply(); } }
 
     /// <summary>지금 실제로 걸린 배속 (멈춤 · 느려짐 제외)</summary>
-    public static float Rate { get { return clockRunning ? Speed * (hurry ? 2f : 1f) : 1f; } }
+    public static float Rate { get { return TestRate * (clockRunning ? Speed * (hurry ? 2f : 1f) : 1f); } }
 
     public static bool Paused { get { return pausers.Count > 0; } }
 

@@ -4339,7 +4339,8 @@ public class BattleManager : MonoBehaviour
                 if (!string.IsNullOrWhiteSpace(n) && !used.Contains(n)) free.Add(n);
             }
         }
-        string name = free.Count > 0 ? free[BattleRng.Range(0, free.Count)] : data.enemyName;
+        bool known = GameManager.Instance != null && GameManager.Instance.SpokeInStory(data.enemyName);   // 방금 말을 나눈 상대는 제 이름으로
+        string name = free.Count > 0 && !known ? free[BattleRng.Range(0, free.Count)] : data.enemyName;
         used.Add(name);
         return name;
     }
