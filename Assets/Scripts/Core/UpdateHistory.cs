@@ -29,6 +29,9 @@ public static class UpdateHistory
     /// <summary>새것부터</summary>
     public static readonly List<Entry> All = new List<Entry>
     {
+        new Entry("1.0.26", "2026.12.29", "금이 간 태엽",
+            "이야기에서 보스에게 지면 그 전투의 적 체력이 10%씩, 30%까지 줄어든다"),
+
         new Entry("1.0.25", "2026.12.29", "숨 고르고 다시",
             "쓰러진 뒤 다시 도전하면 체력을 절반까지, 장의 큰 싸움이면 가득 채우고 시작한다",
             "이야기에서 만난 상대가 전투에서도 제 이름으로 나온다"),

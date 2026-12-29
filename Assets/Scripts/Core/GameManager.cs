@@ -52,6 +52,12 @@ public class GameManager : MonoBehaviour
     [Tooltip("스토리의 갈래길 전투에서 쓰러지면 저장된 체력을 적어도 최대 체력의 이만큼으로 (다시 도전할 때 이길 틈이 있게). 챕터의 큰 싸움에서 쓰러지면 가득 채운다")]
     [Range(0f, 1f)]
     public float defeatHealRatio = 0.5f;
+    [Tooltip("스토리: 같은 챕터의 큰 싸움에서 질 때마다 그 적들의 체력을 이만큼 줄인다 (0 = 줄이지 않음)")]
+    [Range(0f, 0.5f)]
+    public float bossEasePerLoss = 0.1f;
+    [Tooltip("그렇게 줄어드는 한도")]
+    [Range(0f, 0.9f)]
+    public float bossEaseMax = 0.3f;
     [Tooltip("큰 싸움(챕터 보스, 무한 모드 회차 보스)을 넘길 때마다 최대 체력 +. 뒤로 갈수록 적만 강해지지 않게")]
     public int bossMaxHpGain = 8;
 
@@ -357,7 +363,10 @@ public class GameManager : MonoBehaviour
         // 스토리: 챕터마다 적 체력 배율 (초반을 쉽게) — 대전 · 시험 전투에는 걸지 않는다
         else if (!BattleManager.NextDuel && TestStage == null
                  && ChapterIndex >= 0 && ChapterIndex < chapters.Count && chapters[ChapterIndex] != null)
+        {
             BattleManager.NextEnemyHpScale *= Mathf.Max(0.1f, chapters[ChapterIndex].enemyHpScale);
+            if (routeBattleWon == null) BattleManager.NextEnemyHpScale *= 1f - BossEase(BossLosses);
+        }
         if (CoopRun.Active)
         {
             // 협동: 다른 사람의 자리를 세우고, 모두 같은 씨앗으로 같은 전투를 계산한다
@@ -489,6 +498,7 @@ public class GameManager : MonoBehaviour
             Cover(() => { SetState(GameState.Route); back(); });
             return;
         }
+        BossLosses = 0;   // 큰 싸움을 넘었다: 다음 챕터의 보스는 제 체력으로
 
         // 1-2) 챕터의 큰 싸움을 넘겼으면 한숨 돌린다 — 다섯 장을 이어 가려면 장마다 숨 쉴 틈이 있어야 한다
         int healed = 0, grown = 0;
@@ -563,6 +573,12 @@ public class GameManager : MonoBehaviour
             Cover(NextChapter);
         }
     }
+
+    /// <summary>스토리: 지금 챕터의 큰 싸움에서 진 횟수. 이기면 0으로 돌아간다</summary>
+    public int BossLosses { get; private set; }
+
+    /// <summary>큰 싸움에서 losses번 졌을 때 그 적들의 체력이 줄어드는 비율 (0.1 = 10%)</summary>
+    private float BossEase(int losses) { return Mathf.Clamp(bossEasePerLoss * losses, 0f, bossEaseMax); }
 
     /// <summary>지금이 이 장의 큰 싸움이고, 그 앞 대사에서 이 이름이 말을 했다</summary>
     public bool SpokeInStory(string speaker)
@@ -681,11 +697,14 @@ public class GameManager : MonoBehaviour
         }
         // 스토리의 저장은 남긴다: 결과 화면에서 [다시 도전]과 [처음부터]를 고른다 (GameStatePanel).
         // 다 죽어 가는 채로 저장됐으면 다시 해도 또 진다 (자동 점검: 체력 25% 아래로 들어간 전투 31번 중 28번 짐, 60% 위로 들어간 39번은 모두 이김)
+        // 큰 싸움은 체력이 가득해도 덱이 약하면 넘지 못하니, 진 횟수도 적어 두고 그만큼 적의 체력을 줄인다 (BossEase)
+        bool boss = routeBattleWon == null;
+        if (boss) BossLosses++;
         SaveData save = MultiSession.Active ? null : StorySave(out _);
-        int least = save != null ? Mathf.CeilToInt(save.maxHp * (routeBattleWon != null ? defeatHealRatio : 1f)) : 0;
-        if (save != null && save.hp < least)
+        if (save != null)
         {
-            save.hp = least;
+            save.hp = Mathf.Max(save.hp, Mathf.CeilToInt(save.maxHp * (boss ? 1f : defeatHealRatio)));
+            if (boss && !save.onRoute && !save.cleared && save.chapterIndex == ChapterIndex) save.bossLosses = BossLosses;
             SaveSystem.Write(save);
         }
         Debug.Log("패배했습니다. RetryStory()는 저장해 둔 곳부터, RestartScene()은 처음부터");
@@ -771,12 +790,13 @@ public class GameManager : MonoBehaviour
     }
 
     /// <summary>시작 화면의 '이어하기' 아래에 보여 줄 한 줄</summary>
-    private static string DescribeSave(SaveData s)
+    private string DescribeSave(SaveData s)
     {
         string where = string.IsNullOrEmpty(s.chapterTitle) ? $"{s.chapterIndex + 1}번째 장" : s.chapterTitle;
         if (s.onRoute) where += " 뒤 갈래길";
         else if (s.cleared) where += " 돌파";
-        return $"{where}   체력 {s.hp}/{s.maxHp}   태엽판 {s.deck.Count}장";
+        string ease = s.bossLosses > 0 ? $"   보스 체력 -{Mathf.RoundToInt(BossEase(s.bossLosses) * 100f)}%" : "";
+        return $"{where}   체력 {s.hp}/{s.maxHp}   태엽판 {s.deck.Count}장{ease}";
     }
 
     private static string DescribeEndless(EndlessSave s)
@@ -807,7 +827,7 @@ public class GameManager : MonoBehaviour
     private void SaveCheckpoint(bool onRoute, int routeSeed, List<int> routePath, bool cleared = false)
     {
         if (Leaving || IsEndless || playerUnit == null || OwnedDeck == null || ChapterIndex < 0 || ChapterIndex >= chapters.Count) return;
-        SaveData s = new SaveData { onRoute = onRoute, cleared = cleared };
+        SaveData s = new SaveData { onRoute = onRoute, cleared = cleared, bossLosses = onRoute || cleared ? 0 : BossLosses };
         FillSave(s, routeSeed, routePath);
         SaveSystem.Write(s);
     }
@@ -904,6 +924,7 @@ public class GameManager : MonoBehaviour
             return true;
         }
 
+        BossLosses = Mathf.Max(0, s.bossLosses);
         ChapterIndex = s.chapterIndex - 1;   // NextChapter가 하나 올린다
         NextChapter();
         return true;

@@ -305,7 +305,7 @@ public class TitleScreen : MonoBehaviour
             if (!string.IsNullOrEmpty(note))
             {
                 Text n = UIBuilder.Label(id + "Note", bg.transform, note, 20, UITheme.TextMuted, TextAnchor.MiddleLeft);
-                UIBuilder.Place(n.rectTransform, left, left, left, pos + new Vector2(w + UITheme.S6, 0f), new Vector2(560f, h));
+                UIBuilder.Place(n.rectTransform, left, left, left, pos + new Vector2(w + UITheme.S6, 0f), new Vector2(720f, h));
             }
             if (advance) y -= h + gap;
         }

@@ -491,9 +491,9 @@ public class AutoStoryRun : MonoBehaviour
     private void Compare(GameManager gm, SaveData save, string where)
     {
         if (save == null) { Note($"[문제] {where}: 저장이 없다"); return; }
-        string want = $"{save.chapterIndex} {save.hp}/{save.maxHp} 기력 {save.maxKi} 부품 {string.Join("+", save.items.OrderBy(x => x))} 덱 " +
+        string want = $"{save.chapterIndex} 보스에게 {save.bossLosses}번 짐 {save.hp}/{save.maxHp} 기력 {save.maxKi} 부품 {string.Join("+", save.items.OrderBy(x => x))} 덱 " +
                       string.Join("+", save.deck.Select(c => (string.IsNullOrEmpty(c.sourceName) ? c.card : c.sourceName) + c.corruption).OrderBy(x => x));
-        string have = $"{gm.ChapterIndex} {Hp()} 기력 {gm.MaxKi} 부품 {string.Join("+", gm.OwnedItems.Select(i => i.name).OrderBy(x => x))} 덱 " +
+        string have = $"{gm.ChapterIndex} 보스에게 {gm.BossLosses}번 짐 {Hp()} 기력 {gm.MaxKi} 부품 {string.Join("+", gm.OwnedItems.Select(i => i.name).OrderBy(x => x))} 덱 " +
                       string.Join("+", gm.OwnedDeck.Select(e => (string.IsNullOrEmpty(e.sourceName) ? e.data.name : e.sourceName) + e.corruption).OrderBy(x => x));
         if (want != have) Note($"[문제] {where}: 저장과 다르다\n  저장 {want}\n  지금 {have}");
     }

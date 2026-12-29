@@ -28,6 +28,7 @@ public class SaveData
     public int chapterIndex;
     public string chapterTitle;         // 시작 화면에 보여 줄 이름
     public bool cleared;                // true = 이 챕터의 싸움은 이겼다 (보상까지 받았고, 마무리 대사부터 이어진다)
+    public int bossLosses;              // 이 챕터의 큰 싸움에서 진 횟수 (질 때마다 조금 쉬워진다)
 
     public bool onRoute;                // true = 갈래길 지도 위
     public int routeSeed;               // 같은 지도를 다시 만드는 씨앗
