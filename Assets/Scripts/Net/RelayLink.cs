@@ -27,6 +27,9 @@ public sealed class RelayLink : IDisposable
     /// <summary>참가자: 방장과 이어졌다 / 방장: 받을 준비가 됐다</summary>
     public bool Ready { get; private set; }
 
+    /// <summary>Relay가 내 자리를 거두었다 (인터넷이 오래 끊겼다) — 이 연결로는 더 받을 수 없다</summary>
+    public bool Lost { get { return !disposed && driver.IsCreated && driver.GetRelayConnectionStatus() == RelayConnectionStatus.AllocationInvalid; } }
+
     public event Action<int> Connected;
     public event Action<int> Disconnected;
     public event Action<int, string> Received;

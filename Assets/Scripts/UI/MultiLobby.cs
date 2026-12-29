@@ -16,6 +16,9 @@ public class MultiLobby : MonoBehaviour
 
     public static bool IsOpen { get { return instance != null && instance.gameObject.activeSelf; } }
 
+    /// <summary>방을 만드는 중인가</summary>
+    public static bool Busy { get { return instance != null && instance.busy; } }
+
     private GameObject choosePage, roomPage;
     private InputField nameInput, codeInput;
     private Text codeCaption;
@@ -27,8 +30,8 @@ public class MultiLobby : MonoBehaviour
     /// <summary>방을 만들 때 쓸 연결: true = 같은 와이파이, false = 인터넷 서버 (마지막 고른 것을 기억)</summary>
     private static bool ViaLan
     {
-        get { return !HasInternet || PlayerPrefs.GetInt("mp.via.lan", 1) == 1; }
-        set { PlayerPrefs.SetInt("mp.via.lan", value ? 1 : 0); PlayerPrefs.Save(); }
+        get { return !HasInternet || PlayerPrefs.GetInt("mp.room.lan", 0) == 1; }   // 인터넷 방은 같은 와이파이에서도 된다
+        set { PlayerPrefs.SetInt("mp.room.lan", value ? 1 : 0); PlayerPrefs.Save(); }
     }
     private Text chooseStatus;
     private Button[] createButtons = new Button[2];
@@ -64,13 +67,15 @@ public class MultiLobby : MonoBehaviour
         instance.gameObject.SetActive(true);
         instance.Hook(true);
         instance.nameInput.text = Ranking.PlayerName;
+        if (HasInternet) NetClient.WarmUp();
         if (NetClient.InRoom) instance.ShowRoom(); else instance.ShowChoose("");
     }
 
     public static void Close()
     {
         if (instance == null) return;
-        if (NetClient.InRoom && !MultiSession.Active) NetClient.Instance.Leave();
+        // 방을 만드는 중(인터넷은 몇 초 걸린다)에 닫아도 물린다. 두면 화면 없이 방이 열린다
+        if ((NetClient.InRoom || instance.busy) && !MultiSession.Active) NetClient.Ensure().Leave();
         instance.Hook(false);
         instance.gameObject.SetActive(false);
     }
@@ -240,6 +245,11 @@ public class MultiLobby : MonoBehaviour
         {
             case "full": why = "방이 가득 찼다"; break;
             case "started": why = "이미 시작한 방이다"; break;
+            case "version":
+                string host = NetClient.Instance != null ? NetClient.Instance.HostVersion : null;
+                why = "게임 버전이 달라 함께할 수 없다" + (string.IsNullOrEmpty(host) ? "" : $" (방장 {host}, 나 {NetClient.GameVersion})");
+                break;
+            case "relay_lost": why = "인터넷이 끊겨 방이 닫혔다. 방을 다시 만들자"; break;
             case "gone":
             case "no_room": why = "그런 방이 없다. 코드를 다시 확인하자"; break;
             case "host_left": why = "방장이 나갔다"; break;
@@ -353,7 +363,7 @@ public class MultiLobby : MonoBehaviour
             if (!m.connected) { why = m.name + "의 연결이 끊겼다"; return false; }
             if (m.seat != net.Seat && !m.ready) { why = Josa.I(m.name) + " 아직 준비하지 않았다"; return false; }
         }
-        why = net.Mode == NetModes.Adventure && n == 1 ? "혼자서도 떠날 수 있다 · 친구에게 코드를 알려 주자" : "모두 준비됐다";
+        why = net.Mode == NetModes.Adventure && n == 1 ? "친구에게 코드를 알려 주자. 혼자서도 떠날 수 있다" : "모두 준비됐다";
         return true;
     }
 

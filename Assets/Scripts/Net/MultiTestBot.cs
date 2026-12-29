@@ -8,6 +8,7 @@ using UnityEngine;
 ///   -mpauto        판이 시작되면 알아서 논다: 자동 배치 → 시계 진행 · 지도 첫 칸 · 보상 첫 장 · 대전 다시 하기 한 번
 ///   -mphost MODE   시작 화면이 뜨면 그 모드(adventure · duel)의 방을 만든다 (방장)
 ///   -mpdirect      Relay 없이 직접 연결 (같은 컴퓨터 127.0.0.1 · 다른 주소는 -mpaddr IP) — 직접 연결 방 코드는 LOCAL
+///   -mpver X       게임 버전을 속인다 (버전이 다른 사람을 돌려보내는지 시험)
 ///   -mpslot N      같은 컴퓨터에서 여럿을 띄울 때 플레이어 id를 나눈다 (NetClient.MyId)
 /// </summary>
 public class MultiTestBot : MonoBehaviour
@@ -75,6 +76,7 @@ public class MultiTestBot : MonoBehaviour
         // 들어가다 실패했으면 (느린 컴퓨터에서 시간 초과 등) 잠시 뒤 다시
         if (joined && !MultiSession.Active && !NetClient.InRoom)
         {
+            if (MultiLobby.Busy) return;   // 인터넷 방은 만드는 데 몇 초 걸린다
             retryIn -= 0.5f;
             if (retryIn <= 0f) { joined = false; readied = false; retryIn = 5f; Debug.Log("[시험 봇] 다시 들어간다"); }
             return;

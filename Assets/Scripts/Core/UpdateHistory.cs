@@ -29,6 +29,11 @@ public static class UpdateHistory
     /// <summary>새것부터</summary>
     public static readonly List<Entry> All = new List<Entry>
     {
+        new Entry("1.0.27", "2026.12.29", "멀리 있는 친구와",
+            "멀티에서 인터넷으로 방을 연다. 여섯 글자 코드를 알려 주면 멀리 있는 친구도 들어온다",
+            "게임 버전이 서로 다르면 방에 들어갈 때 알려 준다",
+            "인터넷이 끊긴 대기실은 닫고 까닭을 알려 준다"),
+
         new Entry("1.0.26", "2026.12.29", "금이 간 태엽",
             "이야기에서 보스에게 지면 그 전투의 적 체력이 10%씩, 30%까지 줄어든다"),
 

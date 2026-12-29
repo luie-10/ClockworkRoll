@@ -98,6 +98,8 @@ public sealed class LocalRoom
     {
         string id = m.id != null && IdPattern.IsMatch(m.id) ? m.id : null;
         if (id == null) { Reject(conn, "bad_id"); return; }
+        // 버전이 다르면 카드와 적의 수치가 달라 첫 라운드부터 어긋난다
+        if (conn != HostConn && m.ver != NetClient.GameVersion) { Reject(conn, "version"); return; }
         string name = CleanName(m.name);
 
         Member member = members.Find(x => x.id == id);
@@ -203,7 +205,7 @@ public sealed class LocalRoom
 
     private void Reject(int conn, string code)
     {
-        send(conn, "{\"t\":\"error\",\"code\":\"" + code + "\"}");
+        send(conn, "{\"t\":\"error\",\"code\":\"" + code + "\",\"ver\":\"" + NetClient.GameVersion + "\"}");
         if (conn != HostConn) kick(conn);
     }
 

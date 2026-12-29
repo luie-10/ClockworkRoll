@@ -72,7 +72,8 @@ public class NetMessage
     public string host;        // welcome · members: 방장 id
     public NetMember[] members;
     public bool started;
-    public string code;        // error: full · started · bad_id · gone
+    public string code;        // error: full · started · bad_id · version · gone
+    public string ver;         // hello: 내 게임 버전 / error version: 방장의 게임 버전
     public bool ready;         // ready
     public string id;          // hello
     public string name;        // hello

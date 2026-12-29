@@ -131,6 +131,19 @@ public class NetClient : MonoBehaviour
         }
     }
 
+    /// <summary>방에서 견주는 게임 버전 (시험: 개발 빌드의 실행 인자 -mpver로 바꿔 본다)</summary>
+    public static string GameVersion
+    {
+        get
+        {
+            string test = Debug.isDebugBuild ? Arg("-mpver") : null;
+            return test ?? UpdateHistory.Current;
+        }
+    }
+
+    /// <summary>버전이 달라 거절당했을 때 방장의 버전</summary>
+    public string HostVersion { get; private set; }
+
     // ── 방 상태 (welcome · members로 채운다) ──
     public Link Status { get; private set; }
     public string RoomCode { get; private set; }
@@ -149,7 +162,7 @@ public class NetClient : MonoBehaviour
     public event Action RosterChanged;
     /// <summary>연결 상태가 바뀌었다</summary>
     public event Action StatusChanged;
-    /// <summary>들어갈 수 없다 · 방이 끝났다 (full · started · no_room · host_left · no_service · net) — 다시 붙지 않는다</summary>
+    /// <summary>들어갈 수 없다 · 방이 끝났다 (full · started · version · no_room · host_left · relay_lost · no_service · net) — 다시 붙지 않는다</summary>
     public event Action<string> Failed;
 
     // ── 연결 ──
@@ -294,7 +307,7 @@ public class NetClient : MonoBehaviour
 
     private static string Hello()
     {
-        return JsonUtility.ToJson(new NetMessage { t = "hello", id = MyId, name = Ranking.PlayerName });
+        return JsonUtility.ToJson(new NetMessage { t = "hello", id = MyId, name = Ranking.PlayerName, ver = GameVersion });
     }
 
     // ─────────────────────────── 매 프레임 (메인 스레드) ───────────────────────────
@@ -313,6 +326,13 @@ public class NetClient : MonoBehaviour
                 if (kicks[i].Value > t) continue;
                 if (link != null) link.Kick(kicks[i].Key);
                 kicks.RemoveAt(i);
+            }
+            // 중계가 끊긴 방에는 아무도 들어올 수 없다. 시작한 판은 방장 혼자서도 이어 가므로 그대로 둔다
+            if (!room.Started && link != null && link.Lost)
+            {
+                hosting = false;
+                room = null;
+                Fail("relay_lost");
             }
             return;
         }
@@ -365,6 +385,7 @@ public class NetClient : MonoBehaviour
                 Deliver(m);
                 break;
             case "error":
+                HostVersion = m.ver;
                 Fail(m.code);
                 break;
         }
@@ -487,6 +508,19 @@ public class NetClient : MonoBehaviour
     {
         if (servicesTask == null || servicesTask.IsFaulted || servicesTask.IsCanceled) servicesTask = InitServices();
         return servicesTask;
+    }
+
+    /// <summary>인터넷 방에 쓸 로그인을 미리 해 둔다 (대기실을 열 때). 실패해도 방을 만들 때 다시 한다</summary>
+    public static async void WarmUp()
+    {
+        if (Direct) return;
+        float from = Time.realtimeSinceStartup;
+        try
+        {
+            await EnsureServices();
+            Debug.Log($"[멀티] 인터넷 방 로그인 {Time.realtimeSinceStartup - from:0.0}초");
+        }
+        catch (Exception e) { Debug.Log("[멀티] 인터넷 방 로그인을 못 했다: " + e.GetType().Name + ": " + e.Message); }
     }
 
     private static async Task InitServices()
