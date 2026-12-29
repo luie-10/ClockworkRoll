@@ -63,7 +63,7 @@ public class AutoPlayBench : MonoBehaviour
             if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert) Note($"[{type}] {message}\n{stack}");
         };
         TutorialCoach.Suppressed = true;
-        Note($"{SystemInfo.graphicsDeviceName}, {Screen.width}x{Screen.height}, 화질 {GraphicsOptions.Quality}, 권하는 화질 {GraphicsOptions.Recommended}, 그래픽 메모리 {SystemInfo.graphicsMemorySize}, 저장 {SafeFile.Root}");
+        Note($"{SystemInfo.graphicsDeviceName}, {Screen.width}x{Screen.height}, 화질 {GraphicsOptions.Quality}, 권하는 화질 {GraphicsOptions.Recommended}, 수직 동기 {GraphicsOptions.VSync}, 회사 {Application.companyName}, 그래픽 메모리 {SystemInfo.graphicsMemorySize}, 저장 {SafeFile.Root}");
         yield return new WaitUntil(() => TitleScreen.IsOpen && Settled);
         Note($"켜서 제목까지 {Time.realtimeSinceStartup:0.0}초");
         yield return new WaitForSecondsRealtime(1f);

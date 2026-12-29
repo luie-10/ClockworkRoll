@@ -5,6 +5,7 @@ using UnityEngine.UI;
 /// <summary>
 /// 결과 화면: 패배(GameOver) · 스토리 클리어(Clear) · 무한 모드가 끝났을 때.
 ///   제목, 이번 판의 기록(어디까지 · 이긴 전투 · 플레이 시간 · 가장 큰 한 방 · 덱 · 부품), [다시 시작] [시작 화면으로].
+///   스토리에서 쓰러졌고 저장이 있으면 [다시 도전] [처음부터] [시작 화면으로].
 ///   앞 화면에서 연타하던 키와 클릭이 넘어오지 않게 뜨고 나서 0.8초는 아무것도 받지 않는다.
 ///   ← → (Tab)로 버튼을 고르고 Enter로 누른다. Enter는 고른 버튼에만 듣는다.
 /// 항상 켜져 있는 오브젝트에 붙인다. 화면은 전용 Canvas에 코드로 만든다.
@@ -56,7 +57,7 @@ public class GameStatePanel : MonoBehaviour
         string extra = ExtraLine ?? "";
         if (extraText.text != extra) extraText.text = extra;
 
-        if (Time.unscaledTime - shownAt < InputDelay || gm.Leaving) return;
+        if (Time.unscaledTime - shownAt < InputDelay || gm.Leaving || ConfirmBox.IsOpen) return;
         buttonGroup.blocksRaycasts = true;
         if (Input.GetKeyDown(KeyCode.LeftArrow)) Focus(focus - 1);
         else if (Input.GetKeyDown(KeyCode.RightArrow)) Focus(focus + 1);
@@ -109,7 +110,9 @@ public class GameStatePanel : MonoBehaviour
         dim.raycastTarget = true;
 
         bool test = GameManager.IsTestBattle;
+        string retry = gm.RetryInfo;
         List<KeyValuePair<string, string>> rows = test ? new List<KeyValuePair<string, string>>() : Summary(gm, clear);
+        if (retry != null) rows.Add(new KeyValuePair<string, string>("다시 도전할 곳", retry));
 
         // 제목 + 기록 + 버튼을 한 덩어리로 세로 가운데에 (왼쪽 정렬). 높이는 다 쌓은 뒤에 정한다
         const float headH = 88f, rowH = 44f, buttonH = 60f;
@@ -140,13 +143,18 @@ public class GameStatePanel : MonoBehaviour
         y -= 36f + UITheme.S8;
 
         RectTransform bar = UIBuilder.Rect("Buttons", column);
-        UIBuilder.Place(bar, topLeft, topLeft, topLeft, new Vector2(0f, y), new Vector2(720f, buttonH));
+        UIBuilder.Place(bar, topLeft, topLeft, topLeft, new Vector2(0f, y), new Vector2(LabelW + ValueW, buttonH));
         column.sizeDelta = new Vector2(LabelW + ValueW, buttonH - y);
         buttonGroup = bar.gameObject.AddComponent<CanvasGroup>();
         buttonGroup.blocksRaycasts = false;   // InputDelay가 지나면 켠다
         buttons.Clear();
         actions.Clear();
-        if (!MultiSession.Active) AddButton(bar, "다시 시작", gm.RestartScene);   // 멀티 판은 혼자 다시 시작할 수 없다
+        if (retry != null)
+        {
+            AddButton(bar, "다시 도전", gm.RetryStory);
+            AddButton(bar, "처음부터", () => ConfirmBox.Open("이야기를 처음부터 시작한다", $"지금 저장은 더 이어할 수 없게 된다.\n{retry}", "처음부터 시작", gm.RestartScene));
+        }
+        else if (!MultiSession.Active) AddButton(bar, "다시 시작", gm.RestartScene);   // 멀티 판은 혼자 다시 시작할 수 없다
         AddButton(bar, "시작 화면으로", gm.QuitToTitle);
         focus = clear ? buttons.Count - 1 : 0;   // 끝까지 본 사람은 시작 화면이 먼저다
         PaintButtons();

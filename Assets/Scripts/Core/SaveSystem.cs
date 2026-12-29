@@ -69,7 +69,7 @@ public enum SaveState { None, Ready, Unreadable }
 /// <summary>
 /// 저장 파일 읽고 쓰기 (Application.persistentDataPath의 save.json · endless.json).
 /// 저장 시점은 GameManager가 정한다: 챕터가 시작될 때, 챕터의 싸움을 이겼을 때, 갈래길 지도에서 칸 하나를 마칠 때마다.
-/// 패배하거나 끝까지 깨면 지운다. 새로 시작할 때는 지우지 않고 save.prev.json으로 치워 둔다.
+/// 끝까지 깨거나 무한 모드에서 쓰러지면 지운다. 스토리에서 쓰러지면 남겨서 다시 도전할 수 있게 한다. 새로 시작할 때는 지우지 않고 save.prev.json으로 치워 둔다.
 /// </summary>
 public static class SaveSystem
 {

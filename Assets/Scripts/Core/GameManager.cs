@@ -191,12 +191,18 @@ public class GameManager : MonoBehaviour
         // 시작 화면 → 로딩 → 첫 챕터. '다시 시작'으로 씬을 다시 불렀으면 시작 화면 없이 바로 덮고 들어간다
         bool restarted = skipTitleOnce;
         skipTitleOnce = false;
+        if (retryOnce)
+        {
+            // 결과 화면의 [다시 도전]: 저장해 둔 곳에서 바로. 그사이 못 쓰게 됐으면 시작 화면이 알린다
+            retryOnce = false;
+            resume = StorySave(out _);
+            if (resume == null) restarted = false;
+        }
         if (DuelRun.ConsumeRematch()) StartDuel();   // 대전 [다시 하기]: 시작 화면 없이 바로 다음 판
         else if (showTitleScreen && !restarted)
         {
             // 저장이 있으면 시작 화면에 '이어하기'가 생긴다. 읽히기는 해도 이 게임에서 이어갈 수 없는 저장은 못 읽은 것으로 친다
-            SaveData save = SaveSystem.Load(StoryKey, out SaveState storyState);
-            if (save != null && !Usable(save)) { save = null; storyState = SaveState.Unreadable; }
+            SaveData save = StorySave(out SaveState storyState);
             EndlessSave run = SaveSystem.LoadEndless(StoryKey, out SaveState endlessState);
             if (run != null && (!Usable(run) || CharacterNamed(run.character) == null)) { run = null; endlessState = SaveState.Unreadable; }
 
@@ -219,6 +225,7 @@ public class GameManager : MonoBehaviour
     // ─────────────────────────── 시작 화면 · 로딩 ───────────────────────────
 
     private static bool skipTitleOnce;   // RestartScene이 켠다 (씬을 다시 불러도 남는다)
+    private static bool retryOnce;       // RetryStory가 켠다: 다시 부른 씬이 스토리 저장에서 이어 간다
     private static string titleNotice;   // 시작 화면으로 돌아가서 알릴 말 (씬을 다시 불러도 남는다)
 
     /// <summary>에셋 없이 코드로 돌리는 시험용 씬인가 (TestBoot)</summary>
@@ -661,8 +668,8 @@ public class GameManager : MonoBehaviour
             EndEndlessRun();
             return;
         }
-        SaveSystem.Delete();   // 쓰러진 판은 이어할 수 없다 (처음부터 다시)
-        Debug.Log("패배했습니다. 재시작 버튼 등으로 RestartScene()을 호출하세요.");
+        // 스토리의 저장은 남긴다: 결과 화면에서 [다시 도전]과 [처음부터]를 고른다 (GameStatePanel)
+        Debug.Log("패배했습니다. RetryStory()는 저장해 둔 곳부터, RestartScene()은 처음부터");
     }
 
     // ─────────────────────────── 흡수 시스템 ───────────────────────────
@@ -724,6 +731,25 @@ public class GameManager : MonoBehaviour
 
     /// <summary>어느 이야기의 저장인지 가리는 이름</summary>
     private string StoryKey { get { return story != null ? story.storyTitle : gameTitle; } }
+
+    /// <summary>지금 이어갈 수 있는 스토리 저장. 읽히기는 해도 이 게임과 맞지 않으면 못 읽은 것으로 친다</summary>
+    private SaveData StorySave(out SaveState state)
+    {
+        SaveData save = SaveSystem.Load(StoryKey, out state);
+        if (save != null && !Usable(save)) { save = null; state = SaveState.Unreadable; }
+        return save;
+    }
+
+    /// <summary>스토리에서 쓰러졌을 때 [다시 도전]하면 돌아갈 곳 (한 줄). 다시 도전할 수 없으면 null</summary>
+    public string RetryInfo
+    {
+        get
+        {
+            if (IsEndless || IsTestBattle || MultiSession.Active || State != GameState.GameOver) return null;
+            SaveData save = StorySave(out _);
+            return save != null ? DescribeSave(save) : null;
+        }
+    }
 
     /// <summary>시작 화면의 '이어하기' 아래에 보여 줄 한 줄</summary>
     private static string DescribeSave(SaveData s)
@@ -1405,6 +1431,9 @@ public class GameManager : MonoBehaviour
     }
 
     // ─────────────────────────── 기타 ───────────────────────────
+
+    /// <summary>쓰러진 전투에 들어가기 전, 저장해 둔 곳에서 다시 한다 (스토리)</summary>
+    public void RetryStory() { Reload(true, () => retryOnce = true); }
 
     /// <summary>패배 UI의 버튼에 연결해서 사용. 씬을 다시 불러 덱·챕터까지 처음부터 시작한다.</summary>
     public void RestartScene()
