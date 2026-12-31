@@ -26,7 +26,7 @@ MonoBehaviour:
   - diceName: 
     diceType: 0
     diceDetail: 2
-    minRoll: 2
+    minRoll: 3
     maxRoll: 5
     diceEffectDescription: "[\uC0AC\uC6A9\uC2DC] \uBC29\uC6B8\_1\n[\uC2E0\uB0B4\uB9BC]
       \uC704\uB825\_+2"

@@ -26,7 +26,7 @@ MonoBehaviour:
   - diceName: 
     diceType: 0
     diceDetail: 1
-    minRoll: 2
+    minRoll: 3
     maxRoll: 5
     diceEffectDescription: "[\uC801\uC911\uC2DC] \uB179 1"
     effects:

@@ -28,13 +28,13 @@ MonoBehaviour:
     diceType: 0
     diceDetail: 2
     minRoll: 2
-    maxRoll: 5
+    maxRoll: 4
     diceEffectDescription: 
     effects: []
   - diceName: 
     diceType: 0
     diceDetail: 2
     minRoll: 2
-    maxRoll: 5
+    maxRoll: 4
     diceEffectDescription: 
     effects: []

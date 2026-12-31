@@ -313,7 +313,7 @@ public class PhaseBanner : MonoBehaviour
 public class EndTurnNudge : MonoBehaviour
 {
     private Button button;
-    private Image glow;
+    private Image glow, fill;
     private float level, since;
     private const float BreatheFor = 2.8f;   // 처음 이만큼만 숨 쉰다
 
@@ -331,25 +331,49 @@ public class EndTurnNudge : MonoBehaviour
         n.glow.pixelsPerUnitMultiplier = 1.6f;
         n.glow.raycastTarget = false;
         n.glow.color = UITheme.Alpha(UITheme.Gold, 0f);
+
+        // 저절로 진행하기까지의 눈금: 버튼 아래쪽을 왼쪽부터 채운다
+        RectTransform bar = UIBuilder.Rect("AutoAdvance", b.transform);
+        n.fill = bar.gameObject.AddComponent<Image>();
+        n.fill.raycastTarget = false;
+        n.fill.color = UITheme.BrassBright;
+        bar.anchorMin = Vector2.zero;
+        bar.anchorMax = Vector2.zero;
+        bar.pivot = Vector2.zero;
+        bar.offsetMin = new Vector2(8f, 8f);
+        bar.offsetMax = new Vector2(-8f, 14f);
+        n.fill.enabled = false;
     }
 
     void Update()
     {
-        bool want = button.interactable && NothingPlayable();
+        BattleManager bm = BattleManager.Instance;
+        float auto = bm != null ? bm.AutoAdvanceProgress : 0f;
+        fill.enabled = auto > 0f;
+        if (auto > 0f)
+        {
+            fill.rectTransform.anchorMax = new Vector2(auto, 0f);
+            fill.rectTransform.offsetMin = new Vector2(8f, 8f);
+            fill.rectTransform.offsetMax = new Vector2(8f - 16f * auto, 14f);
+        }
+
+        bool want = button.interactable && bm != null && bm.NothingPlayable();
         since = want ? since + Time.unscaledDeltaTime : 0f;
         level = Mathf.MoveTowards(level, want ? 1f : 0f, Time.unscaledDeltaTime * 4f);
         float pulse = since < BreatheFor ? 0.55f + 0.45f * Mathf.Sin(since * 4.5f) : 0.6f;
         glow.color = UITheme.Alpha(UITheme.Gold, level * pulse);
     }
+}
 
-    private static bool NothingPlayable()
+/// <summary>설정: 기력을 다 쓰고 낼 태엽판이 없으면 시계를 저절로 돌린다 (BattleManager.WatchSpentKi)</summary>
+public static class AutoAdvance
+{
+    private const string Key = "battle.autoadvance";
+    private static int on = -1;
+
+    public static bool On
     {
-        BattleManager bm = BattleManager.Instance;
-        if (bm == null || bm.handManager == null || bm.Phase != BattleManager.BattlePhase.PlayerTurn) return false;
-        foreach (CardInstance c in bm.handManager.Hand)
-        {
-            if (c != null && c.data != null && bm.CanAfford(c.data.cost) && bm.HasTensionFor(c.data)) return false;
-        }
-        return true;
+        get { if (on < 0) on = PlayerPrefs.GetInt(Key, 1); return on == 1; }
+        set { on = value ? 1 : 0; PlayerPrefs.SetInt(Key, on); PlayerPrefs.Save(); }
     }
 }

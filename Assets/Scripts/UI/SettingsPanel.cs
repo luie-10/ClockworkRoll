@@ -236,6 +236,8 @@ public class SettingsPanel : MonoBehaviour
         y = -176f;
         p.Row(c, "전투 배속", "시계가 도는 빠르기", ref y,
             () => GameTime.Speed + "배", () => GameTime.NextSpeed());
+        p.Row(c, "기력을 다 쓰면 진행", "낼 태엽판이 없으면 잠시 뒤 시계가 돈다. 그 사이 시계판을 열면 멈춘다", ref y,
+            () => AutoAdvance.On ? "켬" : "끔", () => AutoAdvance.On = !AutoAdvance.On);
         p.KeyList(c, y);
 
         // 설명은 창 아래 한 자리에서만: 마우스를 올린 줄의 것
@@ -287,7 +289,7 @@ public class SettingsPanel : MonoBehaviour
                 AudioDirector.MusicVolume = 0.6f;
                 FocusMute.On = false;
                 break;
-            default: GameTime.Speed = 1f; break;
+            default: GameTime.Speed = 1f; AutoAdvance.On = true; break;
         }
         RefreshAll();
         noteText.text = "이 탭을 처음 값으로 되돌렸다";

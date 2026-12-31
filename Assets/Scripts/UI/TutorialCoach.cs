@@ -258,6 +258,8 @@ public class TutorialCoach : MonoBehaviour
     {
         get { return instance != null && ((instance.showing != null && !instance.showing.Guided && instance.root.activeSelf) || Time.frameCount == instance.closedFrame); }
     }
+    /// <summary>설명이든 해 보기든 무언가 가르치는 중인가 (그동안 기력을 다 써도 저절로 넘기지 않는다)</summary>
+    public static bool IsTeaching { get { return instance != null && instance.showing != null; } }
     private Text titleText, bodyText, stepText;
     private Step showing;
     private float shownAt, cooldown;

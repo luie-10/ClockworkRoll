@@ -98,6 +98,11 @@ public class BattleManager : MonoBehaviour
         return card != null && card.rarity >= timeChoiceRarity;
     }
 
+    /// <summary>고른 태엽판의 손패 모습 (없으면 null)</summary>
+    public CardView PendingView { get { return pendingCard != null ? pendingCard.view : null; } }
+    /// <summary>내가 노릴 수 있는 살아 있는 적들</summary>
+    public List<Unit> LivingFoes() { return FoesOf(playerUnit).FindAll(e => e != null && e.IsAlive); }
+
     /// <summary>지금 고른 태엽판이 시각을 고를 수 있는 것인가 (시계판이 적의 시각을 보여 줄지 정한다)</summary>
     public bool PendingChoosesTime { get { return pendingCard != null && CanChooseTime(pendingCard.data); } }
 
@@ -131,6 +136,7 @@ public class BattleManager : MonoBehaviour
         int fromWater = seat.UsesWater ? Mathf.Min(seat.water, cost - fromKi) : 0;
         seat.ki -= fromKi;
         seat.water -= fromWater;
+        if (seat.local && !replaying && fromKi > 0) paidRound = round;
         if (fromWater > 0) Log($"  <color=#7fc8f0>{seat.unit.unitName}: 물 {fromWater}(으)로 대신 냈다</color> (남은 물 {seat.water})");
         return fromWater;
     }
@@ -556,6 +562,9 @@ public class BattleManager : MonoBehaviour
         }
     }
 
+    /// <summary>지금 전투 화면인가. RouteScreen.IsOpen은 갈래길 전투를 하는 동안에도 참이라 이것으로 가린다</summary>
+    private static bool OnStage { get { return GameManager.Instance == null || GameManager.Instance.State == GameManager.GameState.Battle; } }
+
     void Update()
     {
         // 턴 종료 버튼은 내 턴 + 맞물림 연출이 끝난 상태에서만 누를 수 있다
@@ -572,7 +581,7 @@ public class BattleManager : MonoBehaviour
         // Enter: 시계 진행 (버튼을 누른 것과 같다 — 대사 · 창이 떠 있을 때는 그쪽이 Enter를 쓴다)
         if ((Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
             && endTurnButton != null && endTurnButton.interactable && endTurnButton.gameObject.activeInHierarchy && !WaitingForOthers
-            && !TutorialCoach.IsOpen && !PauseMenu.IsOpen && !DeckViewer.IsOpen && !VictoryScreen.IsOpen && !RouteScreen.IsOpen
+            && !TutorialCoach.IsOpen && !PauseMenu.IsOpen && !DeckViewer.IsOpen && !VictoryScreen.IsOpen && OnStage
             && (DialogueManager.Instance == null || !DialogueManager.Instance.IsPlaying))
             endTurnButton.onClick.Invoke();
 
@@ -591,6 +600,7 @@ public class BattleManager : MonoBehaviour
         }
 
         WatchClock();
+        WatchSpentKi(covered);
 
         // 숫자 키 1~9: 대상 지정 (적 머리 위의 [번호]). 시계판의 내 행동 칸에 마우스를 올린 채 누르면 그 행동의 대상만 바꾼다
         if (Phase == BattlePhase.PlayerTurn && !IsBusy && !covered)
@@ -616,6 +626,45 @@ public class BattleManager : MonoBehaviour
         GameTime.ClockRunning = false;
         GameTime.Hurry = false;
         GameTime.Slow = 1f;
+    }
+
+    // ─────────────────────────── 기력을 다 쓰면 저절로 진행 ───────────────────────────
+
+    private const float AutoAdvanceDelay = 1.5f;   // 예약 연출이 끝나고 한 번 훑어볼 틈
+    private int paidRound;            // 내가 기력을 쓴 마지막 라운드 (아무것도 안 쓴 라운드는 저절로 넘기지 않는다)
+    private float spentFor;           // 다 쓴 채로 지난 시간 (실제 초)
+    private int spentVersion = -1;    // 세기 시작했을 때의 시간표. 놓거나 거두면 처음부터 다시 센다
+    private bool spentHeld;           // 세는 중에 시계판을 열었다: 이 계획은 직접 넘기게 둔다
+
+    /// <summary>저절로 진행하기까지 얼마나 찼는가 (0 = 세지 않는다, 1 = 넘어간다). [시계 진행] 버튼의 눈금이 쓴다</summary>
+    public float AutoAdvanceProgress { get { return Mathf.Clamp01(spentFor / AutoAdvanceDelay); } }
+
+    /// <summary>손패에 지금 낼 수 있는 태엽판이 하나도 없는가 (기력, 물, 장력)</summary>
+    public bool NothingPlayable()
+    {
+        if (handManager == null || Phase != BattlePhase.PlayerTurn) return false;
+        foreach (CardInstance c in handManager.Hand)
+            if (c != null && c.data != null && CanAfford(c.data.cost) && HasTensionFor(c.data)) return false;
+        return true;
+    }
+
+    private void WatchSpentKi(bool covered)
+    {
+        if (spentVersion != TimelineVersion) { spentVersion = TimelineVersion; spentFor = 0f; spentHeld = false; }
+        bool spent = AutoAdvance.On && Phase == BattlePhase.PlayerTurn && !IsBusy && !WaitingForOthers && !covered && !GameTime.Paused
+            && paidRound == round && CurrentKi <= 0 && pendingCard == null
+            && endTurnButton != null && endTurnButton.gameObject.activeInHierarchy
+            && !TutorialCoach.IsTeaching && !VictoryScreen.IsOpen && OnStage
+            && (DialogueManager.Instance == null || !DialogueManager.Instance.IsPlaying)
+            && NothingPlayable();
+        if (!spent) { spentFor = 0f; return; }
+        if (ClockDial.IsOpen) spentHeld = true;
+        if (spentHeld) { spentFor = 0f; return; }
+
+        spentFor += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+        if (spentFor < AutoAdvanceDelay) return;
+        spentFor = 0f;
+        EndPlayerTurn();
     }
 
     private float stalled;                  // 시계가 도는데 아무 진전이 없는 시간 (실제 초)
@@ -702,6 +751,7 @@ public class BattleManager : MonoBehaviour
         StopClockTime();
         lastBlowShown = false;
         targetHinted = false;
+        paidRound = 0;
 
         logLines.Clear();
         if (stageNameText != null) stageNameText.text = NextHideIdentity ? HiddenName : stage.stageName;
@@ -722,6 +772,7 @@ public class BattleManager : MonoBehaviour
             EndTurnNudge.Ensure(endTurnButton);   // 낼 카드가 없으면 버튼 둘레가 빛나 재촉한다
             EnsureAutoButton();
         }
+        TargetCue.Ensure();   // 노릴 적을 고르는 동안의 표시
 
         SpawnEnemies();
         ApplyEnemyBoost();
@@ -2141,6 +2192,7 @@ public class BattleManager : MonoBehaviour
         }
 
         int waterPaid = Pay(seat, card.data.cost);
+        Vector2? from = card.view != null ? (Vector2)card.view.transform.TransformPoint(((RectTransform)card.view.transform).rect.center) : (Vector2?)null;   // 손패에서 사라지기 전의 자리
         seat.hand.ReserveCard(card);
         if (seat.local && !replaying) Sfx.Play(SfxId.CardPlace);
 
@@ -2153,6 +2205,7 @@ public class BattleManager : MonoBehaviour
         };
         seat.actions.Add(action);
         if (seat.local && !replaying) plan.Add(new PlanStep { card = card, action = action, waterPaid = waterPaid });
+        if (seat.local && !replaying && from.HasValue) ClockDial.PlayBooking(action, from.Value);
         if (quiet || !seat.local) { TimelineChanged(); UpdateHUD(); return; }
 
         // 칸마다 적 주사위가 있으면 맞물림, 없으면 (공격 주사위라면) 일방 공격

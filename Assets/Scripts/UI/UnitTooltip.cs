@@ -29,6 +29,9 @@ public class UnitTooltip : MonoBehaviour
     private Unit current;
     private string lastText;
 
+    /// <summary>지금 마우스가 올라가 있는 유닛 (없으면 null)</summary>
+    public static Unit Current { get { return instance != null ? instance.current : null; } }
+
     public static void Show(Unit unit)
     {
         if (unit == null) return;

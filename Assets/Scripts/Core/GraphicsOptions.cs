@@ -120,13 +120,18 @@ public static class GraphicsOptions
 
     // ─────────────────────────── 적용 ───────────────────────────
 
-    /// <summary>모니터가 지원하는 해상도 (같은 크기는 하나로, 큰 것부터)</summary>
+    /// <summary>화면은 늘 16:9. 비율이 다른 모니터에서는 남는 자리가 검게 비고, 무대와 UI의 짜임은 어디서나 같다</summary>
+    private const float Aspect = 16f / 9f;
+
+    private static bool IsWide(int w, int h) { return h > 0 && Mathf.Abs(w / (float)h - Aspect) < 0.015f; }   // 1366x768처럼 반올림된 것까지
+
+    /// <summary>모니터가 지원하는 16:9 해상도 (같은 크기는 하나로, 큰 것부터)</summary>
     public static List<Resolution> Resolutions()
     {
         List<Resolution> list = new List<Resolution>();
         foreach (Resolution r in Screen.resolutions)
         {
-            if (r.width < 1024 || r.height < 576) continue;
+            if (r.width < 1024 || r.height < 576 || !IsWide(r.width, r.height)) continue;
             if (list.Exists(x => x.width == r.width && x.height == r.height)) continue;
             list.Add(r);
         }
@@ -159,6 +164,11 @@ public static class GraphicsOptions
             w = Display.main.systemWidth;
             h = Display.main.systemHeight;
             if (!Fullscreen) { w = Mathf.RoundToInt(w * 0.8f); h = Mathf.RoundToInt(h * 0.8f); }
+            if (!IsWide(w, h))   // 그 안에 들어가는 가장 큰 16:9
+            {
+                if (w > h * Aspect) w = Mathf.RoundToInt(h * Aspect);
+                else h = Mathf.RoundToInt(w / Aspect);
+            }
         }
         Screen.SetResolution(w, h, mode);
     }
